@@ -88,27 +88,27 @@ public class PreGenTask {
             Math.max(1,Runtime.getRuntime().availableProcessors() - 1),
             new ThreadFactoryBuilder().setDaemon(true).setPriority(Thread.NORM_PRIORITY - 2).setNameFormat("locator-%d").build()
     );
-    private static final ChunkTicketType TICKET = new ChunkTicketType(0, 2); // loading
+    private static final ChunkTicketType<Unit> TICKET = ChunkTicketType.create("c2metest", (unit, unit2) -> 0); // loading
 
     private static final int SEARCH_RADIUS = 512 * 16;
 
     public static CompletableFuture<Void> runPreGen(ServerWorld world, Consumer<ChunkGeneratedEventInfo> eventListener) {
         Preconditions.checkNotNull(eventListener);
         System.err.printf("Starting pre-generation in %s;%s\n", world.toString(), world.getRegistryKey().getValue().toString());
-        final BlockPos spawnPos = world.getSpawnPoint().getPos();
+        final BlockPos spawnPos = world.getSpawnPos();
         final Set<ChunkPos> chunksHashed = Sets.newConcurrentHashSet();
         final List<ChunkPos> chunks = Collections.synchronizedList(new ArrayList<>());
         chunks.addAll(createPreGenChunks33(new ChunkPos(spawnPos), chunksHashed::add));
         final AtomicInteger locatedBiomes = new AtomicInteger();
         final AtomicInteger locatedStructures = new AtomicInteger();
         System.err.printf("Fetching structure and biome list\n");
-        final Registry<Biome> biomeRegistry = world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
+        final Registry<Biome> biomeRegistry = world.getRegistryManager().get(RegistryKeys.BIOME);
         final Set<RegistryEntry<Biome>> biomes =
                 world.getChunkManager().getChunkGenerator().getBiomeSource().getBiomes()
                         .stream()
                         .filter(biomeclass_6880 -> biomeRegistry.getKey(biomeclass_6880.value()).isPresent())
                         .collect(Collectors.toCollection(HashSet::new));
-        final Registry<Structure> structureFeatureRegistry = world.getRegistryManager().getOrThrow(RegistryKeys.STRUCTURE);
+        final Registry<Structure> structureFeatureRegistry = world.getRegistryManager().get(RegistryKeys.STRUCTURE);
         final Set<RegistryEntryList<Structure>> structureFeatures;
 //        if (false) {
 //            structureFeatures = structureFeatureRegistry.getEntrySet().stream()
@@ -270,12 +270,12 @@ public class PreGenTask {
 
     private static CompletableFuture<Void> getChunkAtAsync(ServerWorld world, ChunkPos pos) {
         CompletableFuture<Void> future = new CompletableFuture<>();
-        world.getChunkManager().addTicket(TICKET, pos, 0);
+        world.getChunkManager().addTicket(TICKET, pos, 0, Unit.INSTANCE);
         ((IServerChunkManager) world.getChunkManager()).invokeUpdateChunks();
         final ChunkHolder chunkHolder = ((IThreadedAnvilChunkStorage) world.getChunkManager().chunkLoadingManager).invokeGetChunkHolder(pos.toLong());
         Preconditions.checkNotNull(chunkHolder, "chunkHolder is null");
         chunkHolder.getAccessibleFuture().thenAcceptAsync(either -> {
-            world.getChunkManager().removeTicket(TICKET, pos, 0);
+            world.getChunkManager().removeTicket(TICKET, pos, 0, Unit.INSTANCE);
             if (either.isPresent())
                 future.complete(null);
             else
@@ -299,7 +299,7 @@ public class PreGenTask {
             Executor executor
     ) {
         int i = Math.floorDiv(radius, horizontalBlockCheckInterval);
-        int[] is = MathHelper.stream(origin.getY(), world.getBottomY() + 1, world.getTopYInclusive(), verticalBlockCheckInterval).toArray();
+        int[] is = MathHelper.stream(origin.getY(), world.getBottomY() + 1, world.getTopY(), verticalBlockCheckInterval).toArray();
 
         final int permits = Runtime.getRuntime().availableProcessors() * 4;
         Semaphore semaphore = new Semaphore(permits);

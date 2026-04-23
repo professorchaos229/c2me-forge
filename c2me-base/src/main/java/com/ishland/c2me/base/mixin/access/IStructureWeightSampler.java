@@ -31,19 +31,14 @@ import net.minecraft.world.gen.StructureWeightSampler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-import java.util.List;
-
 @Mixin(StructureWeightSampler.class)
 public interface IStructureWeightSampler {
 
-    @Accessor(value = "field_61465")
-    List<StructureWeightSampler.Piece> getPiecesList();
+    @Accessor(value = "pieceIterator")
+    ObjectListIterator<StructureWeightSampler.Piece> getPiecesIter();
 
-    @Accessor(value = "field_61466")
-    List<JigsawJunction> getJunctionsList();
-
-    @Accessor(value = "field_61467")
-    BlockBox getAffectedBox();
+    @Accessor(value = "pieceIterator")
+    ObjectListIterator<JigsawJunction> getJunctionsIter();
 
     @Accessor
     static float[] getSTRUCTURE_WEIGHT_TABLE() {

@@ -43,7 +43,7 @@ public abstract class MixinMinecraftServer {
     @Inject(method = "shutdown", at = @At(value = "INVOKE_STRING", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", args = "ldc=Saving worlds"))
     private void stopNoTickVD(CallbackInfo ci) {
         for (ServerWorld world : this.getWorlds()) {
-            ((ChunkLevelManagerExtension) ((IThreadedAnvilChunkStorage) world.getChunkManager().chunkLoadingManager).getLevelManager()).c2me$closeNoTickVD();
+            ((ChunkLevelManagerExtension) world.getChunkManager().chunkLoadingManager.getTicketManager()).c2me$closeNoTickVD();
         }
     }
 

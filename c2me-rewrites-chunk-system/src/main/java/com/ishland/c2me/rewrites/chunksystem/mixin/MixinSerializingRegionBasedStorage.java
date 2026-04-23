@@ -48,12 +48,6 @@ public abstract class MixinSerializingRegionBasedStorage<R, P> implements IPOIUn
 
     @Shadow public abstract void saveChunk(ChunkPos pos);
 
-    @Shadow @Final private Object lock;
-
-    @Shadow @Final private LongSet loadedChunks;
-
-    @Shadow @Final private Long2ObjectMap<CompletableFuture<Optional<SerializingRegionBasedStorage.LoadResult<P>>>> pendingLoads;
-
     @Override
     public void c2me$unloadPoi(ChunkPos pos) {
         if (!Config.allowPOIUnloading) return;
@@ -65,10 +59,6 @@ public abstract class MixinSerializingRegionBasedStorage<R, P> implements IPOIUn
         this.saveChunk(pos);
         for (int i = this.world.getBottomSectionCoord(); i <= this.world.getTopSectionCoord(); i++) {
             this.loadedElements.remove(ChunkSectionPos.asLong(pos.x, i, pos.z));
-        }
-        synchronized (this.lock) {
-            this.loadedChunks.remove(pos.toLong());
-            this.pendingLoads.remove(pos.toLong());
         }
     }
 

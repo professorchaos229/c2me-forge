@@ -28,7 +28,6 @@ import net.minecraft.util.math.random.RandomSplitter;
 import net.minecraft.world.gen.chunk.AquiferSampler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(AquiferSampler.Impl.class)
 public interface IAquiferSamplerImpl {
@@ -56,23 +55,5 @@ public interface IAquiferSamplerImpl {
 
     @Accessor
     AquiferSampler.FluidLevelSampler getFluidLevelSampler();
-
-    @Accessor(value = "field_61452")
-    int getSamplingYLowPassCutoff();
-
-    @Invoker
-    static int invokeGetLocalX(int i) {
-        throw new AbstractMethodError();
-    }
-
-    @Invoker
-    static int invokeGetLocalY(int i) {
-        throw new AbstractMethodError();
-    }
-
-    @Invoker
-    static int invokeGetLocalZ(int i) {
-        throw new AbstractMethodError();
-    }
 
 }

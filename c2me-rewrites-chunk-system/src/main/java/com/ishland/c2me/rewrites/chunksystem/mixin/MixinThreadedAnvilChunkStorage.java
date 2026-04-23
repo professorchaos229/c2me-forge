@@ -96,11 +96,6 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
             return null;
         }
     }
-    
-    @ModifyArg(method = "save(Lnet/minecraft/world/chunk/Chunk;)Z", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"), require = 0)
-    private Executor redirectSavingExecutor(Executor executor, @Local(argsOnly = true) Chunk chunk) {
-        return ((IVanillaChunkManager) this).c2me$getSchedulingManager().positionedExecutor(chunk.getPos().toLong());
-    }
 
     /**
      * @author ishland

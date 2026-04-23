@@ -57,11 +57,11 @@ public class ModExperimentalWarningScreen extends Screen {
         adder.add(ButtonWidget.builder(ScreenTexts.PROCEED, button -> this.onClose.run()).build(), 2, positioner);
         this.grid.forEachChild(this::addDrawableChild);
         this.grid.refreshPositions();
-        this.refreshWidgetPositions();
+        this.initTabNavigation();
     }
 
     @Override
-    protected void refreshWidgetPositions() {
+    protected void initTabNavigation() {
         SimplePositioningWidget.setPos(this.grid, 0, 0, this.width, this.height, 0.5F, 0.5F);
     }
 

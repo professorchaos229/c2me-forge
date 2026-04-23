@@ -33,6 +33,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
@@ -46,7 +47,7 @@ public class MixinMinecraftClient {
     private static Logger LOGGER;
 
     @Inject(method = "createInitScreens", at = @At("RETURN"))
-    private void appendInitScreen(List<Function<Runnable, Screen>> list, CallbackInfoReturnable<Boolean> cir) {
+    private void appendInitScreen(List<Function<Runnable, Screen>> list, CallbackInfo ci) {
         LOGGER.warn("Be careful! You are running a experimental version of C2ME");
         LOGGER.warn("This version include features that are still under development. Your world might crash, break. Use at your own risk!");
         list.add(ModExperimentalWarningScreen::new);

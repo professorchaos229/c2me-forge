@@ -49,7 +49,7 @@ public class MixinChunkNoiseSampler implements ChunkNoiseSamplerExtension {
     @Unique
     private NoiseConfig c2me$noiseConfig;
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/noise/NoiseRouter;preliminarySurfaceLevel()Lnet/minecraft/world/gen/densityfunction/DensityFunction;"))
+    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/chunk/ChunkGeneratorSettings;hasAquifers()Z"))
     private void earlyInit(int horizontalCellCount, NoiseConfig noiseConfig, int startBlockX, int startBlockZ, GenerationShapeConfig generationShapeConfig, DensityFunctionTypes.Beardifying beardifying, ChunkGeneratorSettings chunkGeneratorSettings, AquiferSampler.FluidLevelSampler fluidLevelSampler, Blender blender, CallbackInfo ci) {
         if (!TLUtil.stage1CachePassing.isBound()) {
             return;

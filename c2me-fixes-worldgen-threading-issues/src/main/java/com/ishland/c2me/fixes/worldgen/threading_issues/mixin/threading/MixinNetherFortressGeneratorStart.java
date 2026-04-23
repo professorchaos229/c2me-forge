@@ -43,8 +43,8 @@ import java.util.List;
 @Mixin(NetherFortressGenerator.Start.class)
 public class MixinNetherFortressGeneratorStart {
 
-    @Shadow @Final @Mutable public List<NetherFortressGenerator.PieceData> bridgePieces;
-    @Shadow @Final @Mutable public List<NetherFortressGenerator.PieceData> corridorPieces;
+    @Shadow public List<NetherFortressGenerator.PieceData> bridgePieces;
+    @Shadow public List<NetherFortressGenerator.PieceData> corridorPieces;
 
     @MakeVolatile
     @Shadow public NetherFortressGenerator.PieceData lastPiece;

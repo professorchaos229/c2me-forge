@@ -24,6 +24,8 @@
 
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler;
 
+import com.google.common.collect.Iterators;
+import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import net.minecraft.structure.JigsawJunction;
 import net.minecraft.util.math.BlockBox;
 import net.minecraft.world.gen.StructureWeightSampler;
@@ -40,16 +42,15 @@ import java.util.List;
 @Mixin(StructureWeightSampler.class)
 public abstract class MixinStructureWeightSampler {
 
-    @Shadow @Final private List<StructureWeightSampler.Piece> field_61465;
+    @Shadow @Final private ObjectListIterator<StructureWeightSampler.Piece> pieceIterator;
 
-    @Shadow @Final private List<JigsawJunction> field_61466;
+    @Shadow @Final private ObjectListIterator<JigsawJunction> junctionIterator;
 
     @Shadow
     private static double getStructureWeight(int x, int y, int z, int yy) {
         throw new AbstractMethodError();
     }
 
-    @Shadow @Final private @Nullable BlockBox field_61467;
     @Unique
     private StructureWeightSampler.Piece[] c2me$pieceArray;
 
@@ -58,8 +59,10 @@ public abstract class MixinStructureWeightSampler {
 
     @Unique
     private void c2me$initArrays() {
-        this.c2me$pieceArray = this.field_61465.toArray(StructureWeightSampler.Piece[]::new);
-        this.c2me$junctionArray = this.field_61466.toArray(JigsawJunction[]::new);
+        this.c2me$pieceArray = Iterators.toArray(this.pieceIterator, StructureWeightSampler.Piece.class);
+        this.pieceIterator.back(Integer.MAX_VALUE);
+        this.c2me$junctionArray = Iterators.toArray(this.junctionIterator, JigsawJunction.class);
+        this.junctionIterator.back(Integer.MAX_VALUE);
     }
 
     /**
@@ -68,17 +71,9 @@ public abstract class MixinStructureWeightSampler {
      */
     @Overwrite
     public double sample(DensityFunction.NoisePos pos) {
-        if (this.field_61467 == null) {
-            return 0.0;
-        }
-
         int x = pos.blockX();
         int y = pos.blockY();
         int z = pos.blockZ();
-
-        if (!this.field_61467.contains(x, y, z)) {
-            return 0.0;
-        }
 
         if (this.c2me$pieceArray == null || this.c2me$junctionArray == null) {
             this.c2me$initArrays();

@@ -27,6 +27,7 @@ package com.ishland.c2me.base.mixin.access;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.WorldGenerationProgressListener;
 import net.minecraft.server.world.ChunkHolder;
 import net.minecraft.server.world.ChunkLevelType;
 import net.minecraft.server.world.ServerChunkLoadingManager;
@@ -67,8 +68,11 @@ public interface IThreadedAnvilChunkStorage {
     @Accessor
     ChunkGenerationContext getGenerationContext();
 
+    @Accessor
+    AtomicInteger getTotalChunksLoadedCount();
+
     @Invoker
-    void invokeSendToPlayers(ChunkHolder chunkHolder, WorldChunk chunk);
+    void invokeSendToPlayers(WorldChunk chunk);
 
     @Invoker
     ChunkHolder invokeGetChunkHolder(long pos);
@@ -92,6 +96,6 @@ public interface IThreadedAnvilChunkStorage {
     PointOfInterestStorage getPointOfInterestStorage();
 
     @Accessor
-    ServerChunkLoadingManager.LevelManager getLevelManager();
+    WorldGenerationProgressListener getWorldGenerationProgressListener();
 
 }

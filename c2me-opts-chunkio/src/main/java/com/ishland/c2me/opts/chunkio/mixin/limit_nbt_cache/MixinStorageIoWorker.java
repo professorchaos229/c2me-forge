@@ -43,7 +43,7 @@ import java.util.SequencedMap;
 @Mixin(value = StorageIoWorker.class, priority = 990)
 public abstract class MixinStorageIoWorker {
 
-    @Shadow @Final private SequencedMap<ChunkPos, StorageIoWorker.Result> results;
+    @Shadow @Final private Map<ChunkPos, StorageIoWorker.Result> results;
 
     @Shadow protected abstract void write(ChunkPos pos, StorageIoWorker.Result result);
 
@@ -51,7 +51,7 @@ public abstract class MixinStorageIoWorker {
 
     @Shadow @Final private static Logger LOGGER;
 
-    @Inject(method = "method_64029", at = @At("HEAD"))
+    @Inject(method = "method_27939", at = @At("HEAD"))
     private void preTask(CallbackInfo ci) {
         checkHardLimit();
     }

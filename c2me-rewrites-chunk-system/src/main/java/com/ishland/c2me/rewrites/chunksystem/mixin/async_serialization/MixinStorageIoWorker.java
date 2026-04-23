@@ -64,12 +64,12 @@ public abstract class MixinStorageIoWorker {
     @Shadow @Final private static Logger LOGGER;
     private ExecutorService threadExecutor;
 
-    @ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/PrioritizedConsecutiveExecutor;<init>(ILjava/util/concurrent/Executor;Ljava/lang/String;)V"))
-    private Executor redirectIoWorkerExecutor(Executor executor) {
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Util;getIoWorkerExecutor()Ljava/util/concurrent/ExecutorService;"))
+    private ExecutorService redirectIoWorkerExecutor() {
         return threadExecutor = Executors.newSingleThreadExecutor(ChunkIoThreadingExecutorUtils.ioWorkerFactory);
     }
 
-    @Inject(method = "close", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/PrioritizedConsecutiveExecutor;close()V", shift = At.Shift.AFTER))
+    @Inject(method = "close", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/TaskExecutor;close()V", shift = At.Shift.AFTER))
     private void onClose(CallbackInfo ci) {
         threadExecutor.shutdown();
         while (!threadExecutor.isTerminated()) {

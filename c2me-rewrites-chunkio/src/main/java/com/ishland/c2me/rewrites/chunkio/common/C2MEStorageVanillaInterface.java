@@ -56,11 +56,6 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
     }
 
     @Override
-    public CompletableFuture<Void> setResult(ChunkPos pos, Supplier<NbtCompound> nbtSupplier) {
-        return this.backend.setChunkData(pos.toLong(), CompletableFuture.supplyAsync(nbtSupplier, Thread::startVirtualThread)); // nonblocking write
-    }
-
-    @Override
     public CompletableFuture<Optional<NbtCompound>> readChunkData(ChunkPos pos) {
         return this.backend.getChunkData(pos.toLong(), null).thenApply(Optional::ofNullable);
     }

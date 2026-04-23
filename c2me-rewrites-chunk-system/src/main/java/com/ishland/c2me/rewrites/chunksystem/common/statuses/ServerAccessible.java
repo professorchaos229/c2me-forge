@@ -25,6 +25,7 @@
 package com.ishland.c2me.rewrites.chunksystem.common.statuses;
 
 import com.google.common.base.Preconditions;
+import com.ishland.c2me.base.common.config.LateModStatuses;
 import com.ishland.c2me.base.common.config.ModStatuses;
 import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
@@ -42,12 +43,9 @@ import com.ishland.flowsched.util.Assertions;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ChunkLevelType;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.NbtReadView;
-import net.minecraft.storage.ReadView;
-import net.minecraft.util.ErrorReporter;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.ProtoChunk;
@@ -55,6 +53,8 @@ import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.WrapperProtoChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
 
 public class ServerAccessible extends NewChunkStatus {
 
@@ -94,7 +94,6 @@ public class ServerAccessible extends NewChunkStatus {
 
         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
             worldChunk.setLevelTypeProvider(context.holder().getUserData().get()::getLevelType);
-            worldChunk.setUnsavedListener(((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext().unsavedListener());
             ((WorldChunkExtension) worldChunk).c2me$setBlockTicking(false);
             boolean wasFullChunk = protoChunk instanceof WrapperProtoChunk;
 
@@ -129,7 +128,7 @@ public class ServerAccessible extends NewChunkStatus {
             }
         }
 
-        if (ModStatuses.fabric_lifecycle_events_v1) {
+        if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE) {
             LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, worldChunk, ChunkLevelType.INACCESSIBLE, ChunkLevelType.FULL);
         }
 
@@ -143,11 +142,9 @@ public class ServerAccessible extends NewChunkStatus {
             worldChunk = ((WrapperProtoChunk) protoChunk).getWrappedChunk();
         } else {
             worldChunk = new WorldChunk(serverWorld, protoChunk, worldChunkx -> {
-                try (ErrorReporter.Logging lv = new ErrorReporter.Logging(protoChunk.getErrorReporterContext(), LOGGER)) {
-                    ReadView.ListReadView arg = NbtReadView.createList(lv, serverWorld.getRegistryManager(), protoChunk.getEntities());
-                    if (!arg.isEmpty()) {
-                        serverWorld.addEntities(EntityType.streamFromData(arg, serverWorld, SpawnReason.LOAD));
-                    }
+                final List<NbtCompound> entities = protoChunk.getEntities();
+                if (!entities.isEmpty()) {
+                    serverWorld.addEntities(EntityType.streamFromNbt(entities, serverWorld));
                 }
             });
         }
@@ -174,14 +171,12 @@ public class ServerAccessible extends NewChunkStatus {
                         final WorldChunk worldChunk = (WorldChunk) chunk;
                         ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
 
-                        if (ModStatuses.fabric_lifecycle_events_v1) {
+                        if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE) {
                             LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, worldChunk, ChunkLevelType.FULL, ChunkLevelType.INACCESSIBLE);
                         }
                         LithiumChunkStatusTrackerInvoker.invokeOnChunkInaccessible(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), context.holder().getKey());
 
                         worldChunk.setLevelTypeProvider(null);
-                        worldChunk.setUnsavedListener(pos -> {
-                        });
                         context.holder().getItem().set(new ChunkState(state.protoChunk(), state.protoChunk(), ChunkStatus.FULL, true));
                     }
                 })

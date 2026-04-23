@@ -24,6 +24,7 @@
 
 package com.ishland.c2me.server.utils.common;
 
+import com.ishland.c2me.base.mixin.access.IServerChunkManager;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
 import com.ishland.c2me.notickvd.common.ChunkLevelManagerExtension;
 import com.mojang.brigadier.CommandDispatcher;
@@ -31,7 +32,7 @@ import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.world.ChunkLevelManager;
+import net.minecraft.server.world.ChunkTicketManager;
 import net.minecraft.server.world.ServerChunkManager;
 import net.minecraft.text.Text;
 
@@ -40,7 +41,7 @@ public class C2MECommands {
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
         dispatcher.register(
                 CommandManager.literal("c2me")
-                        .requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK))
+                        .requires(source -> source.hasPermissionLevel(2))
                         .then(
                                 CommandManager.literal("notick")
                                         .requires(unused -> com.ishland.c2me.notickvd.ModuleEntryPoint.enabled)
@@ -60,7 +61,7 @@ public class C2MECommands {
 
     private static int noTickCommand(CommandContext<ServerCommandSource> ctx) {
         final ServerChunkManager chunkManager = ctx.getSource().getWorld().toServerWorld().getChunkManager();
-        final ChunkLevelManager ticketManager = ((IThreadedAnvilChunkStorage) chunkManager.chunkLoadingManager).getLevelManager();
+        final ChunkTicketManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
         final long noTickPendingTicketUpdates = ((ChunkLevelManagerExtension) ticketManager).c2me$getPendingLoadsCount();
         ctx.getSource().sendFeedback(() -> Text.of(String.format("No-tick chunk pending chunk loads: %d", noTickPendingTicketUpdates)), true);
 

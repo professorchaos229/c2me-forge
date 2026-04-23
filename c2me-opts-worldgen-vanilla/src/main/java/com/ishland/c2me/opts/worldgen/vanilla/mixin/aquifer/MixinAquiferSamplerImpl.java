@@ -126,9 +126,6 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Shadow @Final private DensityFunction depthDensityFunction;
 
-    @Shadow protected abstract AquiferSampler.FluidLevel getWaterLevel(int i);
-
-    @Shadow @Final private int field_61452;
     @Unique
     private int c2me$packed1;
     @Unique
@@ -221,10 +218,8 @@ public abstract class MixinAquiferSamplerImpl {
             return null;
         } else {
             AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(i, j, k);
-            if (j > this.field_61452) {
-                this.needsFluidTick = false;
-                return fluidLevel.getBlockState(j);
-            } if (fluidLevel.getBlockState(j).isOf(Blocks.LAVA)) {
+            // removed lowpass
+            if (fluidLevel.getBlockState(j).isOf(Blocks.LAVA)) {
                 this.needsFluidTick = false;
                 return Blocks.LAVA.getDefaultState();
             } else {
@@ -381,7 +376,20 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Unique
     private AquiferSampler.FluidLevel c2me$getWaterLevelIndexed(int index) {
-        return this.getWaterLevel(index);
+        return this.c2me$getWaterLevel1_21_9(index);
+    }
+
+    @Unique
+    private AquiferSampler.FluidLevel c2me$getWaterLevel1_21_9(final int index) {
+        AquiferSampler.FluidLevel oldStatus = this.waterLevels[index];
+        if (oldStatus != null) {
+            return oldStatus;
+        } else {
+            long location = this.blockPositions[index];
+            AquiferSampler.FluidLevel status = this.getFluidLevel(BlockPos.unpackLongX(location), BlockPos.unpackLongY(location), BlockPos.unpackLongZ(location));
+            this.waterLevels[index] = status;
+            return status;
+        }
     }
 
     /**
@@ -398,7 +406,7 @@ public abstract class MixinAquiferSamplerImpl {
             e = -1.0;
         } else {
             int i = surfaceHeightEstimate + 8 - blockY;
-            double f = bl ? MathHelper.clampedLerp((double) i / 64.0, 1.0, 0.0) : 0.0; // inline
+            double f = bl ? MathHelper.clampedLerp(1.0, 0.0, (double) i / 64.0) : 0.0; // inline
             double g = MathHelper.clamp(this.fluidLevelFloodednessNoise.sample(unblendedNoisePos), -1.0, 1.0);
             d = g + 0.8 + (f - 1.0) * 1.2; // inline
             e = g + 0.3 + (f - 1.0) * 1.1; // inline

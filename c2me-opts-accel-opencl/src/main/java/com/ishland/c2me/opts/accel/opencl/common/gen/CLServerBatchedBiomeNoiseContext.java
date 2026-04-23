@@ -18,7 +18,6 @@ package com.ishland.c2me.opts.accel.opencl.common.gen;
 
 import com.ishland.c2me.base.common.GlobalExecutors;
 import com.ishland.c2me.base.common.scheduler.IVanillaChunkManager;
-import com.ishland.c2me.base.mixin.access.IAquiferSamplerImpl;
 import com.ishland.c2me.base.mixin.access.IChunkSection;
 import com.ishland.c2me.opts.accel.opencl.common.Config;
 import com.ishland.c2me.opts.accel.opencl.common.ducks.PalettedContainerExtension;
@@ -143,7 +142,7 @@ public class CLServerBatchedBiomeNoiseContext {
             {
                 ProtoChunk startingChunk = chunks.get(this.startingPos.x, this.startingPos.z);
                 heightLimitView = startingChunk.getHeightLimitView();
-                biomeHeight = (heightLimitView.getTopSectionCoord() - heightLimitView.getBottomSectionCoord() + 1) * 4;
+                biomeHeight = (heightLimitView.getTopSectionCoord() - heightLimitView.getBottomSectionCoord()) * 4;
             }
 
             if (TLUtil.stage1CachePassing.isBound()) {
@@ -265,13 +264,13 @@ public class CLServerBatchedBiomeNoiseContext {
                 try (MemoryStack _ = MemoryStack.stackPush()) {
 
                     // TODO [VanillaCopy] check when aquifer changes
-                    int startX = IAquiferSamplerImpl.invokeGetLocalX(this.startingPos.getStartX() - 5) + 0;
-                    int startY = IAquiferSamplerImpl.invokeGetLocalY(settings.generationShapeConfig().minimumY() + 1) - 1;
-                    int startZ = IAquiferSamplerImpl.invokeGetLocalZ(this.startingPos.getStartZ() - 5) + 0;
+                    int startX = Math.floorDiv(this.startingPos.getStartX() - 5, 16) + 0;
+                    int startY = Math.floorDiv(settings.generationShapeConfig().minimumY() + 1, 12) - 1;
+                    int startZ = Math.floorDiv(this.startingPos.getStartZ() - 5, 16) + 0;
                     ChunkPos endChunkPos = new ChunkPos(this.startingPos.x + BATCH_SIZE - 1, this.startingPos.z + BATCH_SIZE - 1);
-                    int endX = IAquiferSamplerImpl.invokeGetLocalX(endChunkPos.getEndX() + 5 - 1) + 1;
-                    int endY = IAquiferSamplerImpl.invokeGetLocalY(settings.generationShapeConfig().minimumY() + settings.generationShapeConfig().height() - 1) + 1;
-                    int endZ = IAquiferSamplerImpl.invokeGetLocalZ(endChunkPos.getEndZ() + 5 - 1) + 1;
+                    int endX = Math.floorDiv(endChunkPos.getEndX() + 5 - 1, 16) + 1;
+                    int endY = Math.floorDiv(settings.generationShapeConfig().minimumY() + settings.generationShapeConfig().height() - 1, 12) + 1;
+                    int endZ = Math.floorDiv(endChunkPos.getEndZ() + 5 - 1, 16) + 1;
 
 
                     PointerBuffer globalWorkSize = stack.callocPointer(3);

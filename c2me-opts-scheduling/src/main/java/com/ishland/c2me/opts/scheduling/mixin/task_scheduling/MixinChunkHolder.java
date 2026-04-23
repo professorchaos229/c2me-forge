@@ -43,7 +43,7 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 @Mixin(ChunkHolder.class)
 public abstract class MixinChunkHolder implements DuckChunkHolder {
 
-    @Shadow public abstract boolean markForLightUpdate(LightType lightType, int y);
+    @Shadow public abstract void markForLightUpdate(LightType lightType, int y);
 
     @Shadow @Final private LightingProvider lightingProvider;
     private AtomicIntegerArray[] c2me$dirtyLightSections;
@@ -81,7 +81,8 @@ public abstract class MixinChunkHolder implements DuckChunkHolder {
             LightType lightType = LightType.values()[__i];
             for (int j = 0; j < section.length(); j++) {
                 if (section.compareAndSet(j, 1, 0)) {
-                    hasDirtyLight |= this.markForLightUpdate(lightType, j + bottomY);
+                    hasDirtyLight |= true;
+                    this.markForLightUpdate(lightType, j + bottomY);
                 }
             }
         }

@@ -28,7 +28,6 @@ import com.ishland.c2me.base.common.theinterface.IFastChunkHolder;
 import com.ishland.c2me.base.common.util.SneakyThrow;
 import com.ishland.flowsched.scheduler.ItemHolder;
 import com.ishland.flowsched.scheduler.ItemTicket;
-import com.ishland.flowsched.scheduler.StatusAdvancingScheduler;
 import com.ishland.flowsched.util.Assertions;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.server.world.ChunkHolder;
@@ -307,23 +306,18 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     }
 
     @Override
-    public boolean markForBlockUpdate(BlockPos pos) {
-        return super.markForBlockUpdate(pos); // use vanilla impl
+    public void markForBlockUpdate(BlockPos pos) {
+        super.markForBlockUpdate(pos); // use vanilla impl
     }
 
     @Override
-    public boolean markForLightUpdate(LightType lightType, int y) {
-        return super.markForLightUpdate(lightType, y); // use vanilla impl
+    public void markForLightUpdate(LightType lightType, int y) {
+        super.markForLightUpdate(lightType, y); // use vanilla impl
     }
 
     @Override
     public void flushUpdates(WorldChunk chunk) {
         super.flushUpdates(chunk); // use vanilla impl
-    }
-
-    @Override
-    public boolean hasPendingUpdates() {
-        return super.hasPendingUpdates(); // use vanilla impl
     }
 
     @Override
@@ -368,7 +362,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
 
     @Override
     public boolean isSavable() {
-        return this.getSavingFuture().isDone();
+        return this.getRefCount() == 0 && this.getSavingFuture().isDone();
     }
 
     @Override
@@ -406,6 +400,11 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     @Override
     public void decrementRefCount() {
         super.decrementRefCount(); // use vanilla impl
+    }
+
+    @Override
+    public int getRefCount() {
+        return super.getRefCount(); // use vanilla impl
     }
 
     @Nullable

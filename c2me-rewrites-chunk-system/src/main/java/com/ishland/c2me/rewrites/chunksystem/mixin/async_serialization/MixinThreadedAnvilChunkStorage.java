@@ -46,8 +46,8 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(ServerChunkLoadingManager.class)
 public abstract class MixinThreadedAnvilChunkStorage extends VersionedChunkStorage implements ChunkHolder.PlayersWatchingChunkProvider {
 
-    public MixinThreadedAnvilChunkStorage(StorageKey storageKey, Path path, DataFixer dataFixer, boolean bl, DataFixTypes dataFixTypes) {
-        super(storageKey, path, dataFixer, bl, dataFixTypes);
+    public MixinThreadedAnvilChunkStorage(StorageKey arg, Path path, DataFixer dataFixer, boolean bl) {
+        super(arg, path, dataFixer, bl);
     }
 
     @Shadow protected abstract NbtCompound updateChunkNbt(NbtCompound nbt);
@@ -62,7 +62,7 @@ public abstract class MixinThreadedAnvilChunkStorage extends VersionedChunkStora
         return this.getNbt(chunkPos).thenCompose(nbt -> {
             if (nbt.isPresent()) {
                 final NbtCompound compound = nbt.get();
-                if (NbtHelper.getDataVersion(compound, -1) != SharedConstants.getGameVersion().dataVersion().id()) {
+                if (VersionedChunkStorage.getDataVersion(compound) != SharedConstants.getGameVersion().getSaveVersion().getId()) {
                     return CompletableFuture.supplyAsync(() -> Optional.of(updateChunkNbt(compound)), Util.getMainWorkerExecutor());
                 } else {
                     return CompletableFuture.completedFuture(nbt);

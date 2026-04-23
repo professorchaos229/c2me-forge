@@ -51,7 +51,7 @@ public abstract class MixinStorageIoWorker implements IDirectStorage {
 
     @Shadow protected abstract <T> CompletableFuture<T> run(Supplier<T> task);
 
-    @Shadow @Final private SequencedMap<ChunkPos, StorageIoWorker.Result> results;
+    @Shadow @Final private Map<ChunkPos, StorageIoWorker.Result> results;
 
     @Shadow @Final private RegionBasedStorage storage;
 

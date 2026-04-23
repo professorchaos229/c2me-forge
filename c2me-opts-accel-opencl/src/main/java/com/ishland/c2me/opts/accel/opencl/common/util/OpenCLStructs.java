@@ -16,12 +16,14 @@
 
 package com.ishland.c2me.opts.accel.opencl.common.util;
 
+import com.google.common.collect.Iterators;
 import com.ishland.c2me.base.mixin.access.IAquiferSamplerImpl;
 import com.ishland.c2me.base.mixin.access.ICheckedRandomSplitter;
 import com.ishland.c2me.base.mixin.access.IChunkNoiseSampler;
 import com.ishland.c2me.base.mixin.access.IStructureWeightSampler;
 import com.ishland.c2me.base.mixin.access.IXoroshiro128PlusPlusRandomSplitter;
 import com.ishland.c2me.opts.accel.opencl.common.compiler.emitters.misc.CLBlockStateMappings;
+import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import net.minecraft.structure.JigsawJunction;
 import net.minecraft.util.collection.BoundedRegionArray;
 import net.minecraft.util.math.ChunkPos;
@@ -153,10 +155,12 @@ public class OpenCLStructs {
     public static final VarHandle sws_data$affectedBox_endZ = sws_data.varHandle(MemoryLayout.PathElement.groupElement("affectedBox_endZ"));
 
     public static MemorySegment sws_data$create(Arena arena, StructureWeightSampler sampler) {
-        List<StructureWeightSampler.Piece> piecesList = ((IStructureWeightSampler) sampler).getPiecesList();
-        List<JigsawJunction> junctionsList = ((IStructureWeightSampler) sampler).getJunctionsList();
-        StructureWeightSampler.Piece[] pieceArray = piecesList.toArray(StructureWeightSampler.Piece[]::new);
-        JigsawJunction[] junctionArray = junctionsList.toArray(JigsawJunction[]::new);
+        ObjectListIterator<StructureWeightSampler.Piece> piecesIter = ((IStructureWeightSampler) sampler).getPiecesIter();
+        ObjectListIterator<JigsawJunction> junctionsIter = ((IStructureWeightSampler) sampler).getJunctionsIter();
+        StructureWeightSampler.Piece[] pieceArray = Iterators.toArray(piecesIter, StructureWeightSampler.Piece.class);
+        JigsawJunction[] junctionArray = Iterators.toArray(junctionsIter, JigsawJunction.class);
+        piecesIter.back(Integer.MAX_VALUE);
+        junctionsIter.back(Integer.MAX_VALUE);
 
         int offset_boxStartX = roundUp((int) sws_data.byteSize(), 4);
         int offset_boxStartY = roundUp(offset_boxStartX + pieceArray.length * 4, 4);
@@ -195,12 +199,12 @@ public class OpenCLStructs {
         sws_data$sourceGroundY.set(data, 0L, offset_sourceGroundY);
         sws_data$sourceZ.set(data, 0L, offset_sourceZ);
 
-        sws_data$affectedBox_startX.set(data, 0L, ((IStructureWeightSampler) sampler).getAffectedBox().getMinX());
-        sws_data$affectedBox_startY.set(data, 0L, ((IStructureWeightSampler) sampler).getAffectedBox().getMinY());
-        sws_data$affectedBox_startZ.set(data, 0L, ((IStructureWeightSampler) sampler).getAffectedBox().getMinZ());
-        sws_data$affectedBox_endX.set(data, 0L, ((IStructureWeightSampler) sampler).getAffectedBox().getMaxX());
-        sws_data$affectedBox_endY.set(data, 0L, ((IStructureWeightSampler) sampler).getAffectedBox().getMaxY());
-        sws_data$affectedBox_endZ.set(data, 0L, ((IStructureWeightSampler) sampler).getAffectedBox().getMaxZ());
+        sws_data$affectedBox_startX.set(data, 0L, Integer.MIN_VALUE);
+        sws_data$affectedBox_startY.set(data, 0L, Integer.MIN_VALUE);
+        sws_data$affectedBox_startZ.set(data, 0L, Integer.MIN_VALUE);
+        sws_data$affectedBox_endX.set(data, 0L, Integer.MAX_VALUE);
+        sws_data$affectedBox_endY.set(data, 0L, Integer.MAX_VALUE);
+        sws_data$affectedBox_endZ.set(data, 0L, Integer.MAX_VALUE);
 
         for (int i = 0; i < pieceArray.length; i++) {
             boxStartX.set(ValueLayout.JAVA_INT, i * 4L, pieceArray[i].box().getMinX());
@@ -271,7 +275,7 @@ public class OpenCLStructs {
                 ProtoChunk chunk = regionArray.get(pos.x + dx, pos.z + dz);
                 ChunkNoiseSampler sampler = toChunkNoiseSampler.apply(chunk);
                 StructureWeightSampler structureWeightSampler = (StructureWeightSampler) ((IChunkNoiseSampler) sampler).getBeardifying();
-                if (structureWeightSampler == null || ((IStructureWeightSampler) structureWeightSampler).getAffectedBox() == null) {
+                if (structureWeightSampler == null) {
                     data.set(ValueLayout.JAVA_INT, sws_index.byteSize() + 4 * ((long) dx * sizeZ + dz), 0);
                 } else {
                     MemorySegment memorySegment = sws_data$create(arena, structureWeightSampler);
@@ -353,23 +357,23 @@ public class OpenCLStructs {
     public static final VarHandle aquifer_data$waterLevels = aquifer_data.varHandle(MemoryLayout.PathElement.groupElement("waterLevels"));
     public static final VarHandle aquifer_data$packedBlockPositions = aquifer_data.varHandle(MemoryLayout.PathElement.groupElement("packedBlockPositions"));
 
-    public static MemorySegment aquifer_data$create(Arena arena, AquiferSampler.Impl impl) {
-        long[] blockPositions = ((IAquiferSamplerImpl) impl).getBlockPositions();
-        int sizeX = ((IAquiferSamplerImpl) impl).getSizeX();
-        int sizeZ = ((IAquiferSamplerImpl) impl).getSizeZ();
-        if (blockPositions.length % (sizeX * sizeZ) != 0) {
-            throw new AssertionError("Array length");
-        }
-
-        int sizeY = blockPositions.length / (sizeX * sizeZ);
-        int samplingYLowPassCutoff = ((IAquiferSamplerImpl) impl).getSamplingYLowPassCutoff();
-        int startX = ((IAquiferSamplerImpl) impl).getStartX();
-        int startY = ((IAquiferSamplerImpl) impl).getStartY();
-        int startZ = ((IAquiferSamplerImpl) impl).getStartZ();
-        RandomSplitter randomDeriver1 = ((IAquiferSamplerImpl) impl).getRandomDeriver();
-
-        return aquifer_data$create(arena, startX, startY, startZ, sizeX, sizeY, sizeZ, samplingYLowPassCutoff, randomDeriver1);
-    }
+//    public static MemorySegment aquifer_data$create(Arena arena, AquiferSampler.Impl impl) {
+//        long[] blockPositions = ((IAquiferSamplerImpl) impl).getBlockPositions();
+//        int sizeX = ((IAquiferSamplerImpl) impl).getSizeX();
+//        int sizeZ = ((IAquiferSamplerImpl) impl).getSizeZ();
+//        if (blockPositions.length % (sizeX * sizeZ) != 0) {
+//            throw new AssertionError("Array length");
+//        }
+//
+//        int sizeY = blockPositions.length / (sizeX * sizeZ);
+//        int samplingYLowPassCutoff = ((IAquiferSamplerImpl) impl).getSamplingYLowPassCutoff();
+//        int startX = ((IAquiferSamplerImpl) impl).getStartX();
+//        int startY = ((IAquiferSamplerImpl) impl).getStartY();
+//        int startZ = ((IAquiferSamplerImpl) impl).getStartZ();
+//        RandomSplitter randomDeriver1 = ((IAquiferSamplerImpl) impl).getRandomDeriver();
+//
+//        return aquifer_data$create(arena, startX, startY, startZ, sizeX, sizeY, sizeZ, samplingYLowPassCutoff, randomDeriver1);
+//    }
 
     public static @NotNull MemorySegment aquifer_data$create(Arena arena, int startX, int startY, int startZ, int sizeX, int sizeY, int sizeZ, int samplingYLowPassCutoff, RandomSplitter randomDeriver1) {
         int cacheLength = sizeX * sizeY * sizeZ;
@@ -409,8 +413,8 @@ public class OpenCLStructs {
         for (int i = 0; i <= height; i ++) {
             int y = i + minimumY;
             AquiferSampler.FluidLevel fluidLevel = fluidLevelSampler.getFluidLevel(0, y, 0);
-            data.set(ValueLayout.JAVA_INT, i * 8L, fluidLevel.y());
-            data.set(ValueLayout.JAVA_INT, i * 8L + 4, mappings.toId(fluidLevel.state()));
+            data.set(ValueLayout.JAVA_INT, i * 8L, fluidLevel.y);
+            data.set(ValueLayout.JAVA_INT, i * 8L + 4, mappings.toId(fluidLevel.state));
         }
         return data;
     }

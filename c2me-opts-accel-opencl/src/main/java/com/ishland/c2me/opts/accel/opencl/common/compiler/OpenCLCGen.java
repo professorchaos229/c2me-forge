@@ -26,6 +26,7 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNodeLike;
 import com.ishland.c2me.opts.dfc.common.ast.opto.OptoPasses;
 import com.ishland.c2me.opts.dfc.common.gen.GenDumper;
+import com.ishland.c2me.opts.dfc.common.gen.backports.FindTopSurface;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDef;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDefF32;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDefF64;
@@ -111,7 +112,7 @@ public class OpenCLCGen {
         dfs.put("erosion", optimizeCached(noiseRouter.erosion(), optoCache));
         dfs.put("depth", optimizeCached(noiseRouter.depth(), optoCache));
         dfs.put("ridges", optimizeCached(noiseRouter.ridges(), optoCache));
-        dfs.put("preliminary_surface_level", optimizeCached(noiseRouter.preliminarySurfaceLevel(), optoCache));
+        dfs.put("preliminary_surface_level", optimizeCached(adaptPreliminarySurfaceLevel(generationShapeConfig, noiseRouter.initialDensityWithoutJaggedness()), optoCache));
         dfs.put("final_density", optimizeCached(noiseRouter.finalDensity(), optoCache));
         dfs.put("vein_toggle", optimizeCached(noiseRouter.veinToggle(), optoCache));
         dfs.put("vein_ridged", optimizeCached(noiseRouter.veinRidged(), optoCache));
@@ -149,6 +150,18 @@ public class OpenCLCGen {
                 original.getDefines(),
                 original.getBiomeMappings(),
                 path
+        );
+    }
+
+    private static DensityFunction adaptPreliminarySurfaceLevel(GenerationShapeConfig config, DensityFunction initialDensityWithoutJaggedness) {
+        return new FindTopSurface(
+                DensityFunctionTypes.add(
+                        DensityFunctionTypes.constant(-0.390625),
+                        initialDensityWithoutJaggedness
+                ),
+                DensityFunctionTypes.constant(config.height() - config.minimumY()),
+                config.minimumY(),
+                config.horizontalSize()
         );
     }
 

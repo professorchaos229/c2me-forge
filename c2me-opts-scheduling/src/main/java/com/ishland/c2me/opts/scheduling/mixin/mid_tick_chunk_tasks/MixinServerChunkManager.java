@@ -40,7 +40,7 @@ public class MixinServerChunkManager {
 
     @Shadow @Final private ServerWorld world;
 
-    @Inject(method = "method_67501", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerWorld;tickChunk(Lnet/minecraft/world/chunk/WorldChunk;I)V"))
+    @Inject(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerWorld;tickChunk(Lnet/minecraft/world/chunk/WorldChunk;I)V"))
     private void onPostTickChunk(CallbackInfo ci) {
         ((ServerMidTickTask) this.world.getServer()).executeTasksMidTick(this.world);
     }

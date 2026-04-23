@@ -17,7 +17,6 @@
 package com.ishland.c2me.opts.accel.opencl.mixin;
 
 import com.ishland.c2me.opts.accel.opencl.common.ducks.PalettedContainerExtension;
-import net.minecraft.world.chunk.PaletteProvider;
 import net.minecraft.world.chunk.PalettedContainer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,7 +30,7 @@ public abstract class MixinPalettedContainer<T> implements PalettedContainerExte
 
     @Shadow
     @Final
-    private PaletteProvider<T> paletteProvider;
+    private PalettedContainer.PaletteProvider paletteProvider;
 
     @Override
     public void c2me$setUnsafe(int x, int y, int z, T value) {

@@ -16,7 +16,6 @@
 
 package com.ishland.c2me.opts.accel.opencl.common.gen;
 
-import com.ishland.c2me.base.mixin.access.IAquiferSamplerImpl;
 import com.ishland.c2me.base.mixin.access.INoiseChunkGenerator;
 import com.ishland.c2me.opts.accel.opencl.common.gen.cache.Stage1Cache;
 import com.ishland.c2me.opts.accel.opencl.common.compiler.emitters.misc.CLBlockStateMappings;
@@ -215,26 +214,26 @@ public class CLDataUtil {
                     try (Arena arena1 = Arena.ofConfined()) {
 
                         // TODO [VanillaCopy] check when aquifer changes
-                        int startX = IAquiferSamplerImpl.invokeGetLocalX(basePos.getStartX() - 5) + 0;
-                        int startY = IAquiferSamplerImpl.invokeGetLocalY(generationShapeConfig.minimumY() + 1) - 1;
-                        int startZ = IAquiferSamplerImpl.invokeGetLocalZ(basePos.getStartZ() - 5) + 0;
+                        int startX = Math.floorDiv(basePos.getStartX() - 5, 16) + 0;
+                        int startY = Math.floorDiv(generationShapeConfig.minimumY() + 1, 12) - 1;
+                        int startZ = Math.floorDiv(basePos.getStartZ() - 5, 16) + 0;
                         ChunkPos endChunkPos = new ChunkPos(basePos.x + horizontalChunkSize - 1, basePos.z + horizontalChunkSize - 1);
-                        int endX = IAquiferSamplerImpl.invokeGetLocalX(endChunkPos.getEndX() + 5 - 1) + 1;
-                        int endY = IAquiferSamplerImpl.invokeGetLocalY(generationShapeConfig.minimumY() + generationShapeConfig.height() - 1) + 1;
-                        int endZ = IAquiferSamplerImpl.invokeGetLocalZ(endChunkPos.getEndZ() + 5 - 1) + 1;
+                        int endX = Math.floorDiv(endChunkPos.getEndX() + 5 - 1, 16) + 1;
+                        int endY = Math.floorDiv(generationShapeConfig.minimumY() + generationShapeConfig.height() - 1, 12) + 1;
+                        int endZ = Math.floorDiv(endChunkPos.getEndZ() + 5 - 1, 16) + 1;
 
-                        int samplingYLowPassCutoff = generationShapeConfig.minimumY();
+                        int samplingYLowPassCutoff = generationShapeConfig.minimumY() + generationShapeConfig.height();
 
-                        for (int dx = 0; dx < horizontalChunkSize; dx++) {
-                            for (int dz = 0; dz < horizontalChunkSize; dz++) {
-                                int x = basePos.x + dx;
-                                int z = basePos.z + dz;
-                                ProtoChunk chunk = regionArray.get(x, z);
-                                ChunkNoiseSampler sampler = toChunkNoiseSampler.apply(chunk);
-                                AquiferSampler.Impl aquiferSampler = (AquiferSampler.Impl) sampler.getAquiferSampler();
-                                samplingYLowPassCutoff = Math.max(samplingYLowPassCutoff, ((IAquiferSamplerImpl) aquiferSampler).getSamplingYLowPassCutoff());
-                            }
-                        }
+//                        for (int dx = 0; dx < horizontalChunkSize; dx++) {
+//                            for (int dz = 0; dz < horizontalChunkSize; dz++) {
+//                                int x = basePos.x + dx;
+//                                int z = basePos.z + dz;
+//                                ProtoChunk chunk = regionArray.get(x, z);
+//                                ChunkNoiseSampler sampler = toChunkNoiseSampler.apply(chunk);
+//                                AquiferSampler.Impl aquiferSampler = (AquiferSampler.Impl) sampler.getAquiferSampler();
+//                                samplingYLowPassCutoff = Math.max(samplingYLowPassCutoff, ((IAquiferSamplerImpl) aquiferSampler).getSamplingYLowPassCutoff());
+//                            }
+//                        }
 
                         MemorySegment segment = OpenCLStructs.aquifer_data$create(
                                 arena1,

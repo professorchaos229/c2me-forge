@@ -31,6 +31,7 @@ import com.sun.management.GcInfo;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerTask;
+import net.minecraft.server.WorldGenerationProgressListener;
 import net.minecraft.server.command.CommandOutput;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.SystemDetails;
@@ -149,7 +150,7 @@ public abstract class MixinMinecraftServer extends ReentrantThreadExecutor<Serve
             // LOGGER.warn("High GC overhead / low available heap, saving worlds...");
             this.worlds.values().forEach(world -> world.getChunkManager().tick(() -> true, false));
             this.worlds.values().forEach(world -> world.getChunkManager().save(false));
-            this.worlds.values().forEach(world -> world.getChunkManager().chunkLoadingManager.completeAll(false).join());
+            this.worlds.values().forEach(world -> world.getChunkManager().chunkLoadingManager.completeAll());
             handledGc = largeOverheadGC;
         }
     }
@@ -176,8 +177,8 @@ public abstract class MixinMinecraftServer extends ReentrantThreadExecutor<Serve
         return hasTask;
     }
 
-    @Redirect(method = "loadWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;prepareStartRegion()V"))
-    private void redirectPrepareStartRegion(MinecraftServer server) {
+    @Redirect(method = "loadWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;prepareStartRegion(Lnet/minecraft/server/WorldGenerationProgressListener;)V"))
+    private void redirectPrepareStartRegion(MinecraftServer instance, WorldGenerationProgressListener worldGenerationProgressListener) {
         LOGGER.info("Not preparing start region");
     }
 

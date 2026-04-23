@@ -75,7 +75,7 @@ public class MixinNoiseConfig {
                 genContext.compileDelayed("erosion", this.noiseRouter.erosion()),
                 genContext.compileDelayed("depth", this.noiseRouter.depth()),
                 genContext.compileDelayed("ridges", this.noiseRouter.ridges()),
-                genContext.compileDelayed("preliminary_surface_level", this.noiseRouter.preliminarySurfaceLevel()),
+                genContext.compileDelayed("initial_density_without_jaggedness", this.noiseRouter.initialDensityWithoutJaggedness()),
                 genContext.compileDelayed("final_density", this.noiseRouter.finalDensity()),
                 genContext.compileDelayed("vein_toggle", this.noiseRouter.veinToggle()),
                 genContext.compileDelayed("vein_ridged", this.noiseRouter.veinRidged()),

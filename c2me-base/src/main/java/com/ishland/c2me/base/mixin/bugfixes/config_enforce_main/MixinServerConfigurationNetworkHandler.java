@@ -29,7 +29,6 @@ import net.minecraft.network.NetworkThreadUtils;
 import net.minecraft.network.listener.ServerConfigurationPacketListener;
 import net.minecraft.network.listener.TickablePacketListener;
 import net.minecraft.network.packet.c2s.common.ResourcePackStatusC2SPacket;
-import net.minecraft.network.packet.c2s.config.AcceptCodeOfConductC2SPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ConnectedClientData;
 import net.minecraft.server.network.ServerCommonNetworkHandler;
@@ -48,12 +47,7 @@ public abstract class MixinServerConfigurationNetworkHandler extends ServerCommo
 
     @Inject(method = "onResourcePackStatus", at = @At("HEAD"))
     private void onResourcePackStatus(ResourcePackStatusC2SPacket packet, CallbackInfo ci) {
-        NetworkThreadUtils.forceMainThread(packet, this, this.server.getPacketApplyBatcher());
-    }
-
-    @Inject(method = "onAcceptCodeOfConduct", at = @At("HEAD"))
-    private void onAcceptCodeOfConduct(AcceptCodeOfConductC2SPacket packet, CallbackInfo ci) {
-        NetworkThreadUtils.forceMainThread(packet, this, this.server.getPacketApplyBatcher());
+        NetworkThreadUtils.forceMainThread(packet, this, this.server);
     }
 
 }
