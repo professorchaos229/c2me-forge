@@ -362,6 +362,7 @@ dependencies {
 String getVersionSuffix() {
     def stdout = providers.exec {
         commandLine 'git', 'describe', '--tags', '--dirty', '--broken'
+        workingDir = project.file("..")
     }.standardOutput.asText.get()
     stdout = stdout.toString().strip()
     def suffix = ""

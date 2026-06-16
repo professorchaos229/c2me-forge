@@ -10,7 +10,7 @@ pluginManagement {
 
 rootProject.name = "c2me" // avoid weirdness when building the project using another directory name
 
-includeBuild('FlowSched') {
+includeBuild('../FlowSched') {
     dependencySubstitution {
         substitute module('com.ishland.flowsched:flowsched') using project(':')
     }
