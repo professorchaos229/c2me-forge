@@ -49,8 +49,8 @@ public abstract class MixinMinecraftServer extends ReentrantThreadExecutor<Serve
 
     @Shadow @Final private ServerTickManager tickManager;
 
-    public MixinMinecraftServer(String name, boolean propagatesCrashes) {
-        super(name, propagatesCrashes);
+    public MixinMinecraftServer(String string) {
+        super(string);
     }
 
     @Unique

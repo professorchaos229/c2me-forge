@@ -74,7 +74,7 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
         ChunkPos pos = context.holder().getKey();
         final Chunk startingChunk = context.holder().getItem().get().chunk();
 
-        if (!CLServerBatchedBiomeNoiseContext.isAligned(pos.x(), pos.z()) || startingChunk.getStatus().isAtLeast(ChunkStatus.NOISE)) {
+        if (!CLServerBatchedBiomeNoiseContext.isAligned(pos.x, pos.z) || startingChunk.getStatus().isAtLeast(ChunkStatus.NOISE)) {
             return Completable.complete();
         }
 
@@ -89,21 +89,21 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
         }
 
         Long2ReferenceOpenHashMap<ChunkHolder> holderCache = new Long2ReferenceOpenHashMap<>();
-        Long2ReferenceFunction<ChunkHolder> getHolder0 = posx -> context.theChunkSystem().getHolder(ChunkPos.fromLong(posx)).getUserData().get();
+        Long2ReferenceFunction<ChunkHolder> getHolder0 = posx -> context.theChunkSystem().getHolder(new ChunkPos(posx)).getUserData().get();
         Long2ReferenceFunction<ChunkHolder> getHolder = posx -> holderCache.computeIfAbsent(posx, getHolder0);
         BoundedRegionArray.Getter<AbstractChunkHolder> getHolder1 = (x1, z1) -> getHolder.get(ChunkPos.toLong(x1, z1));
 
         BoundedRegionArray<ProtoChunk> boundedRegionArray = new BoundedRegionArray<>(
-                pos.x(),
-                pos.z(),
+                pos.x,
+                pos.z,
                 CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                 CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                 (x, z) -> (ProtoChunk) getHolder1.get(x, z).getUncheckedOrNull(ChunkStatus.STRUCTURE_REFERENCES)
         );
 
         BoundedRegionArray<ChunkRegion> chunkRegions = new BoundedRegionArray<>(
-                pos.x(),
-                pos.z(),
+                pos.x,
+                pos.z,
                 CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                 CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                 (x, z) -> {
@@ -119,7 +119,7 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
 
         for (int dx = 0; dx < CLServerBatchedBiomeNoiseContext.BATCH_SIZE; dx++) {
             for (int dz = 0; dz < CLServerBatchedBiomeNoiseContext.BATCH_SIZE; dz++) {
-                ChunkRegion region = chunkRegions.get(pos.x() + dx, pos.z() + dz);
+                ChunkRegion region = chunkRegions.get(pos.x + dx, pos.z + dz);
                 if (Blender.getBlender(region) != Blender.getNoBlending()) {
                     return Completable.complete();
                 }
@@ -127,8 +127,8 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
         }
 
         BoundedRegionArray<StructureAccessor> structureAccessors = new BoundedRegionArray<>(
-                pos.x(),
-                pos.z(),
+                pos.x,
+                pos.z,
                 CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                 CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                 (x, z) -> chunkGenerationContext.world().getStructureAccessor().forRegion(chunkRegions.get(x, z))
@@ -137,7 +137,7 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
         boolean allPostNoise = true;
         for (int dx = 0; dx < CLServerBatchedBiomeNoiseContext.BATCH_SIZE; dx++) {
             for (int dz = 0; dz < CLServerBatchedBiomeNoiseContext.BATCH_SIZE; dz++) {
-                ProtoChunk chunk = boundedRegionArray.get(pos.x() + dx, pos.z() + dz);
+                ProtoChunk chunk = boundedRegionArray.get(pos.x + dx, pos.z + dz);
                 if (chunk == null || !chunk.getStatus().isAtLeast(ChunkStatus.NOISE)) {
                     allPostNoise = false;
                     break;
@@ -151,8 +151,8 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
 
         return Completable.defer(() -> {
             return Completable.fromCompletionStage(VanillaWorldGenerationDelegate.runTaskWithLockArea(
-                    pos.x(),
-                    pos.z(),
+                    pos.x,
+                    pos.z,
                     CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                     CLServerBatchedBiomeNoiseContext.BATCH_SIZE,
                     context.schedulingManager(),
@@ -184,7 +184,7 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
         ChunkPos pos = holder.getKey();
         final Chunk chunk = holder.getItem().get().chunk();
         // depend on BATCH_SIZExBATCH_SIZE if aligned, nothing otherwise
-        if (CLServerBatchedBiomeNoiseContext.isAligned(pos.x(), pos.z()) && !chunk.getStatus().isAtLeast(ChunkStatus.NOISE)) {
+        if (CLServerBatchedBiomeNoiseContext.isAligned(pos.x, pos.z) && !chunk.getStatus().isAtLeast(ChunkStatus.NOISE)) {
             return getGenDeps(pos);
         } else {
             return EMPTY_DEPENDENCIES;
@@ -198,9 +198,9 @@ public class BatchingBiomeNoiseStatus extends NewChunkStatus {
             for (int dz = -8; dz < CLServerBatchedBiomeNoiseContext.BATCH_SIZE + 8; dz++) {
                 if (dx == 0 && dz == 0) continue; // skip self
                 if (dx >= 0 && dx < CLServerBatchedBiomeNoiseContext.BATCH_SIZE && dz >= 0 && dz < CLServerBatchedBiomeNoiseContext.BATCH_SIZE) {
-                    deps[index++] = new KeyStatusPair<>(new ChunkPos(pos.x() + dx, pos.z() + dz), Objects.requireNonNull(this.getPrev()));
+                    deps[index++] = new KeyStatusPair<>(new ChunkPos(pos.x + dx, pos.z + dz), Objects.requireNonNull(this.getPrev()));
                 } else {
-                    deps[index++] = new KeyStatusPair<>(new ChunkPos(pos.x() + dx, pos.z() + dz), Objects.requireNonNull(NewChunkStatus.fromVanillaStatus(ChunkStatus.STRUCTURE_STARTS)));
+                    deps[index++] = new KeyStatusPair<>(new ChunkPos(pos.x + dx, pos.z + dz), Objects.requireNonNull(NewChunkStatus.fromVanillaStatus(ChunkStatus.STRUCTURE_STARTS)));
                 }
             }
         }

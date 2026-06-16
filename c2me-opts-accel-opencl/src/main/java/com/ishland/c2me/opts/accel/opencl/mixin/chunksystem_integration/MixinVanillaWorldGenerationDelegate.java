@@ -45,9 +45,9 @@ public abstract class MixinVanillaWorldGenerationDelegate {
     private KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] appendBatchingDependency(KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] original, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
         if (this.status == ChunkStatus.BIOMES) {
             ChunkPos pos = holder.getKey();
-            if (!CLServerBatchedBiomeNoiseContext.isAligned(pos.x(), pos.z())) { // aligned pos implicitly depends on itself
+            if (!CLServerBatchedBiomeNoiseContext.isAligned(pos.x, pos.z)) { // aligned pos implicitly depends on itself
                 KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] newArray = Arrays.copyOf(original, original.length + 1);
-                newArray[original.length] = new KeyStatusPair<>(new ChunkPos(pos.x() & ~CLServerBatchedBiomeNoiseContext.BATCH_MASK, pos.z() & ~CLServerBatchedBiomeNoiseContext.BATCH_MASK), BatchingBiomeNoiseStatus.getInstance());
+                newArray[original.length] = new KeyStatusPair<>(new ChunkPos(pos.x & ~CLServerBatchedBiomeNoiseContext.BATCH_MASK, pos.z & ~CLServerBatchedBiomeNoiseContext.BATCH_MASK), BatchingBiomeNoiseStatus.getInstance());
                 return newArray;
             }
         }
@@ -60,7 +60,7 @@ public abstract class MixinVanillaWorldGenerationDelegate {
     private int hackArrayLength(int original, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
         if (this.status == ChunkStatus.BIOMES) {
             ChunkPos pos = holder.getKey();
-            if (!CLServerBatchedBiomeNoiseContext.isAligned(pos.x(), pos.z())) { // aligned pos implicitly depends on itself
+            if (!CLServerBatchedBiomeNoiseContext.isAligned(pos.x, pos.z)) { // aligned pos implicitly depends on itself
                 return original - 1;
             }
         }

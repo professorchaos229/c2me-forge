@@ -116,7 +116,7 @@ public class ServerBlockTicking extends NewChunkStatus {
         final WorldChunk chunk = (WorldChunk) context.holder().getItem().get().chunk();
         ChunkPos pos = context.holder().getKey();
 
-        BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x(), pos.z(), 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+        BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x, pos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
         Supplier<ChunkRegion> chunkRegionSupplier = Suppliers.memoize(() -> new ChunkRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.LIGHT), chunk));
 
         int total = 0;

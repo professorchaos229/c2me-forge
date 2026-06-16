@@ -247,8 +247,8 @@ public class OpenCLStructs {
     public static MemorySegment sws_index$createForSingleChunk(Arena arena, ChunkPos pos, StructureWeightSampler sampler) {
         MemorySegment memorySegment = sws_data$create(arena, sampler);
         MemorySegment data = arena.allocate(sws_index.byteSize() + 4 + memorySegment.byteSize(), 4);
-        sws_index$startX.set(data, 0L, pos.x());
-        sws_index$startZ.set(data, 0L, pos.z());
+        sws_index$startX.set(data, 0L, pos.x);
+        sws_index$startZ.set(data, 0L, pos.z);
         sws_index$sizeX.set(data, 0L, 1);
         sws_index$sizeZ.set(data, 0L, 1);
         data.set(ValueLayout.JAVA_INT, sws_index.byteSize(), (int) (sws_index.byteSize() + 4));
@@ -258,8 +258,8 @@ public class OpenCLStructs {
 
     public static MemorySegment sws_index$createForArea(Arena arena, ChunkPos pos, BoundedRegionArray<ProtoChunk> regionArray, Function<ProtoChunk, ChunkNoiseSampler> toChunkNoiseSampler, int sizeX, int sizeZ) {
         MemorySegment data = arena.allocate(roundUp(sws_index.byteSize() * (sizeX * sizeZ) + 4, 512), 4);
-        sws_index$startX.set(data, 0L, pos.x());
-        sws_index$startZ.set(data, 0L, pos.z());
+        sws_index$startX.set(data, 0L, pos.x);
+        sws_index$startZ.set(data, 0L, pos.z);
         sws_index$sizeX.set(data, 0L, sizeX);
         sws_index$sizeZ.set(data, 0L, sizeZ);
 
@@ -268,7 +268,7 @@ public class OpenCLStructs {
 
         for (int dx = 0; dx < sizeX; dx ++) {
             for (int dz = 0; dz < sizeZ; dz ++) {
-                ProtoChunk chunk = regionArray.get(pos.x() + dx, pos.z() + dz);
+                ProtoChunk chunk = regionArray.get(pos.x + dx, pos.z + dz);
                 ChunkNoiseSampler sampler = toChunkNoiseSampler.apply(chunk);
                 StructureWeightSampler structureWeightSampler = (StructureWeightSampler) ((IChunkNoiseSampler) sampler).getBeardifying();
                 if (structureWeightSampler == null || ((IStructureWeightSampler) structureWeightSampler).getAffectedBox() == null) {

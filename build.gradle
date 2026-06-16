@@ -29,8 +29,8 @@ configure(allprojects) {
     it.group = project.maven_group
     it.version = project.mod_version + "." + getVersionSuffix()
     java {
-        sourceCompatibility = JavaVersion.VERSION_25
-        targetCompatibility = JavaVersion.VERSION_25
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     license {
@@ -84,9 +84,6 @@ allprojects {
     apply plugin: 'net.fabricmc.fabric-loom-repositories'
     repositories {
         maven {
-            url = "https://repo.codemc.io/repository/relativitymc/"
-        }
-        maven {
             url = "https://maven.bawnorton.com/releases"
             content {
                 includeGroup "com.github.bawnorton.mixinsquared"
@@ -131,7 +128,7 @@ configure (allprojects - project(":tests")) {
     dependencies {
         //to change the versions see the gradle.properties file
         minecraft "com.mojang:minecraft:${project.minecraft_version}"
-        mappings "org.relativitymc:modern-yarn:${project.yarn_mappings}:v2"
+        mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
         modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
         [
@@ -147,9 +144,6 @@ configure (allprojects - project(":tests")) {
     }
 
     loom {
-        intermediaryUrl = 'https://repo.codemc.io/repository/relativitymc/org/relativitymc/intermediary/%1$s/intermediary-%1$s-v2.jar'
-        useIntermediateMappings = true
-
         uncompressNestedJars = true
 
         def file = project(":c2me-base").file("src/main/resources/c2me-base.accesswidener")
@@ -299,13 +293,14 @@ publishMods {
             client = true
             server = true
             changelogType = "markdown"
-            javaVersions.add(JavaVersion.VERSION_25)
         }
 
         curseforge("curseforgeMITPackage") {
             from cfOptions
             file = remapJar.archiveFile
             projectId = "533097"
+            javaVersions.add(JavaVersion.VERSION_25)
+            javaVersions.add(JavaVersion.VERSION_21)
         }
 
         curseforge("curseforgeOpenCLAccel") {
@@ -314,6 +309,7 @@ publishMods {
             projectId = "1563823"
             requires("c2me")
             requires("scalablelux")
+            javaVersions.add(JavaVersion.VERSION_25)
         }
     }
 

@@ -47,7 +47,7 @@ public class MixinChunkGenerating {
         if (clContext == null) {
             return original.call(context, step, chunks, chunk);
         }
-        return clContext.getEstimateSurfaceHeightCache().getChunkCache(chunk.getPos().x(), chunk.getPos().z()).thenComposeAsync(cacheEntry -> {
+        return clContext.getEstimateSurfaceHeightCache().getChunkCache(chunk.getPos().x, chunk.getPos().z).thenComposeAsync(cacheEntry -> {
             if (TLUtil.stage1CachePassing.isBound()) {
                 throw new IllegalStateException("Reentrance");
             }

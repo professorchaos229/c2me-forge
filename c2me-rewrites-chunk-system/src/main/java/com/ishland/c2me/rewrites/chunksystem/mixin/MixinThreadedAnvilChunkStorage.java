@@ -83,7 +83,7 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
     @Overwrite
     @Nullable
     public ChunkHolder getCurrentChunkHolder(long pos) {
-        final ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder = this.newSystem.getHolder(ChunkPos.fromLong(pos));
+        final ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder = this.newSystem.getHolder(new ChunkPos(pos));
         if (holder != null) {
             synchronized (holder) {
                 if (!holder.isOpen()) {

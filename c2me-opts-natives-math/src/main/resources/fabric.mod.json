@@ -11,6 +11,7 @@
   "depends": {
     "minecraft": "*",
     "fabricloader": "*",
+    "java": ">=25",
     "c2me-base": "*"
   },
 

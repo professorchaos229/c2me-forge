@@ -98,7 +98,7 @@ public class CLServerBatchedBiomeNoiseContext {
     }
 
     public CompletableFuture<Void> execute(ChunkLoadingContext context, BoundedRegionArray<ProtoChunk> chunks, BoundedRegionArray<StructureAccessor> structureAccessors) {
-        return this.worldContext.getEstimateSurfaceHeightCache().getAreaCache(startingPos.x(), startingPos.z(), BATCH_SIZE, BATCH_SIZE)
+        return this.worldContext.getEstimateSurfaceHeightCache().getAreaCache(startingPos.x, startingPos.z, BATCH_SIZE, BATCH_SIZE)
                 .thenComposeAsync(cacheEntry -> {
                     ByteBuffer rwData = ScopedValue.where(TLUtil.stage1CachePassing, cacheEntry).call(() -> {
                         return CLDataUtil.worldgen_data_root$createForArea(
@@ -141,7 +141,7 @@ public class CLServerBatchedBiomeNoiseContext {
             int biomeHeight;
             HeightLimitView heightLimitView;
             {
-                ProtoChunk startingChunk = chunks.get(this.startingPos.x(), this.startingPos.z());
+                ProtoChunk startingChunk = chunks.get(this.startingPos.x, this.startingPos.z);
                 heightLimitView = startingChunk.getHeightLimitView();
                 biomeHeight = (heightLimitView.getTopSectionCoord() - heightLimitView.getBottomSectionCoord() + 1) * 4;
             }
@@ -268,7 +268,7 @@ public class CLServerBatchedBiomeNoiseContext {
                     int startX = IAquiferSamplerImpl.invokeGetLocalX(this.startingPos.getStartX() - 5) + 0;
                     int startY = IAquiferSamplerImpl.invokeGetLocalY(settings.generationShapeConfig().minimumY() + 1) - 1;
                     int startZ = IAquiferSamplerImpl.invokeGetLocalZ(this.startingPos.getStartZ() - 5) + 0;
-                    ChunkPos endChunkPos = new ChunkPos(this.startingPos.x() + BATCH_SIZE - 1, this.startingPos.z() + BATCH_SIZE - 1);
+                    ChunkPos endChunkPos = new ChunkPos(this.startingPos.x + BATCH_SIZE - 1, this.startingPos.z + BATCH_SIZE - 1);
                     int endX = IAquiferSamplerImpl.invokeGetLocalX(endChunkPos.getEndX() + 5 - 1) + 1;
                     int endY = IAquiferSamplerImpl.invokeGetLocalY(settings.generationShapeConfig().minimumY() + settings.generationShapeConfig().height() - 1) + 1;
                     int endZ = IAquiferSamplerImpl.invokeGetLocalZ(endChunkPos.getEndZ() + 5 - 1) + 1;
@@ -330,8 +330,8 @@ public class CLServerBatchedBiomeNoiseContext {
                 CLUtil.checkCLError(CL12.clSetKernelArg1p(kernel, 0, deviceWithProgram.programConstDataBuffer()));
                 CLUtil.checkCLError(CL12.clSetKernelArg1p(kernel, 1, rwBuffer.buffer()));
                 CLUtil.checkCLError(CL12.clSetKernelArg1p(kernel, 2, blockOutBuffer.buffer()));
-                CLUtil.checkCLError(CL12.clSetKernelArg1i(kernel, 3, this.startingPos.x()));
-                CLUtil.checkCLError(CL12.clSetKernelArg1i(kernel, 4, this.startingPos.z()));
+                CLUtil.checkCLError(CL12.clSetKernelArg1i(kernel, 3, this.startingPos.x));
+                CLUtil.checkCLError(CL12.clSetKernelArg1i(kernel, 4, this.startingPos.z));
                 CLUtil.checkCLError(CL12.clEnqueueNDRangeKernel(commandQueue.getCommandQueue(), kernel, 3, null, globalWorkSize, localWorkSize, prevEvent, event));
                 eventsToRelease.add(event.get(0));
                 kernelsToRelease.add(kernel);
@@ -444,11 +444,11 @@ public class CLServerBatchedBiomeNoiseContext {
     private void genBiomesFallback(BoundedRegionArray<ProtoChunk> chunks, BoundedRegionArray<StructureAccessor> structureAccessors) {
         for (int chunkOffX = 0; chunkOffX < BATCH_SIZE; chunkOffX++) {
             for (int chunkOffZ = 0; chunkOffZ < BATCH_SIZE; chunkOffZ++) {
-                ProtoChunk chunk = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ);
+                ProtoChunk chunk = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ);
                 if (chunk.getStatus().isAtLeast(ChunkStatus.BIOMES)) {
                     continue;
                 }
-                this.generator.populateBiomes(this.noiseConfig, Blender.getNoBlending(), structureAccessors.get(chunk.getPos().x(), chunk.getPos().z()), chunk); // fallback
+                this.generator.populateBiomes(this.noiseConfig, Blender.getNoBlending(), structureAccessors.get(chunk.getPos().x, chunk.getPos().z), chunk); // fallback
                 chunk.setStatus(ChunkStatus.BIOMES);
             }
         }
@@ -456,7 +456,7 @@ public class CLServerBatchedBiomeNoiseContext {
 
     private void writeBiomes(BoundedRegionArray<ProtoChunk> chunks, GeneratedCLSource generatedCLSource, int biomeHeight, IntBuffer biomeOutBufferData) {
         RegistryEntry<Biome>[] biomeMappings = generatedCLSource.getBiomeMappings();
-        ProtoChunk startingChunk = chunks.get(this.startingPos.x(), this.startingPos.z());
+        ProtoChunk startingChunk = chunks.get(this.startingPos.x, this.startingPos.z);
 
         int curSectionIndex = startingChunk.getSectionIndex(startingChunk.getBottomY());
         ChunkSection[] chunkSection = new ChunkSection[BATCH_SIZE * BATCH_SIZE];
@@ -466,7 +466,7 @@ public class CLServerBatchedBiomeNoiseContext {
         for (int chunkOffZ = 0; chunkOffZ < BATCH_SIZE; chunkOffZ++) {
             for (int chunkOffX = 0; chunkOffX < BATCH_SIZE; chunkOffX++) {
                 int idx = (chunkOffZ << BATCH_SHIFT) + chunkOffX;
-                ProtoChunk chunk = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ);
+                ProtoChunk chunk = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ);
                 boolean writeProtected = chunk.getStatus().isAtLeast(ChunkStatus.BIOMES);
                 if (writeProtected) {
                     writeProtectedMask.set(idx);
@@ -486,7 +486,7 @@ public class CLServerBatchedBiomeNoiseContext {
                         int idx = (chunkOffZ << BATCH_SHIFT) + chunkOffX;
                         if (writeProtectedMask.get(idx)) continue;
                         ((IChunkSection) chunkSection[idx]).setBiomeContainer(sectionBiome[idx]);
-                        chunkSection[idx] = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ).getSection(sectionIndex);
+                        chunkSection[idx] = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ).getSection(sectionIndex);
                         sectionBiome[idx] = chunkSection[idx].getBiomeContainer().slice();
                     }
                 }
@@ -511,7 +511,7 @@ public class CLServerBatchedBiomeNoiseContext {
                 if (writeProtectedMask.get(idx)) continue;
 
                 ((IChunkSection) chunkSection[idx]).setBiomeContainer(sectionBiome[idx]);
-                ProtoChunk chunk = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ);
+                ProtoChunk chunk = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ);
                 chunk.setStatus(ChunkStatus.BIOMES);
             }
         }
@@ -532,7 +532,7 @@ public class CLServerBatchedBiomeNoiseContext {
             return;
         }
 
-        ProtoChunk startingChunk = chunks.get(this.startingPos.x(), this.startingPos.z());
+        ProtoChunk startingChunk = chunks.get(this.startingPos.x, this.startingPos.z);
 
         int curSectionIndex = startingChunk.getSectionIndex(startingChunk.getBottomY());
         ChunkSection[] chunkSection = new ChunkSection[BATCH_SIZE * BATCH_SIZE];
@@ -543,7 +543,7 @@ public class CLServerBatchedBiomeNoiseContext {
         for (int chunkOffZ = 0; chunkOffZ < BATCH_SIZE; chunkOffZ++) {
             for (int chunkOffX = 0; chunkOffX < BATCH_SIZE; chunkOffX++) {
                 int idx = (chunkOffZ << BATCH_SHIFT) + chunkOffX;
-                ProtoChunk chunk = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ);
+                ProtoChunk chunk = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ);
                 boolean writeProtected = chunk.getStatus().isAtLeast(ChunkStatus.NOISE);
                 writeProtectedMask |= writeProtected ? (1 << idx) : 0;
                 if (writeProtected) continue;
@@ -562,7 +562,7 @@ public class CLServerBatchedBiomeNoiseContext {
                         if ((writeProtectedMask & (1L << idx)) != 0) continue;
                         chunkSection[idx].calculateCounts();
                         chunkSection[idx].unlock();
-                        chunkSection[idx] = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ).getSection(sectionIndex);
+                        chunkSection[idx] = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ).getSection(sectionIndex);
                         chunkSection[idx].lock();
                     }
                 }
@@ -584,7 +584,7 @@ public class CLServerBatchedBiomeNoiseContext {
                     if (blockState != AIR) {
                         ((PalettedContainerExtension<BlockState>) chunkSection[idx].getBlockStateContainer()).c2me$setUnsafe(x & 15, blockY & 15, z & 15, blockState);
                         if (needsFluidTick) {
-                            ProtoChunk chunk = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ);
+                            ProtoChunk chunk = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ);
                             mutablePos.set(x + chunk.getPos().getStartX(), blockY, z + chunk.getPos().getStartZ());
                             chunk.markBlockForPostProcessing(mutablePos);
                         }
@@ -601,7 +601,7 @@ public class CLServerBatchedBiomeNoiseContext {
                 chunkSection[idx].calculateCounts();
                 chunkSection[idx].unlock();
 
-                ProtoChunk chunk = chunks.get(this.startingPos.x() + chunkOffX, this.startingPos.z() + chunkOffZ);
+                ProtoChunk chunk = chunks.get(this.startingPos.x + chunkOffX, this.startingPos.z + chunkOffZ);
                 Heightmap.populateHeightmaps(chunk, EnumSet.of(Heightmap.Type.OCEAN_FLOOR_WG, Heightmap.Type.WORLD_SURFACE_WG));
                 chunk.setStatus(ChunkStatus.NOISE);
             }

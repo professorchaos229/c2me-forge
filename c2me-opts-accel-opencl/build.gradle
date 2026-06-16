@@ -5,6 +5,11 @@ moduleDependencies(project, [
         "c2me-rewrites-chunk-system",
 ])
 
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
 dependencies {
     include implementation(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
     include implementation("org.lwjgl:lwjgl")

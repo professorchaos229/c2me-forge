@@ -55,11 +55,7 @@ public class FlowableFluidUtils {
     }
 
     private static boolean canFormBubbleColumn(WorldView world, BlockPos pos, BlockState blockState, FluidState fluidState) {
-        BlockPos belowPos = pos.down();
-        BlockState belowBlockState = world.getBlockState(belowPos);
-        if (belowBlockState.isIn(BlockTags.ENABLES_BUBBLE_COLUMN_DRAG_DOWN) || belowBlockState.isIn(BlockTags.ENABLES_BUBBLE_COLUMN_PUSH_UP)) {
-            return true;
-        }
+        // not needed for 1.21.11 and below
         return false;
     }
 

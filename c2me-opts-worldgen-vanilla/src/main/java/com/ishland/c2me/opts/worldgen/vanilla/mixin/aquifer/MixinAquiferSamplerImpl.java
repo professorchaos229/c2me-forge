@@ -224,7 +224,7 @@ public abstract class MixinAquiferSamplerImpl {
             if (j > this.field_61452) {
                 this.needsFluidTick = false;
                 return fluidLevel.getBlockState(j);
-            } if (fluidLevel.getBlockState(j).is(Blocks.LAVA)) {
+            } if (fluidLevel.getBlockState(j).isOf(Blocks.LAVA)) {
                 this.needsFluidTick = false;
                 return Blocks.LAVA.getDefaultState();
             } else {
@@ -247,7 +247,7 @@ public abstract class MixinAquiferSamplerImpl {
                 this.needsFluidTick = false;
             }
             return blockState;
-        } else if (blockState.is(Blocks.WATER) && this.fluidLevelSampler.getFluidLevel(i, j - 1, k).getBlockState(j - 1).is(Blocks.LAVA)) {
+        } else if (blockState.isOf(Blocks.WATER) && this.fluidLevelSampler.getFluidLevel(i, j - 1, k).getBlockState(j - 1).isOf(Blocks.LAVA)) {
             this.needsFluidTick = true;
             return blockState;
         } else {
@@ -427,7 +427,7 @@ public abstract class MixinAquiferSamplerImpl {
         int i = pos.blockY();
         BlockState blockState = fluidLevel.getBlockState(i);
         BlockState blockState2 = fluidLevel2.getBlockState(i);
-        if ((!blockState.is(Blocks.LAVA) || !blockState2.is(Blocks.WATER)) && (!blockState.is(Blocks.WATER) || !blockState2.is(Blocks.LAVA))) {
+        if ((!blockState.isOf(Blocks.LAVA) || !blockState2.isOf(Blocks.WATER)) && (!blockState.isOf(Blocks.WATER) || !blockState2.isOf(Blocks.LAVA))) {
             int j = Math.abs(fluidLevel.y - fluidLevel2.y);
             if (j == 0) {
                 return 0.0;
@@ -448,7 +448,7 @@ public abstract class MixinAquiferSamplerImpl {
         int i = pos.blockY();
         BlockState blockState = fluidLevel.getBlockState(i);
         BlockState blockState2 = fluidLevel2.getBlockState(i);
-        if ((!blockState.is(Blocks.LAVA) || !blockState2.is(Blocks.WATER)) && (!blockState.is(Blocks.WATER) || !blockState2.is(Blocks.LAVA))) {
+        if ((!blockState.isOf(Blocks.LAVA) || !blockState2.isOf(Blocks.WATER)) && (!blockState.isOf(Blocks.WATER) || !blockState2.isOf(Blocks.LAVA))) {
             int j = Math.abs(fluidLevel.y - fluidLevel2.y);
             if (j == 0) {
                 return 0.0;

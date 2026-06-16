@@ -106,7 +106,7 @@ public class MixinServerAccessibleChunkSending {
             ChunkState state = context.holder().getItem().get();
             ChunkPos chunkPos = context.holder().getKey();
 
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunkPos.x(), chunkPos.z(), 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunkPos.x, chunkPos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
             ChunkRegion chunkRegion = new ChunkRegion(serverWorld, boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL), state.protoChunk());
             Chunk chunk = state.chunk();
 

@@ -111,8 +111,8 @@ public class CLDataUtil {
 
         ByteBuffer byteBuffer = MemoryUtil.memAlloc(roundUp(currentTail, 32));
         MemorySegment segment = MemorySegment.ofBuffer(byteBuffer);
-        OpenCLStructs.worldgen_params$startBiomeX.set(segment, 0L, BiomeCoords.fromChunk(base.x()));
-        OpenCLStructs.worldgen_params$startBiomeZ.set(segment, 0L, BiomeCoords.fromChunk(base.z()));
+        OpenCLStructs.worldgen_params$startBiomeX.set(segment, 0L, BiomeCoords.fromChunk(base.x));
+        OpenCLStructs.worldgen_params$startBiomeZ.set(segment, 0L, BiomeCoords.fromChunk(base.z));
         OpenCLStructs.worldgen_params$sizeBiomeX.set(segment, 0L, (chunkSize * 4) - (extendByOne ? 0 : 1));
         OpenCLStructs.worldgen_params$sizeBiomeZ.set(segment, 0L, (chunkSize * 4) - (extendByOne ? 0 : 1));
         OpenCLStructs.worldgen_params$startCellX.set(segment, 0L, Integer.MAX_VALUE);
@@ -166,7 +166,7 @@ public class CLDataUtil {
 
         Function<ProtoChunk, ChunkNoiseSampler> toChunkNoiseSampler =
                 chunkx -> chunkx.getOrCreateChunkNoiseSampler(chunkxx -> {
-                    StructureAccessor structureAccessor = structureAccessors.get(chunkxx.getPos().x(), chunkxx.getPos().z());
+                    StructureAccessor structureAccessor = structureAccessors.get(chunkxx.getPos().x, chunkxx.getPos().z);
                     return ((INoiseChunkGenerator) (Object) generator).invokeCreateChunkNoiseSampler(chunkxx, structureAccessor, Blender.getNoBlending(), noiseConfig);
                 });
 
@@ -218,7 +218,7 @@ public class CLDataUtil {
                         int startX = IAquiferSamplerImpl.invokeGetLocalX(basePos.getStartX() - 5) + 0;
                         int startY = IAquiferSamplerImpl.invokeGetLocalY(generationShapeConfig.minimumY() + 1) - 1;
                         int startZ = IAquiferSamplerImpl.invokeGetLocalZ(basePos.getStartZ() - 5) + 0;
-                        ChunkPos endChunkPos = new ChunkPos(basePos.x() + horizontalChunkSize - 1, basePos.z() + horizontalChunkSize - 1);
+                        ChunkPos endChunkPos = new ChunkPos(basePos.x + horizontalChunkSize - 1, basePos.z + horizontalChunkSize - 1);
                         int endX = IAquiferSamplerImpl.invokeGetLocalX(endChunkPos.getEndX() + 5 - 1) + 1;
                         int endY = IAquiferSamplerImpl.invokeGetLocalY(generationShapeConfig.minimumY() + generationShapeConfig.height() - 1) + 1;
                         int endZ = IAquiferSamplerImpl.invokeGetLocalZ(endChunkPos.getEndZ() + 5 - 1) + 1;
@@ -227,8 +227,8 @@ public class CLDataUtil {
 
                         for (int dx = 0; dx < horizontalChunkSize; dx++) {
                             for (int dz = 0; dz < horizontalChunkSize; dz++) {
-                                int x = basePos.x() + dx;
-                                int z = basePos.z() + dz;
+                                int x = basePos.x + dx;
+                                int z = basePos.z + dz;
                                 ProtoChunk chunk = regionArray.get(x, z);
                                 ChunkNoiseSampler sampler = toChunkNoiseSampler.apply(chunk);
                                 AquiferSampler.Impl aquiferSampler = (AquiferSampler.Impl) sampler.getAquiferSampler();
@@ -309,8 +309,8 @@ public class CLDataUtil {
 
         ByteBuffer byteBuffer = MemoryUtil.memAlloc(roundUp(currentTail, 32));
         MemorySegment segment = MemorySegment.ofBuffer(byteBuffer);
-        OpenCLStructs.worldgen_params$startBiomeX.set(segment, 0L, BiomeCoords.fromChunk(basePos.x()));
-        OpenCLStructs.worldgen_params$startBiomeZ.set(segment, 0L, BiomeCoords.fromChunk(basePos.z()));
+        OpenCLStructs.worldgen_params$startBiomeX.set(segment, 0L, BiomeCoords.fromChunk(basePos.x));
+        OpenCLStructs.worldgen_params$startBiomeZ.set(segment, 0L, BiomeCoords.fromChunk(basePos.z));
         OpenCLStructs.worldgen_params$sizeBiomeX.set(segment, 0L, horizontalChunkSize << 2);
         OpenCLStructs.worldgen_params$sizeBiomeZ.set(segment, 0L, horizontalChunkSize << 2);
         OpenCLStructs.worldgen_params$startCellX.set(segment, 0L, Math.floorDiv(basePos.getStartX(), generationShapeConfig.horizontalCellBlockCount()));
@@ -319,8 +319,8 @@ public class CLDataUtil {
         OpenCLStructs.worldgen_params$sizeCellX.set(segment, 0L, horizontalCellCount);
         OpenCLStructs.worldgen_params$sizeCellY.set(segment, 0L, verticalCellCount);
         OpenCLStructs.worldgen_params$sizeCellZ.set(segment, 0L, horizontalCellCount);
-        OpenCLStructs.worldgen_params$estimateSurfaceHeight_startBiomeX.set(segment, 0L, (basePos.x() - 4) << 2);
-        OpenCLStructs.worldgen_params$estimateSurfaceHeight_startBiomeZ.set(segment, 0L, (basePos.z() - 4) << 2);
+        OpenCLStructs.worldgen_params$estimateSurfaceHeight_startBiomeX.set(segment, 0L, (basePos.x - 4) << 2);
+        OpenCLStructs.worldgen_params$estimateSurfaceHeight_startBiomeZ.set(segment, 0L, (basePos.z - 4) << 2);
         OpenCLStructs.worldgen_params$estimateSurfaceHeight_sizeBiomeX.set(segment, 0L, 32 + (4 * horizontalChunkSize));
         OpenCLStructs.worldgen_params$estimateSurfaceHeight_sizeBiomeZ.set(segment, 0L, 32 + (4 * horizontalChunkSize));
         OpenCLStructs.worldgen_params$cache2d_startX.set(segment, 0L, basePos.getStartX());

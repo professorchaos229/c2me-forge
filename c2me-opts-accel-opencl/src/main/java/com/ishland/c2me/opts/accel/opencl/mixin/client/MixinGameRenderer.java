@@ -37,7 +37,7 @@ public class MixinGameRenderer {
     @Final
     private MinecraftClient client;
 
-    @Inject(method = "renderGuiInternal", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;renderDeferredSubtitles()V"))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;renderDeferredSubtitles()V"))
     private void onRenderSubtitles(CallbackInfo ci, @Local DrawContext drawContext) {
         String progressText = GlobalProgressStash.PROGRESS_TEXT;
         if (progressText == null) {

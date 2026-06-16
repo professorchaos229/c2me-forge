@@ -32,7 +32,7 @@ public class ZstdIOException extends IOException {
      * @param result the return value of a Zstd library call
      */
     public ZstdIOException(long result) {
-        this(Zstd.ZSTD_getErrorCode(result), Zstd.ZSTD_getErrorName(result));
+        this(result, Zstd.ZSTD_getErrorName(result));
     }
 
     /**
