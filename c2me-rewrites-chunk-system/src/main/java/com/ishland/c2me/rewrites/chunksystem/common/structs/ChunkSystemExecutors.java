@@ -25,6 +25,7 @@
 package com.ishland.c2me.rewrites.chunksystem.common.structs;
 
 import com.ishland.c2me.base.common.GlobalExecutors;
+import com.ishland.c2me.base.common.emulation.ScopedValueEmulation;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -34,7 +35,7 @@ import java.util.concurrent.Executor;
 
 public class ChunkSystemExecutors {
 
-    public static final ScopedValue<Queue<Runnable>> CONSOLIDATING_QUEUE = ScopedValue.newInstance();
+    public static final ScopedValueEmulation<Queue<Runnable>> CONSOLIDATING_QUEUE = ScopedValueEmulation.newInstance();
 
     public static final Executor backingBackgroundExecutor = GlobalExecutors.prioritizedScheduler.executor(15);
     public static final Scheduler backgroundScheduler = Schedulers.from(backingBackgroundExecutor);
@@ -56,7 +57,7 @@ public class ChunkSystemExecutors {
 
     public static void consolidatingRoot0(ArrayDeque<Runnable> runnables) {
         backingBackgroundExecutor.execute(() -> {
-            ScopedValue
+            ScopedValueEmulation
                     .where(CONSOLIDATING_QUEUE, runnables)
                     .run(() -> {
                         while (!runnables.isEmpty()) {

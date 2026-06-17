@@ -24,8 +24,10 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.async_chunkio;
 
+import com.ishland.c2me.base.common.emulation.ScopedValueEmulation;
+
 public class AsyncSerializationUtil {
 
-    public static final ScopedValue<Void> duringUnloadSerialization = ScopedValue.newInstance();
+    public static final ScopedValueEmulation<Void> duringUnloadSerialization = ScopedValueEmulation.newInstance();
 
 }

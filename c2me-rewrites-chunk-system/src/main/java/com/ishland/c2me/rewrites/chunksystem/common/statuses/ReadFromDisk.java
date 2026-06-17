@@ -27,6 +27,7 @@ package com.ishland.c2me.rewrites.chunksystem.common.statuses;
 import com.ibm.asyncutil.util.Either;
 import com.ishland.c2me.base.common.GlobalExecutors;
 import com.ishland.c2me.base.common.config.ModStatuses;
+import com.ishland.c2me.base.common.emulation.ScopedValueEmulation;
 import com.ishland.c2me.base.common.registry.SerializerAccess;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
 import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
@@ -255,7 +256,7 @@ public class ReadFromDisk extends NewChunkStatus {
 
             SerializedChunk serializer;
             if (Config.asyncSerialization) {
-                serializer = ScopedValue
+                serializer = ScopedValueEmulation
                         .where(AsyncSerializationUtil.duringUnloadSerialization, null)
                         .call(() -> SerializedChunk.fromChunk(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), chunk));
             } else {

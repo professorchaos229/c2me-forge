@@ -24,6 +24,7 @@
 
 package com.ishland.c2me.rewrites.chunksystem.mixin;
 
+import com.ishland.c2me.base.common.emulation.ScopedValueEmulation;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
 import com.ishland.c2me.rewrites.chunksystem.common.structs.ChunkSystemExecutors;
@@ -115,7 +116,7 @@ public abstract class MixinServerChunkManager {
     @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkLevelManager;update(Lnet/minecraft/server/world/ServerChunkLoadingManager;)Z"))
     private boolean consolidateSchedules(ChunkLevelManager instance, ServerChunkLoadingManager chunkLoadingManager, Operation<Boolean> original) {
         ArrayDeque<Runnable> runnables;
-        return ScopedValue
+        return ScopedValueEmulation
                 .where(ChunkSystemExecutors.CONSOLIDATING_QUEUE, runnables = new ArrayDeque<>())
                 .call(() -> {
                     try {
