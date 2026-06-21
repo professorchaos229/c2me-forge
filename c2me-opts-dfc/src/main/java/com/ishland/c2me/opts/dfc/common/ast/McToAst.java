@@ -26,7 +26,6 @@ package com.ishland.c2me.opts.dfc.common.ast;
 
 import com.ishland.c2me.opts.dfc.common.Config;
 import com.ishland.c2me.opts.dfc.common.ast.binary.AddNode;
-import com.ishland.c2me.opts.dfc.common.ast.binary.DivNode;
 import com.ishland.c2me.opts.dfc.common.ast.binary.MaxNode;
 import com.ishland.c2me.opts.dfc.common.ast.binary.MaxShortNode;
 import com.ishland.c2me.opts.dfc.common.ast.binary.MinNode;
@@ -36,6 +35,7 @@ import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF64Node;
 import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.*;
 import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigClampBindings;
 import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigNoiseBindings;
+import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.InvertBindings;
 import com.ishland.c2me.opts.dfc.common.ast.misc.BeardifierNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantF32Node;
@@ -209,6 +209,7 @@ public class McToAst {
             SqrtBindings.register(REGISTRY);
             ConfigClampBindings.register(REGISTRY);
             ConfigNoiseBindings.register(REGISTRY);
+            InvertBindings.register(REGISTRY);
         }
     }
 
