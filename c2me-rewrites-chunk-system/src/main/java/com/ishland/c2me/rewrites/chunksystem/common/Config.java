@@ -66,6 +66,7 @@ public class Config {
                     
                     This should not affect other worldgen behavior and game mechanics in general
                     """)
+            .incompatibleMod("twilightforest", "*")
             .getBoolean(true, false);
 
     public static final boolean syncPlayerTickets = new ConfigSystem.ConfigAccessor()
