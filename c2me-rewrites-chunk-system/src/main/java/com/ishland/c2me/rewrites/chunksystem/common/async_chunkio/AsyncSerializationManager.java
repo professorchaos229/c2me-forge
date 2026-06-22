@@ -77,7 +77,7 @@ public class AsyncSerializationManager {
             for (BlockPos blockPos : chunk.getBlockEntityPositions()) {
                 final NbtCompound nbt = chunk.getPackedBlockEntityNbt(blockPos, world.getRegistryManager());
                 if (nbt == null) {
-                    LOGGER.warn("Block entity at {} for block {} in chunk {} is missing", blockPos, chunk.getBlockState(blockPos), chunk.getPos());
+                    LOGGER.debug("Block entity at {} for block {} in chunk {} is missing", blockPos, chunk.getBlockState(blockPos), chunk.getPos());
                 }
                 if (blockEntities.containsKey(blockPos)) {
                     LOGGER.warn("Duplicate block entity at {} in chunk {}", blockPos, chunk.getPos());
