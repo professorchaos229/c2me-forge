@@ -12,9 +12,9 @@
     "minecraft": "*",
     "fabricloader": "*",
     "java": ">=25",
-    "c2me-base": "*",
-    "c2me-opts-dfc": "*",
-    "c2me-rewrites-chunk-system": "*"
+    "c2me-base": ">=0.4-",
+    "c2me-opts-dfc": ">=0.4-",
+    "c2me-rewrites-chunk-system": ">=0.4-"
   },
   "recommends": {
     "scalablelux": "*"
