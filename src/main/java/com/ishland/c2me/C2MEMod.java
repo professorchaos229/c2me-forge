@@ -25,10 +25,10 @@
 package com.ishland.c2me;
 
 import com.ibm.asyncutil.util.Combinators;
-import net.fabricmc.api.ModInitializer;
-import net.minecraft.util.math.random.ChunkRandom;
-import net.minecraft.util.math.random.LocalRandom;
-import net.minecraft.world.storage.ChunkCompressionFormat;
+import net.minecraft.world.level.chunk.storage.RegionFileVersion;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,29 +44,34 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-public class C2MEMod implements ModInitializer {
+@Mod(C2MEMod.MOD_ID)
+public class C2MEMod {
+
+    public static final String MOD_ID = "c2me";
     public static final Logger LOGGER = LoggerFactory.getLogger("C2ME");
 
-    @Override
-    public void onInitialize() {
+    public C2MEMod() {
+        // Upstream runs these from Fabric's "main" entrypoint. Forge has no equivalent
+        // ordering guarantee, but both are debug-only and gated behind system properties.
         if (Boolean.getBoolean("com.ishland.c2me.runCompressionBenchmark")) {
             LOGGER.info("Benchmarking chunk stream speed");
             LOGGER.info("Warming up");
             for (int i = 0; i < 3; i++) {
-                runBenchmark("GZIP", ChunkCompressionFormat.GZIP, true);
-                runBenchmark("DEFLATE", ChunkCompressionFormat.DEFLATE, true);
-                runBenchmark("UNCOMPRESSED", ChunkCompressionFormat.UNCOMPRESSED, true);
+                runBenchmark("GZIP", RegionFileVersion.VERSION_GZIP, true);
+                runBenchmark("DEFLATE", RegionFileVersion.VERSION_DEFLATE, true);
+                runBenchmark("UNCOMPRESSED", RegionFileVersion.VERSION_NONE, true);
             }
-            runBenchmark("GZIP", ChunkCompressionFormat.GZIP, false);
-            runBenchmark("DEFLATE", ChunkCompressionFormat.DEFLATE, false);
-            runBenchmark("UNCOMPRESSED", ChunkCompressionFormat.UNCOMPRESSED, false);
+            runBenchmark("GZIP", RegionFileVersion.VERSION_GZIP, false);
+            runBenchmark("DEFLATE", RegionFileVersion.VERSION_DEFLATE, false);
+            runBenchmark("UNCOMPRESSED", RegionFileVersion.VERSION_NONE, false);
         }
         if (Boolean.getBoolean("com.ishland.c2me.runConsistencyTest")) {
             consistencyTest();
         }
+        PreLaunchHandler.auditMixinsIfRequested();
     }
 
-    private void runBenchmark(String name, ChunkCompressionFormat version, boolean suppressLog) {
+    private void runBenchmark(String name, RegionFileVersion version, boolean suppressLog) {
         try {
             final DecimalFormat decimalFormat = new DecimalFormat("0.###");
             if (!suppressLog) LOGGER.info("Generating 128MB random data");
@@ -102,8 +107,8 @@ public class C2MEMod implements ModInitializer {
         AtomicIntegerArray array = new AtomicIntegerArray(taskSize);
         final List<CompletableFuture<Integer>> futures = IntStream.range(0, taskSize)
                 .mapToObj(value -> CompletableFuture.supplyAsync(() -> {
-                    final ChunkRandom chunkRandom = new ChunkRandom(new LocalRandom(System.nanoTime()));
-                    chunkRandom.skip(4096);
+                    final WorldgenRandom chunkRandom = new WorldgenRandom(new LegacyRandomSource(System.nanoTime()));
+                    chunkRandom.consumeCount(4096);
                     final int i = chunkRandom.nextInt();
                     array.set(value, i);
                     return i;

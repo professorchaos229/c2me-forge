@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+issueTrackerURL = "https://github.com/RelativityMC/C2ME-fabric/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+description = '''
+${mod_description}
+'''
+logoFile = "assets/c2me/icon.png"
+displayURL = "https://modrinth.com/mod/c2me-fabric"
+
+[[dependencies.${mod_id}]]
+    modId = "forge"
+    mandatory = true
+    versionRange = "${forge_version_range}"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.${mod_id}]]
+    modId = "minecraft"
+    mandatory = true
+    versionRange = "${minecraft_version_range}"
+    ordering = "NONE"
+    side = "BOTH"
+
+# Upstream's fabric.mod.json additionally declares hard conflicts with dynview,
+# betterchunkloading, tic_tacs and optifabric. Forge's mods.toml has no "conflicts"
+# or "breaks" equivalent, so those are not enforced by the loader here.

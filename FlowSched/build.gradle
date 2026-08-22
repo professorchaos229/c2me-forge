@@ -1,0 +1,18 @@
+// FlowSched: ishland's scheduling library that c2me-rewrites-chunk-system is built on.
+// Vendored from RelativityMC/FlowSched (upstream consumes it as a submodule + composite
+// build). Pure Java with no Minecraft dependencies, so it is used as-is.
+
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation "it.unimi.dsi:fastutil:${fastutil_version}"
+    implementation "org.slf4j:slf4j-api:2.0.9"
+    api "io.reactivex.rxjava3:rxjava:${rxjava_version}"
+}
+
+// Upstream's tests pull in junit/mockito/logback; not needed for the port build.
+tasks.withType(Test).configureEach {
+    enabled = false
+}
