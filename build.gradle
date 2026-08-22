@@ -40,7 +40,7 @@ ext.moduleProjects = [
         ':c2me-opts-dfc',
         // ':c2me-rewrites-chunk-system',
         // ':c2me-opts-natives-math',
-        // ':c2me-opts-accel-gpu',  // clean-room, written in Phase 5
+        ':c2me-opts-accel-gpu',
 ]
 
 minecraft {

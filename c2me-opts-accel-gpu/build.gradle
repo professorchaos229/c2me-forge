@@ -1,0 +1,69 @@
+base {
+    archivesName = "${archives_base_name}-opts-accel-gpu-mc${minecraft_version}"
+}
+
+mixin {
+    add sourceSets.main, "c2me-opts-accel-gpu.refmap.json"
+    config "c2me-opts-accel-gpu.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+    api project(':c2me-opts-dfc')
+
+    // LWJGL is pinned to the version Minecraft 1.20.1 ships (see gradle.properties), so on the
+    // client we bind against the core that is already loaded rather than a second copy.
+    // lwjgl-opencl is pure Java -- it dlopens the platform OpenCL ICD through LWJGL core.
+    compileOnly(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
+    compileOnly("org.lwjgl:lwjgl")
+    compileOnly("org.lwjgl:lwjgl-opencl")
+    implementation(jarJar("org.lwjgl:lwjgl-opencl:${lwjgl_version}")) {
+        jarJar.ranged(it, "[${lwjgl_version},)")
+        transitive = false
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_opts_accel_gpu",
+            mod_name            : "Concurrent Chunk Management Engine (GPU Acceleration)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "OpenCL-accelerated density function evaluation",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+// Verifies the OpenCL noise implementation against Minecraft's own on the real device.
+// Needs LWJGL's OpenCL binding and natives at runtime, which the client provides in-game but
+// which a plain JavaExec must be given explicitly.
+configurations {
+    parityRuntime
+}
+
+dependencies {
+    parityRuntime(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
+    parityRuntime("org.lwjgl:lwjgl")
+    parityRuntime("org.lwjgl:lwjgl-opencl")
+    parityRuntime("org.lwjgl:lwjgl::natives-windows")
+}
+
+tasks.register('checkNoiseParity', JavaExec) {
+    group = 'verification'
+    description = 'Compares the OpenCL noise implementation against vanilla, bit for bit.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.NoiseParityMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}

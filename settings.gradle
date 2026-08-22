@@ -33,4 +33,4 @@ include 'c2me-base'
 include 'c2me-opts-dfc'
 // include 'c2me-rewrites-chunk-system'
 // include 'c2me-opts-natives-math'
-// include 'c2me-opts-accel-gpu'  // clean-room, written in Phase 5
+include 'c2me-opts-accel-gpu'

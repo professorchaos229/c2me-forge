@@ -1,0 +1,263 @@
+/*
+ * The MIT License (MIT)
+ *
+ * Copyright (c) 2026 Sebastian Frenz
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
+package com.ishland.c2me.opts.accel.gpu.gen;
+
+import com.ishland.c2me.opts.dfc.common.ast.AstNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.AddNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.DivNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MaxNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MaxShortNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MinNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MinShortNode;
+import com.ishland.c2me.opts.dfc.common.ast.binary.MulNode;
+import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF32Node;
+import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF64Node;
+import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantF32Node;
+import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.RangeChoiceNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.YClampedGradientNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.AbsNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.CeilNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.CosNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.CubeNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.FloorNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.NegMulNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.SinNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.SqrtNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.SquareNode;
+import com.ishland.c2me.opts.dfc.common.ast.unary.SqueezeNode;
+import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
+
+import java.util.Map;
+
+/**
+ * Turns a density-function AST into OpenCL C.
+ *
+ * <p>This is independent work built on the MIT-licensed AST that {@code c2me-opts-dfc}
+ * produces; it carries no code from upstream's proprietary OpenCL module. The JVM bytecode
+ * backend in that same MIT module is the structural model.
+ *
+ * <p>Nodes with no OpenCL emitter make the whole graph ineligible rather than silently
+ * producing something that differs from the CPU result -- see {@link UnsupportedNodeException}.
+ * Callers must treat that as "run this graph on the CPU", and must say so loudly, because a
+ * silent fallback is indistinguishable from GPU acceleration that simply is not helping.
+ */
+public class CLKernelGen {
+
+    /** Thrown when the graph contains a node type with no OpenCL emitter. */
+    public static class UnsupportedNodeException extends RuntimeException {
+        public UnsupportedNodeException(AstNode node) {
+            super("No OpenCL emitter for density function node type: " + node.getClass().getName());
+        }
+    }
+
+    private static final Map<Class<? extends AstNode>, CLEmitter<?>> EMITTERS =
+            new Reference2ReferenceOpenHashMap<>();
+
+    private static <T extends AstNode> void register(Class<T> type, CLEmitter<T> emitter) {
+        EMITTERS.put(type, emitter);
+    }
+
+    static {
+        // --- constants and coordinates ---------------------------------------------------
+        register(ConstantNode.class, (node, ctx) ->
+                ctx.declare("const", literal(node.getValue())));
+        register(ConstantF32Node.class, (node, ctx) ->
+                ctx.declare("constf", literal(node.getValue())));
+        register(CoordinateNode.class, (node, ctx) -> switch (node.axis) {
+            case X -> ctx.declare("cx", "(double) c2me_x");
+            case Y -> ctx.declare("cy", "(double) c2me_y");
+            case Z -> ctx.declare("cz", "(double) c2me_z");
+        });
+
+        // --- binary ------------------------------------------------------------------------
+        register(AddNode.class, (node, ctx) -> binary(node.left, node.right, "+", "add", ctx));
+        register(MulNode.class, (node, ctx) -> binary(node.left, node.right, "*", "mul", ctx));
+        register(DivNode.class, (node, ctx) -> binary(node.left, node.right, "/", "div", ctx));
+        register(MinNode.class, (node, ctx) -> {
+            String l = emit(node.left, ctx), r = emit(node.right, ctx);
+            return ctx.declare("min", "fmin(" + l + ", " + r + ")");
+        });
+        register(MaxNode.class, (node, ctx) -> {
+            String l = emit(node.left, ctx), r = emit(node.right, ctx);
+            return ctx.declare("max", "fmax(" + l + ", " + r + ")");
+        });
+
+        // Short-circuiting min/max: vanilla skips evaluating the right operand when the left
+        // already decides the result. That is not just an optimisation -- the right operand can
+        // be an expensive noise lookup -- so the branch is preserved rather than flattened.
+        register(MinShortNode.class, (node, ctx) -> {
+            String l = emit(node.left, ctx);
+            String out = ctx.nextVar("minsh");
+            ctx.append("double " + out + " = " + l + ";");
+            ctx.append("if (" + l + " >= " + literal(node.rightMin) + ") {");
+            String r = emit(node.right, ctx);
+            ctx.append("    " + out + " = fmin(" + l + ", " + r + ");");
+            ctx.append("}");
+            return out;
+        });
+        register(MaxShortNode.class, (node, ctx) -> {
+            String l = emit(node.left, ctx);
+            String out = ctx.nextVar("maxsh");
+            ctx.append("double " + out + " = " + l + ";");
+            ctx.append("if (" + l + " <= " + literal(node.rightMax) + ") {");
+            String r = emit(node.right, ctx);
+            ctx.append("    " + out + " = fmax(" + l + ", " + r + ");");
+            ctx.append("}");
+            return out;
+        });
+
+        // --- unary -------------------------------------------------------------------------
+        register(AbsNode.class, (node, ctx) -> unary(node.operand, "fabs(%s)", "abs", ctx));
+        register(SquareNode.class, (node, ctx) -> {
+            String v = emit(node.operand, ctx);
+            return ctx.declare("sq", v + " * " + v);
+        });
+        register(CubeNode.class, (node, ctx) -> {
+            String v = emit(node.operand, ctx);
+            return ctx.declare("cube", v + " * " + v + " * " + v);
+        });
+        register(CeilNode.class, (node, ctx) -> unary(node.operand, "ceil(%s)", "ceil", ctx));
+        register(FloorNode.class, (node, ctx) -> unary(node.operand, "floor(%s)", "floor", ctx));
+        register(SinNode.class, (node, ctx) -> unary(node.operand, "sin(%s)", "sin", ctx));
+        register(CosNode.class, (node, ctx) -> unary(node.operand, "cos(%s)", "cos", ctx));
+        register(SqrtNode.class, (node, ctx) -> unary(node.operand, "sqrt(%s)", "sqrt", ctx));
+        // vanilla halfNegative / quarterNegative: scale only the negative half
+        register(NegMulNode.class, (node, ctx) -> {
+            String v = emit(node.operand, ctx);
+            return ctx.declare("negmul",
+                    "(" + v + " > 0.0 ? " + v + " : " + v + " * " + literal(node.negMul) + ")");
+        });
+        // vanilla squeeze: clamp to [-1,1] then d/2 - d*d*d/24
+        register(SqueezeNode.class, (node, ctx) -> {
+            String v = emit(node.operand, ctx);
+            String c = ctx.declare("sqzc", "clamp(" + v + ", -1.0, 1.0)");
+            return ctx.declare("sqz", c + " / 2.0 - " + c + " * " + c + " * " + c + " / 24.0");
+        });
+
+        // --- conversions -------------------------------------------------------------------
+        // The AST distinguishes f32 and f64 evaluation; in OpenCL both are held as double and
+        // the narrowing is made explicit so rounding matches the CPU path.
+        register(ToF32Node.class, (node, ctx) -> {
+            String v = emit(node.next, ctx);
+            return ctx.declare("tof32", "(double)(float)(" + v + ")");
+        });
+        register(ToF64Node.class, (node, ctx) -> emit(node.next, ctx));
+
+        // --- control flow --------------------------------------------------------------------
+        register(RangeChoiceNode.class, (node, ctx) -> {
+            String in = emit(node.input, ctx);
+            String out = ctx.nextVar("range");
+            ctx.append("double " + out + ";");
+            ctx.append("if (" + in + " >= " + literal(node.minInclusive)
+                    + " && " + in + " < " + literal(node.maxExclusive) + ") {");
+            String whenIn = emit(node.whenInRange, ctx);
+            ctx.append("    " + out + " = " + whenIn + ";");
+            ctx.append("} else {");
+            String whenOut = emit(node.whenOutOfRange, ctx);
+            ctx.append("    " + out + " = " + whenOut + ";");
+            ctx.append("}");
+            return out;
+        });
+        register(YClampedGradientNode.class, (node, ctx) -> {
+            String t = ctx.declare("ygt", "clamp(((double) c2me_y - " + literal(node.fromY) + ") / ("
+                    + literal(node.toY) + " - " + literal(node.fromY) + "), 0.0, 1.0)");
+            return ctx.declare("yg", literal(node.fromValue) + " + " + t + " * ("
+                    + literal(node.toValue) + " - " + literal(node.fromValue) + ")");
+        });
+    }
+
+    private static String binary(AstNode left, AstNode right, String op, String prefix, CLGenContext ctx) {
+        String l = emit(left, ctx);
+        String r = emit(right, ctx);
+        return ctx.declare(prefix, l + " " + op + " " + r);
+    }
+
+    private static String unary(AstNode operand, String template, String prefix, CLGenContext ctx) {
+        String v = emit(operand, ctx);
+        return ctx.declare(prefix, String.format(template, v));
+    }
+
+    /**
+     * OpenCL C double literal.
+     *
+     * <p>Java's {@code Double.toString} can emit forms a C compiler reads as float, and
+     * non-finite values have no literal syntax at all, so both are handled explicitly. Getting
+     * this wrong shows up as terrain that is subtly wrong rather than as a compile error.
+     */
+    public static String literal(double value) {
+        if (Double.isNaN(value)) return "nan((uint) 0)";
+        if (value == Double.POSITIVE_INFINITY) return "INFINITY";
+        if (value == Double.NEGATIVE_INFINITY) return "(-INFINITY)";
+        String s = Double.toString(value);
+        if (s.contains("E")) {
+            s = String.format(java.util.Locale.ROOT, "%.17e", value);
+        }
+        return "(" + s + ")";
+    }
+
+    /**
+     * Emits {@code node}, reusing an existing variable if the node was already emitted.
+     *
+     * @return name of the variable holding the node's value
+     * @throws UnsupportedNodeException if any node in the graph has no emitter
+     */
+    @SuppressWarnings("unchecked")
+    public static String emit(AstNode node, CLGenContext ctx) {
+        String existing = ctx.lookup(node);
+        if (existing != null) return existing;
+
+        CLEmitter<AstNode> emitter = (CLEmitter<AstNode>) EMITTERS.get(node.getClass());
+        if (emitter == null) throw new UnsupportedNodeException(node);
+
+        String var = emitter.emit(node, ctx);
+        ctx.remember(node, var);
+        return var;
+    }
+
+    /** True if every node in the graph has an OpenCL emitter. */
+    public static boolean isSupported(AstNode node) {
+        if (!EMITTERS.containsKey(node.getClass())) return false;
+        for (AstNode child : node.getChildren()) {
+            if (!isSupported(child)) return false;
+        }
+        return true;
+    }
+
+    /** Generates a complete kernel evaluating {@code root} at one position. */
+    public static GeneratedKernel generate(AstNode root, String functionName) {
+        CLGenContext ctx = new CLGenContext();
+        String result = emit(root, ctx);
+        String source = "double " + functionName + "(" + CLGenContext.KERNEL_PARAMS + ") {\n"
+                + ctx.getBody()
+                + "    return " + result + ";\n"
+                + "}\n";
+        return new GeneratedKernel(source, ctx.buildConstantPool());
+    }
+
+    public record GeneratedKernel(String source, float[] constantPool) {
+    }
+}
