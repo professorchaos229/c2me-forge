@@ -38,6 +38,6 @@ public interface IServerLightingProvider {
     void invokeUpdateChunkStatus(ChunkPos pos);
 
     @Invoker("addTask")
-    void invokeEnqueue(int x, int z, IntSupplier completedLevelSupplier, ThreadedLevelLightEngine.Stage stage, Runnable task);
+    void invokeEnqueue(int x, int z, IntSupplier completedLevelSupplier, ThreadedLevelLightEngine.TaskType stage, Runnable task);
 
 }

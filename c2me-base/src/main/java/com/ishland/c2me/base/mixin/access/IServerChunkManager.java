@@ -39,7 +39,7 @@ public interface IServerChunkManager {
     @Accessor("mainThreadProcessor")
     ServerChunkCache.MainThreadExecutor getMainThreadExecutor();
 
-    @Invoker
+    @Invoker("runDistanceManagerUpdates")
     boolean invokeUpdateChunks();
 
 }

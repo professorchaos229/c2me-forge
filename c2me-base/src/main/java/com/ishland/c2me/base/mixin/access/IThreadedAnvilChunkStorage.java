@@ -32,11 +32,13 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import org.apache.commons.lang3.mutable.MutableObject;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.util.thread.BlockableEventLoop;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ChunkAccessGenerationContext;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import org.spongepowered.asm.mixin.Mixin;
@@ -53,7 +55,7 @@ public interface IThreadedAnvilChunkStorage {
     @Accessor("level")
     ServerLevel getWorld();
 
-    @Invoker
+    @Invoker("promoteChunkMap")
     boolean invokeUpdateHolderMap();
 
     @Invoker("save")
@@ -65,16 +67,17 @@ public interface IThreadedAnvilChunkStorage {
     @Accessor("lightEngine")
     ThreadedLevelLightEngine getLightingProvider();
 
-    @Accessor
-    ChunkGenerationContext getGenerationContext();
-
     @Accessor("tickingGenerated")
     AtomicInteger getTotalChunksLoadedCount();
 
-    @Invoker("removePlayer")
-    void invokeSendToPlayers(LevelChunk chunk);
+    /**
+     * 1.20.1 has no "send this chunk to everyone tracking it" method -- vanilla sends per
+     * player. Callers iterate {@code ChunkMap.getPlayers(pos, false)} and call this for each.
+     */
+    @Invoker("playerLoadedChunk")
+    void invokePlayerLoadedChunk(ServerPlayer player, MutableObject<ClientboundLevelChunkWithLightPacket> packetCache, LevelChunk chunk);
 
-    @Invoker("getChunk")
+    @Invoker("getUpdatingChunkIfPresent")
     ChunkHolder invokeGetChunkHolder(long pos);
 
     @Invoker("onFullChunkStatusChange")
@@ -83,10 +86,10 @@ public interface IThreadedAnvilChunkStorage {
     @Accessor("chunkSaveCooldowns")
     Long2LongMap getChunkToNextSaveTimeMs();
 
-    @Accessor
+    @Accessor("updatingChunkMap")
     Long2ObjectLinkedOpenHashMap<ChunkHolder> getCurrentChunkHolders();
 
-    @Accessor
+    @Accessor("modified")
     void setChunkHolderListDirty(boolean value);
 
     @Invoker("readChunk")

@@ -24,11 +24,19 @@
 
 package com.ishland.c2me.base.common.config;
 
-import net.fabricmc.loader.api.FabricLoader;
-
+/**
+ * Availability of the loader features C2ME's optional code paths depend on.
+ *
+ * <p>Upstream tests for Fabric API modules. The Forge equivalents -- SimpleChannel for
+ * networking and {@code ChunkEvent} on the Forge event bus for chunk lifecycle -- are part of
+ * Forge itself and always present, so both are constant here. The field names are kept so the
+ * modules that read them do not need to change.
+ */
 public class ModStatuses {
 
-    public static final boolean fabric_networking_api_v1 = FabricLoader.getInstance().isModLoaded("fabric-networking-api-v1");
-    public static final boolean fabric_lifecycle_events_v1 = FabricLoader.getInstance().isModLoaded("fabric-lifecycle-events-v1");
+    /** Forge networking (SimpleChannel) is always available. */
+    public static final boolean fabric_networking_api_v1 = true;
 
+    /** Forge fires ChunkEvent.Load / ChunkEvent.Unload unconditionally. */
+    public static final boolean fabric_lifecycle_events_v1 = true;
 }

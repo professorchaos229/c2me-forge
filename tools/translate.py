@@ -72,8 +72,10 @@ for dirpath, _, files in os.walk(target):
             old_s, new_s = old_fqn.rsplit(".", 1)[-1], new_fqn.rsplit(".", 1)[-1]
             if old_s != new_s:
                 src = re.sub(rf"\b{re.escape(old_s)}\b", new_s, src)
-            # fully-qualified in-body uses
-            src = src.replace(old_fqn, new_fqn)
+            # Fully-qualified in-body uses. Must be boundary-anchored: a plain substring
+            # replace turns net.minecraft.world.chunk.ChunkStatus into
+            # net.minecraft.world.level.chunk.ChunkAccessStatus via the Chunk -> ChunkAccess entry.
+            src = re.sub(re.escape(old_fqn) + r"", new_fqn, src)
 
         if src != orig:
             changed_files += 1

@@ -25,35 +25,89 @@
 package com.ishland.c2me.base.common.network;
 
 import com.ishland.c2me.base.common.C2MEConstants;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
-public record ExtRenderDistance(int renderDistance) implements CustomPayload {
+import net.minecraftforge.network.NetworkEvent;
 
-    public static final PacketCodec<FriendlyByteBuf, ExtRenderDistance> CODEC = PacketCodec.of(ExtRenderDistance::write, ExtRenderDistance::new);
-    public static final Id<ExtRenderDistance> ID = new Id<>(ResourceLocation.of(C2MEConstants.MODID, C2MEConstants.EXT_RENDER_DISTANCE_ID));
+import java.util.function.BiConsumer;
 
-    static {
-        PayloadTypeRegistry.configurationC2S().register(ExtRenderDistance.ID, ExtRenderDistance.CODEC);
-        PayloadTypeRegistry.playC2S().register(ExtRenderDistance.ID, ExtRenderDistance.CODEC);
-    }
+/**
+ * The client's requested render distance, sent to the server so it can serve chunks beyond the
+ * vanilla cap.
+ *
+ * <p>Upstream models this as a Fabric {@code CustomPayload} with a {@code PacketCodec},
+ * registered on both the configuration and play phases. Neither exists on 1.20.1 -- there is no
+ * configuration phase, and the payload/codec API arrived in 1.20.5 -- so this is a Forge
+ * {@link SimpleChannel} carrying the same single VarInt, registered for the play phase only.
+ * The wire content is unchanged: one VarInt.
+ */
+public record ExtRenderDistance(int renderDistance) {
 
-    public static void init() {
-    }
+    public static final ResourceLocation ID =
+            new ResourceLocation(C2MEConstants.MODID, C2MEConstants.EXT_RENDER_DISTANCE_ID);
+
+    private static final String PROTOCOL_VERSION = "1";
+
+    /**
+     * Both sides accept a peer that does not have C2ME installed: the channel is optional, so a
+     * vanilla or C2ME-less client simply never sends the packet and the server keeps vanilla
+     * behaviour.
+     */
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            ID,
+            () -> PROTOCOL_VERSION,
+            NetworkRegistry.ACCEPTVANILLA::equals,
+            NetworkRegistry.ACCEPTVANILLA::equals
+    );
+
+    private static volatile BiConsumer<ServerPlayer, ExtRenderDistance> serverHandler = (player, payload) -> {
+    };
+
+    private static boolean registered = false;
 
     public ExtRenderDistance(FriendlyByteBuf buf) {
         this(buf.readVarInt());
     }
 
     public void write(FriendlyByteBuf buf) {
-        buf.writeVarInt(renderDistance);
+        buf.writeVarInt(this.renderDistance);
     }
 
-    @Override
-    public Id<? extends CustomPayload> getId() {
-        return ID;
+    /**
+     * Registers the message. Idempotent, so the client and server modules may both call it.
+     */
+    public static synchronized void init() {
+        if (registered) return;
+        registered = true;
+        CHANNEL.messageBuilder(ExtRenderDistance.class, 0)
+                .encoder(ExtRenderDistance::write)
+                .decoder(ExtRenderDistance::new)
+                .consumerMainThread((payload, ctxSupplier) -> {
+                    NetworkEvent.Context ctx = ctxSupplier.get();
+                    ServerPlayer sender = ctx.getSender();
+                    if (sender != null) {
+                        serverHandler.accept(sender, payload);
+                    }
+                    ctx.setPacketHandled(true);
+                })
+                .add();
+    }
+
+    /**
+     * Installs the server-side handler. Set by the module that owns the extended-distance
+     * behaviour rather than by c2me-base, which only owns the wire format.
+     */
+    public static void setServerHandler(BiConsumer<ServerPlayer, ExtRenderDistance> handler) {
+        serverHandler = handler;
+    }
+
+    /** Client -> server. */
+    public static void sendToServer(int renderDistance) {
+        CHANNEL.send(PacketDistributor.SERVER.noArg(), new ExtRenderDistance(renderDistance));
     }
 }

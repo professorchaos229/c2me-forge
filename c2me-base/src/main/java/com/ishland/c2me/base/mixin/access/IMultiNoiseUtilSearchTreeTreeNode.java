@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Climate.RTree.Node.class)
 public interface IMultiNoiseUtilSearchTreeTreeNode {
 
-    @Accessor
-    Climate.ParameterRange[] getParameters();
+    @Accessor("parameterSpace")
+    Climate.Parameter[] getParameters();
 
 }

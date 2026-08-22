@@ -42,7 +42,7 @@ public class SchedulingManager {
 
     private static final AtomicInteger COUNTER = new AtomicInteger(0);
 
-    public static final int MAX_LEVEL = ChunkLevel.INACCESSIBLE + 1;
+    public static final int MAX_LEVEL = ChunkLevel.MAX_LEVEL + 1;
     private final ConcurrentMap<Long, FreeableTaskList> pos2Tasks = new ConcurrentHashMap<>();
     private final Long2IntOpenHashMap prioritiesFromLevel = new Long2IntOpenHashMap() {
         @Override
@@ -226,7 +226,7 @@ public class SchedulingManager {
         long startTime = System.nanoTime();
         for (int xOff = -8; xOff <= 8; xOff++) {
             for (int zOff = -8; zOff <= 8; zOff++) {
-                updatePriorityInternal(ChunkPos.toLong(pos.x + xOff, pos.z + zOff));
+                updatePriorityInternal(ChunkPos.asLong(pos.x + xOff, pos.z + zOff));
             }
         }
         long endTime = System.nanoTime();
@@ -237,7 +237,7 @@ public class SchedulingManager {
     }
 
     private static int chebyshev(long a, long b) {
-        return Math.max(Math.abs(ChunkPos.getPackedX(a) - ChunkPos.getPackedX(b)), Math.abs(ChunkPos.getPackedZ(a) - ChunkPos.getPackedZ(b)));
+        return Math.max(Math.abs(ChunkPos.getX(a) - ChunkPos.getX(b)), Math.abs(ChunkPos.getZ(a) - ChunkPos.getZ(b)));
     }
 
     private static class FreeableTaskList extends ObjectArraySet<AbstractPosAwarePrioritizedTask> {

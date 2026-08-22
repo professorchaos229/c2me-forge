@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.base.common.integration.lithostitched;
 
-import net.fabricmc.loader.api.FabricLoader;
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -83,7 +83,7 @@ public class FNLBindings {
         MethodHandle mh_mWarpTransformType3D = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_FastNoiseConfig = Class.forName("dev.worldgen.lithostitched.api.worldgen.densityfunction.fastnoise.FastNoiseConfig");
                 Class<?> class_FNL = Class.forName("dev.worldgen.lithostitched.api.worldgen.densityfunction.fastnoise.FNL");

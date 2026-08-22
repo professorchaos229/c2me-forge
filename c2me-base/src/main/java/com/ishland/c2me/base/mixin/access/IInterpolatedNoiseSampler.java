@@ -32,10 +32,10 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(BlendedNoise.class)
 public interface IInterpolatedNoiseSampler {
 
-    @Accessor
+    @Accessor("minLimitNoise")
     PerlinNoise getLowerInterpolatedNoise();
 
-    @Accessor
+    @Accessor("maxLimitNoise")
     PerlinNoise getUpperInterpolatedNoise();
 
     @Accessor("mainNoise")

@@ -39,10 +39,10 @@ public interface IOctavePerlinNoiseSampler {
     @Accessor("amplitudes")
     DoubleList getAmplitudes();
 
-    @Accessor
+    @Accessor("lowestFreqValueFactor")
     double getPersistence();
 
-    @Accessor
+    @Accessor("lowestFreqInputFactor")
     double getLacunarity();
 
 }

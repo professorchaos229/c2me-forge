@@ -25,14 +25,14 @@
 package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
-import net.minecraft.server.level.DistanceManager$FixedPlayerDistanceChunkTracker;
+import net.minecraft.server.level.DistanceManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(DistanceManager$FixedPlayerDistanceChunkTracker.class)
+@Mixin(DistanceManager.FixedPlayerDistanceChunkTracker.class)
 public interface ISimulationDistanceLevelPropagator {
 
-    @Accessor
+    @Accessor("chunks")
     Long2ByteMap getLevels();
 
 }

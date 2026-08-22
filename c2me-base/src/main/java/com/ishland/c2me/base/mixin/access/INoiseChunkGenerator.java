@@ -44,6 +44,6 @@ public interface INoiseChunkGenerator {
     NoiseChunk invokeCreateChunkNoiseSampler(ChunkAccess chunk, StructureManager world, Blender blender, RandomState noiseConfig);
 
     @Accessor("globalFluidPicker")
-    Supplier<Aquifer.FluidLevelSampler> getFluidLevelSampler();
+    Supplier<Aquifer.FluidPicker> getFluidLevelSampler();
 
 }

@@ -40,7 +40,7 @@ public class MixinDedicatedServerMain {
     @Final
     private static Logger LOGGER;
 
-    @Inject(method = "main", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/dedicated/EulaReader;<init>(Ljava/nio/file/Path;)V"))
+    @Inject(method = "main", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/Eula;<init>(Ljava/nio/file/Path;)V"))
     private static void earlyInit(String[] args, CallbackInfo ci) {
         LOGGER.warn("Be careful! You are running a experimental version of C2ME");
         LOGGER.warn("This version include features that are still under development. Your world might crash, break. Use at your own risk!");

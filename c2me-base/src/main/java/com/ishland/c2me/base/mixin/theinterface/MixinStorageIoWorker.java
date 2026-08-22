@@ -39,8 +39,8 @@ import org.spongepowered.asm.mixin.Unique;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
+import com.mojang.datafixers.util.Either;
 import java.util.Map;
-import java.util.SequencedMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
@@ -49,27 +49,29 @@ import java.util.function.Supplier;
 @Mixin(IOWorker.class)
 public abstract class MixinStorageIoWorker implements IDirectStorage {
 
-    @Shadow protected abstract <T> CompletableFuture<T> run(Supplier<T> task);
+    @Shadow private <T> CompletableFuture<T> submitTask(Supplier<Either<T, Exception>> task) {
+        throw new AbstractMethodError();
+    }
 
-    @Shadow @Final private Map<ChunkPos, IOWorker.Result> results;
+    @Shadow @Final private Map<ChunkPos, IOWorker.PendingStore> pendingWrites;
 
     @Shadow @Final private RegionFileStorage storage;
 
     @Override
     public CompletableFuture<Void> setRawChunkData(ChunkPos pos, byte[] data) {
-        return this.run(() -> this.c2me$setRawChunkData0(pos, data)).thenCompose(Function.identity());
+        return this.submitTask(() -> Either.left(this.c2me$setRawChunkData0(pos, data))).thenCompose(Function.identity());
     }
 
     @Unique
     private @NotNull CompletableFuture<Void> c2me$setRawChunkData0(ChunkPos pos, byte[] data) {
-        IOWorker.Result result = this.results.get(pos);
+        IOWorker.PendingStore result = this.pendingWrites.get(pos);
         try {
             final RegionFile regionFile = ((IRegionBasedStorage) (Object) this.storage).invokeGetRegionFile(pos);
-            try (final DataOutputStream out = regionFile.getChunkOutputStream(pos)) {
+            try (final DataOutputStream out = regionFile.getChunkDataOutputStream(pos)) {
                 out.write(data);
             }
             if (result != null) {
-                result.future.complete(null);
+                result.result.complete(null);
             }
         } catch (IOException e) {
             return CompletableFuture.failedFuture(e);
@@ -79,6 +81,6 @@ public abstract class MixinStorageIoWorker implements IDirectStorage {
 
     @Override
     public CompletableFuture<Void> setRawChunkData(ChunkPos pos, CompletableFuture<byte[]> data) {
-        return this.run(() -> this.c2me$setRawChunkData0(pos, data.toCompletableFuture().join())).thenCompose(Function.identity());
+        return this.submitTask(() -> Either.left(this.c2me$setRawChunkData0(pos, data.toCompletableFuture().join()))).thenCompose(Function.identity());
     }
 }

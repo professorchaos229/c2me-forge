@@ -57,7 +57,6 @@
     "access.IStructureStart",
     "access.IStructureWeightSampler",
     "access.IThreadedAnvilChunkStorage",
-    "access.IThreadedAnvilChunkStorageLevelManager",
     "access.IThreadExecutor",
     "access.IUpgradeData",
     "access.IVersionedChunkStorage",
@@ -77,7 +76,5 @@
     "util.log4j2shutdownhookisnomore.MixinMain",
     "util.log4j2shutdownhookisnomore.MixinMinecraftDedicatedServer"
   ],
-  "client": [
-    "exp_warning.MixinMinecraftClient"
-  ]
+  "client": []
 }

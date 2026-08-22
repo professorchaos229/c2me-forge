@@ -37,10 +37,10 @@ import java.nio.ByteBuffer;
 @Mixin(RegionFile.class)
 public interface IRegionFile {
 
-    @Invoker
+    @Invoker("write")
     void invokeWriteChunk(ChunkPos pos, ByteBuffer byteBuffer) throws IOException;
 
-    @Accessor
+    @Accessor("version")
     RegionFileVersion getCompressionFormat();
 
 }

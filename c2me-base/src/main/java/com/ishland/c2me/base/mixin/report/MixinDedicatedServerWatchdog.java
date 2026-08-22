@@ -62,16 +62,16 @@ public class MixinDedicatedServerWatchdog {
         }
     }
 
-    @Inject(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/crash/CrashReport;addElement(Ljava/lang/String;)Lnet/minecraft/util/crash/CrashReportCategory;", ordinal = 0))
+    @Inject(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/CrashReport;addCategory(Ljava/lang/String;)Lnet/minecraft/CrashReportCategory;", ordinal = 0))
     private void addInstrumentationData(CallbackInfo ci, @Local CrashReport crashReport) {
-        CrashReportCategory section = crashReport.addElement("Thread trace dump (obtained on a best-effort basis)", 1);
+        CrashReportCategory section = crashReport.addCategory("Thread trace dump (obtained on a best-effort basis)", 1);
         try {
             for (Map.Entry<Thread, ThreadState> entry : ThreadInstrumentation.entrySet()) {
                 try {
                     Thread thread = entry.getKey();
-                    String state = ThreadInstrumentation.printState(thread.getName(), thread.threadId(), entry.getValue());
+                    String state = ThreadInstrumentation.printState(thread.getName(), thread.getId(), entry.getValue());
                     if (state != null) {
-                        section.add(thread.getName(), state);
+                        section.setDetail(thread.getName(), state);
                     }
                 } catch (Throwable t) {
                     LOGGER.error("Failed to dumping state for thread {}", entry.getKey(), t);

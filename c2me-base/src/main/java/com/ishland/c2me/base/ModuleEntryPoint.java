@@ -24,10 +24,9 @@
 
 package com.ishland.c2me.base;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.base.common.config.ConfigSystem;
 import io.netty.util.internal.PlatformDependent;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.loader.api.FabricLoader;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import net.objecthunter.exp4j.function.Function;
 
@@ -109,7 +108,7 @@ public class ModuleEntryPoint {
                         .build()
                         .setVariable("is_windows", PlatformDependent.isWindows() ? 1 : 0)
                         .setVariable("is_j9vm", PlatformDependent.isJ9Jvm() ? 1 : 0)
-                        .setVariable("is_client", FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT ? 1 : 0)
+                        .setVariable("is_client", LoaderUtil.isClient() ? 1 : 0)
                         .setVariable("cpus", Runtime.getRuntime().availableProcessors())
                         .setVariable("mem_gb", Runtime.getRuntime().maxMemory() / 1024.0 / 1024.0 / 1024.0)
                         .evaluate()
@@ -154,7 +153,7 @@ public class ModuleEntryPoint {
 //    }
 //
 //    private static boolean isClientSide() {
-//        return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT;
+//        return LoaderUtil.isClient();
 //    }
 //
 //    private static int getDefaultParallelismHeap() {

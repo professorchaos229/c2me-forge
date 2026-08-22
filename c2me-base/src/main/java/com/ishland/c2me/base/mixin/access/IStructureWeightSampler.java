@@ -35,12 +35,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface IStructureWeightSampler {
 
     @Accessor(value = "pieceIterator")
-    ObjectListIterator<Beardifier.Piece> getPiecesIter();
+    ObjectListIterator<Beardifier.Rigid> getPiecesIter();
 
-    @Accessor(value = "pieceIterator")
+    @Accessor(value = "junctionIterator")
     ObjectListIterator<JigsawJunction> getJunctionsIter();
 
-    @Accessor
+    @Accessor("BEARD_KERNEL")
     static float[] getSTRUCTURE_WEIGHT_TABLE() {
         throw new AbstractMethodError();
     }

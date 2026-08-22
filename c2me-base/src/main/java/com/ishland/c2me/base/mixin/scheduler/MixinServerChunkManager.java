@@ -39,14 +39,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ServerChunkCache.class)
 public class MixinServerChunkManager {
 
-    @Shadow @Final public ChunkMap chunkLoadingManager;
+    @Shadow @Final public ChunkMap chunkMap;
 
-    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager;update(Lnet/minecraft/server/world/ChunkMap;)Z"))
-    private boolean consolidatePriorityUpdates(DistanceManager instance, ChunkMap chunkLoadingManager, Operation<Boolean> original) {
-        SchedulingManager schedulingManager = ((IVanillaChunkManager) this.chunkLoadingManager).c2me$getSchedulingManager();
+    @WrapOperation(method = "runDistanceManagerUpdates", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;runAllUpdates(Lnet/minecraft/server/level/ChunkMap;)Z"))
+    private boolean consolidatePriorityUpdates(DistanceManager instance, ChunkMap chunkMap, Operation<Boolean> original) {
+        SchedulingManager schedulingManager = ((IVanillaChunkManager) this.chunkMap).c2me$getSchedulingManager();
         schedulingManager.setConsolidatingLevelUpdates(true);
         try {
-            return original.call(instance, chunkLoadingManager);
+            return original.call(instance, chunkMap);
         } finally {
             schedulingManager.setConsolidatingLevelUpdates(false);
         }

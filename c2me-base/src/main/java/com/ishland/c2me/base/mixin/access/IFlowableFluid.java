@@ -38,13 +38,13 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(FlowingFluid.class)
 public interface IFlowableFluid {
 
-    @Invoker("getLegacyLevel")
+    @Invoker("getDropOff")
     int invokeGetLevelDecreasePerBlock(LevelReader world);
 
-    @Invoker
+    @Invoker("canPassThroughWall")
     boolean invokeReceivesFlow(Direction face, BlockGetter world, BlockPos pos, BlockState state, BlockPos fromPos, BlockState fromState);
 
-    @Invoker
+    @Invoker("isSourceBlockOfThisType")
     boolean invokeIsMatchingAndStill(FluidState state);
 
 }

@@ -33,7 +33,11 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(ChunkHolder.class)
 public interface IChunkHolder {
 
-    @Invoker
-    void invokeCombineSavingFuture(CompletableFuture<?> savingFuture);
+    /**
+     * 1.20.1 equivalent of 1.21's {@code combineSavingFuture}. It additionally takes a label,
+     * which vanilla records in the chunk save-debug history.
+     */
+    @Invoker("addSaveDependency")
+    void invokeCombineSavingFuture(String label, CompletableFuture<?> savingFuture);
 
 }

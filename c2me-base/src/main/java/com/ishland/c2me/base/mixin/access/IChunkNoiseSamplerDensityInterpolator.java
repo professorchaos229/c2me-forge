@@ -31,13 +31,13 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(NoiseChunk.NoiseInterpolator.class)
 public interface IChunkNoiseSamplerDensityInterpolator {
 
-    @Invoker
+    @Invoker("updateForX")
     void invokeInterpolateX(double deltaX);
 
-    @Invoker
+    @Invoker("updateForY")
     void invokeInterpolateY(double deltaY);
 
-    @Invoker
+    @Invoker("updateForZ")
     void invokeInterpolateZ(double deltaZ);
 
     @Invoker("swapSlices")

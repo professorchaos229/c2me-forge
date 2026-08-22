@@ -32,13 +32,13 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Aquifer.NoiseBasedAquifer.class)
 public interface IAquiferSamplerImpl {
 
-    @Accessor
+    @Accessor("minGridX")
     int getStartX();
 
-    @Accessor
+    @Accessor("minGridY")
     int getStartY();
 
-    @Accessor
+    @Accessor("minGridZ")
     int getStartZ();
 
     @Accessor("gridSizeX")
@@ -53,7 +53,7 @@ public interface IAquiferSamplerImpl {
     @Accessor("positionalRandomFactory")
     PositionalRandomFactory getRandomDeriver();
 
-    @Accessor
-    Aquifer.FluidLevelSampler getFluidLevelSampler();
+    @Accessor("globalFluidPicker")
+    Aquifer.FluidPicker getFluidLevelSampler();
 
 }

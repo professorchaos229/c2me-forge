@@ -24,34 +24,16 @@
 
 package com.ishland.c2me.base.common.config;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+/**
+ * Availability of loader features that can only be determined after mod load.
+ *
+ * <p>Upstream probes Fabric API for {@code ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE}, fired
+ * when a chunk's full-status level changes. Forge has {@code ChunkEvent.Load}/{@code Unload}
+ * and {@code ChunkWatchEvent}, but nothing equivalent to a level-type-change event, so this is
+ * constantly false here and the chunk system simply does not fire it. That matches upstream's
+ * behaviour on a Fabric install whose API predates the event.
+ */
 public class LateModStatuses {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ModStatuses.class);
-    public static final boolean fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE = isAvailable0_fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE();
-
-    private static boolean isAvailable0_fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE() {
-        if (!ModStatuses.fabric_lifecycle_events_v1) {
-            LOGGER.info("Fabric Lifecycle Events (v1) not found, skipping compat");
-            return false;
-        }
-        Class<?> clazzServerChunkEvents;
-        try {
-            clazzServerChunkEvents = Class.forName("net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents");
-        } catch (ClassNotFoundException e) {
-            LOGGER.warn("net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents not found, but fabric-loader claims fabric-lifecycle-events-v1 is present, outdated fabric-api?", e);
-            return false;
-        }
-        try {
-            clazzServerChunkEvents.getField("CHUNK_LEVEL_TYPE_CHANGE");
-        } catch (NoSuchFieldException e) {
-            LOGGER.warn("Lnet/fabricmc/fabric/api/event/lifecycle/v1/ServerChunkEvents;CHUNK_LEVEL_TYPE_CHANGE:Lnet/fabricmc/fabric/api/event/Event; not found, outdated fabric-api?", e);
-            return false;
-        }
-
-        return true;
-    }
-
+    public static final boolean fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE = false;
 }

@@ -38,7 +38,7 @@ public interface IDoublePerlinNoiseSampler {
     @Accessor("second")
     PerlinNoise getSecondSampler();
 
-    @Accessor
+    @Accessor("valueFactor")
     double getAmplitude();
 
 }

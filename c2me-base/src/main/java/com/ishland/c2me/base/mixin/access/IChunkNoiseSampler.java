@@ -43,50 +43,50 @@ public interface IChunkNoiseSampler {
     @Accessor("cellStartBlockZ")
     int getStartBlockZ();
 
-    @Accessor("cellCountY")
+    @Accessor("cellWidth")
     int getHorizontalCellBlockCount();
 
-    @Accessor("cellCountY")
+    @Accessor("cellHeight")
     int getVerticalCellBlockCount();
 
     @Accessor("interpolating")
     boolean getIsInInterpolationLoop();
 
-    @Accessor
+    @Accessor("fillingCell")
     boolean getIsSamplingForCaches();
 
-    @Accessor("cellStartBlockX")
+    @Accessor("firstNoiseX")
     int getStartBiomeX();
 
-    @Accessor("cellStartBlockZ")
+    @Accessor("firstNoiseZ")
     int getStartBiomeZ();
 
-    @Accessor("cellCountY")
+    @Accessor("cellCountXZ")
     int getHorizontalCellCount();
 
     @Accessor("cellCountY")
     int getVerticalCellCount();
 
-    @Accessor("inCellY")
+    @Accessor("cellNoiseMinY")
     int getMinimumCellY();
 
-    @Accessor("cellStartBlockX")
+    @Accessor("inCellX")
     int getCellBlockX();
 
-    @Accessor("cellStartBlockY")
+    @Accessor("inCellY")
     int getCellBlockY();
 
-    @Accessor("cellStartBlockZ")
+    @Accessor("inCellZ")
     int getCellBlockZ();
 
     @Invoker("getInterpolatedState")
     BlockState invokeSampleBlockState();
 
-    @Accessor
+    @Accessor("noiseSizeXZ")
     int getHorizontalBiomeEnd();
 
-    @Accessor
-    DensityFunctions.Beardifying getBeardifying();
+    @Accessor("beardifier")
+    DensityFunctions.BeardifierOrMarker getBeardifying();
 
     @Accessor("firstCellX")
     int getStartCellX();

@@ -35,7 +35,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  */
 public class SerializerAccess {
 
-    private final static Serializer VANILLA = (world, chunk) -> Either.left(ChunkSerializer.serialize(world, chunk));;
+    private final static Serializer VANILLA = (world, chunk) -> Either.left(ChunkSerializer.write(world, chunk));;
 
     private static Serializer activeSerializer = null;
 

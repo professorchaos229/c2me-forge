@@ -27,11 +27,8 @@ package com.ishland.c2me.base.common.config;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.ishland.c2me.base.common.util.BooleanUtils;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.Version;
-import net.fabricmc.loader.api.metadata.CustomValue;
-import net.fabricmc.loader.api.metadata.version.VersionPredicate;
+import com.ishland.c2me.base.common.compat.LoaderUtil;
+import net.minecraftforge.forgespi.language.IModInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,7 +44,7 @@ public class ConfigSystem {
     private static final long CURRENT_CONFIG_VERSION = 3;
 
     private static final Supplier<CommentedFileConfig> configSupplier =
-            () -> CommentedFileConfig.builder(FabricLoader.getInstance().getConfigDir().resolve("c2me.toml"))
+            () -> CommentedFileConfig.builder(LoaderUtil.getConfigDir().resolve("c2me.toml"))
                     .preserveInsertionOrder()
                     .sync()
                     .build();
@@ -122,16 +119,11 @@ public class ConfigSystem {
 
         public ConfigAccessor incompatibleMod(String modId, String predicate) {
             try {
-                final Optional<ModContainer> optional = FabricLoader.getInstance().getModContainer(modId);
-                if (optional.isPresent()) {
-                    final ModContainer modContainer = optional.get();
-                    final Version version = modContainer.getMetadata().getVersion();
-
-                    final VersionPredicate versionPredicate = VersionPredicate.parse(predicate);
-                    if (versionPredicate.test(version)) {
-                        final String reason = String.format("Incompatible with %s@%s (%s) (defined in c2me)", modId, version.getFriendlyString(), predicate);
-                        disableConfigWithReason(reason);
-                    }
+                final Optional<IModInfo> optional = LoaderUtil.getMod(modId);
+                if (optional.isPresent() && LoaderUtil.isModLoadedMatching(modId, predicate)) {
+                    final String version = LoaderUtil.getModVersion(optional.get());
+                    final String reason = String.format("Incompatible with %s@%s (%s) (defined in c2me)", modId, version, predicate);
+                    disableConfigWithReason(reason);
                 }
             } catch (Throwable t) {
                 throw new IllegalArgumentException(t);
@@ -274,16 +266,15 @@ public class ConfigSystem {
         }
 
         private void findModDefinedIncompatibility() {
-            for (ModContainer modContainer : FabricLoader.getInstance().getAllMods()) {
-                final CustomValue incompatibilitiesValue = modContainer.getMetadata().getCustomValue("c2me:incompatibleConfig");
-                if (incompatibilitiesValue != null && incompatibilitiesValue.getType() == CustomValue.CvType.ARRAY) {
-                    final CustomValue.CvArray incompatibilities = incompatibilitiesValue.getAsArray();
-                    for (CustomValue value : incompatibilities) {
-                        if (value.getType() == CustomValue.CvType.STRING && value.getAsString().equals(this.key)) {
-                            final String reason = String.format("Incompatible with %s@%s (defined in %s)",
-                                    modContainer.getMetadata().getId(), modContainer.getMetadata().getVersion().getFriendlyString(), modContainer.getMetadata().getId());
-                            disableConfigWithReason(reason);
-                        }
+            // Upstream reads a fabric.mod.json custom value; the Forge equivalent is a
+            // [modproperties.<modid>] entry in mods.toml:
+            //   [modproperties.yourmod] "c2me:incompatibleConfig" = ["some.config.key"]
+            for (IModInfo modInfo : LoaderUtil.getAllMods()) {
+                for (String incompatibleKey : LoaderUtil.getModPropertyStringList(modInfo, "c2me:incompatibleConfig")) {
+                    if (incompatibleKey.equals(this.key)) {
+                        final String reason = String.format("Incompatible with %s@%s (defined in %s)",
+                                modInfo.getModId(), LoaderUtil.getModVersion(modInfo), modInfo.getModId());
+                        disableConfigWithReason(reason);
                     }
                 }
             }

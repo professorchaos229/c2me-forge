@@ -38,7 +38,7 @@ public record SyncLoadWork(ServerLevel world, ChunkPos chunkPos, ChunkStatus tar
     @Override
     public String toString() {
         return String.format("Sync load chunk %s to status %s in world %s (create=%s) (%s elapsed)",
-                chunkPos, targetStatus, world.getRegistryKey().getValue(), create, TimeUtil.formatElapsedTime(System.nanoTime() - startTime));
+                chunkPos, targetStatus, world.dimension().location(), create, TimeUtil.formatElapsedTime(System.nanoTime() - startTime));
     }
 
 }

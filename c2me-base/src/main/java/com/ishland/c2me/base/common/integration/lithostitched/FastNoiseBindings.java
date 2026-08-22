@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.base.common.integration.lithostitched;
 
-import net.fabricmc.loader.api.FabricLoader;
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
@@ -60,7 +60,7 @@ public class FastNoiseBindings {
         MethodHandle mh_shiftZ = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_FastNoiseDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.FastNoiseDensityFunction");
                 class_FastNoiseConfig = Class.forName("dev.worldgen.lithostitched.api.worldgen.densityfunction.fastnoise.FastNoiseConfig");

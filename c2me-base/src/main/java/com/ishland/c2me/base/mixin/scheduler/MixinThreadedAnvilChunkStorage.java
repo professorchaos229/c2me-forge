@@ -44,7 +44,7 @@ public class MixinThreadedAnvilChunkStorage implements IVanillaChunkManager {
         return this.c2me$schedulingManager;
     }
 
-    @Inject(method = "setLevel", at = @At("RETURN"))
+    @Inject(method = "updateChunkScheduling", at = @At("RETURN"))
     private void onUpdateLevel(long pos, int level, ChunkHolder holder, int i, CallbackInfoReturnable<ChunkHolder> cir) {
         this.c2me$schedulingManager.updatePriorityFromLevelOnMain(pos, level);
     }

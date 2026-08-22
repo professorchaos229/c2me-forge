@@ -94,7 +94,7 @@ public class ThreadInstrumentation {
 
     private static ThreadState findFromTid(long tid) {
         for (Map.Entry<Thread, ThreadState> entry : threadStateMap.entrySet()) {
-            if (entry.getKey().threadId() == tid) {
+            if (entry.getKey().getId() == tid) {
                 return entry.getValue();
             }
         }

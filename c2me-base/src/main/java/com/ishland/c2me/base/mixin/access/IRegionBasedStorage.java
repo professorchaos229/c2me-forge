@@ -35,7 +35,7 @@ import java.io.IOException;
 @Mixin(RegionFileStorage.class)
 public interface IRegionBasedStorage {
 
-    @Invoker
+    @Invoker("getRegionFile")
     RegionFile invokeGetRegionFile(ChunkPos pos) throws IOException;
 
 }

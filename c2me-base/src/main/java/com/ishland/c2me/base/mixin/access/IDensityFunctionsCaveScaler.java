@@ -31,12 +31,12 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(NoiseRouterData.QuantizedSpaghettiRarity.class)
 public interface IDensityFunctionsCaveScaler {
 
-    @Invoker
+    @Invoker("getSphaghettiRarity2D")
     public static double invokeScaleCaves(double value) {
         throw new AbstractMethodError();
     }
 
-    @Invoker
+    @Invoker("getSpaghettiRarity3D")
     public static double invokeScaleTunnels(double value) {
         throw new AbstractMethodError();
     }
