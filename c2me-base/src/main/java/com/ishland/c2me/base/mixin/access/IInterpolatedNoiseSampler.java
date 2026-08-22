@@ -24,45 +24,45 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.util.math.noise.InterpolatedNoiseSampler;
-import net.minecraft.util.math.noise.OctavePerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(InterpolatedNoiseSampler.class)
+@Mixin(BlendedNoise.class)
 public interface IInterpolatedNoiseSampler {
 
     @Accessor
-    OctavePerlinNoiseSampler getLowerInterpolatedNoise();
+    PerlinNoise getLowerInterpolatedNoise();
 
     @Accessor
-    OctavePerlinNoiseSampler getUpperInterpolatedNoise();
+    PerlinNoise getUpperInterpolatedNoise();
 
-    @Accessor
-    OctavePerlinNoiseSampler getInterpolationNoise();
+    @Accessor("mainNoise")
+    PerlinNoise getInterpolationNoise();
 
-    @Accessor
+    @Accessor("xzScale")
     double getScaledXzScale();
 
-    @Accessor
+    @Accessor("yScale")
     double getScaledYScale();
 
-    @Accessor
+    @Accessor("xzFactor")
     double getXzFactor();
 
-    @Accessor
+    @Accessor("yFactor")
     double getYFactor();
 
-    @Accessor
+    @Accessor("smearScaleMultiplier")
     double getSmearScaleMultiplier();
 
-    @Accessor
+    @Accessor("maxValue")
     double getMaxValue();
 
-    @Accessor
+    @Accessor("xzScale")
     double getXzScale();
 
-    @Accessor
+    @Accessor("yScale")
     double getYScale();
 
 }

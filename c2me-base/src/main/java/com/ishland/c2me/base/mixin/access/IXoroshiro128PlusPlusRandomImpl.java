@@ -24,23 +24,23 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.util.math.random.Xoroshiro128PlusPlusRandomImpl;
+import net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(Xoroshiro128PlusPlusRandomImpl.class)
+@Mixin(Xoroshiro128PlusPlus.class)
 public interface IXoroshiro128PlusPlusRandomImpl {
 
-    @Accessor
+    @Accessor("seedLo")
     long getSeedLo();
 
-    @Accessor
+    @Accessor("seedHi")
     long getSeedHi();
 
-    @Accessor
+    @Accessor("seedLo")
     void setSeedLo(long value);
 
-    @Accessor
+    @Accessor("seedHi")
     void setSeedHi(long value);
 
 }

@@ -27,8 +27,8 @@ package com.ishland.c2me.base.common.scheduler;
 import com.ishland.c2me.base.common.GlobalExecutors;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import net.minecraft.server.world.ChunkLevels;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
@@ -42,7 +42,7 @@ public class SchedulingManager {
 
     private static final AtomicInteger COUNTER = new AtomicInteger(0);
 
-    public static final int MAX_LEVEL = ChunkLevels.INACCESSIBLE + 1;
+    public static final int MAX_LEVEL = ChunkLevel.INACCESSIBLE + 1;
     private final ConcurrentMap<Long, FreeableTaskList> pos2Tasks = new ConcurrentHashMap<>();
     private final Long2IntOpenHashMap prioritiesFromLevel = new Long2IntOpenHashMap() {
         @Override

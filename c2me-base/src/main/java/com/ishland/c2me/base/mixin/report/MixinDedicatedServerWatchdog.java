@@ -27,9 +27,9 @@ package com.ishland.c2me.base.mixin.report;
 import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
 import com.ishland.c2me.base.common.threadstate.ThreadState;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.server.dedicated.DedicatedServerWatchdog;
-import net.minecraft.util.crash.CrashReport;
-import net.minecraft.util.crash.CrashReportSection;
+import net.minecraft.server.dedicated.ServerWatchdog;
+import net.minecraft.CrashReport;
+import net.minecraft.CrashReportCategory;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -44,7 +44,7 @@ import java.lang.management.ThreadInfo;
 import java.lang.management.ThreadMXBean;
 import java.util.Map;
 
-@Mixin(DedicatedServerWatchdog.class)
+@Mixin(ServerWatchdog.class)
 public class MixinDedicatedServerWatchdog {
 
     @Shadow @Final private static Logger LOGGER;
@@ -62,9 +62,9 @@ public class MixinDedicatedServerWatchdog {
         }
     }
 
-    @Inject(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/crash/CrashReport;addElement(Ljava/lang/String;)Lnet/minecraft/util/crash/CrashReportSection;", ordinal = 0))
+    @Inject(method = "run", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/crash/CrashReport;addElement(Ljava/lang/String;)Lnet/minecraft/util/crash/CrashReportCategory;", ordinal = 0))
     private void addInstrumentationData(CallbackInfo ci, @Local CrashReport crashReport) {
-        CrashReportSection section = crashReport.addElement("Thread trace dump (obtained on a best-effort basis)", 1);
+        CrashReportCategory section = crashReport.addElement("Thread trace dump (obtained on a best-effort basis)", 1);
         try {
             for (Map.Entry<Thread, ThreadState> entry : ThreadInstrumentation.entrySet()) {
                 try {

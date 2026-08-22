@@ -28,21 +28,21 @@ import com.ishland.c2me.base.common.scheduler.IVanillaChunkManager;
 import com.ishland.c2me.base.common.scheduler.SchedulingManager;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.server.world.ChunkTicketManager;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.server.world.ServerChunkManager;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerChunkCache;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(ServerChunkManager.class)
+@Mixin(ServerChunkCache.class)
 public class MixinServerChunkManager {
 
-    @Shadow @Final public ServerChunkLoadingManager chunkLoadingManager;
+    @Shadow @Final public ChunkMap chunkLoadingManager;
 
-    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkTicketManager;update(Lnet/minecraft/server/world/ServerChunkLoadingManager;)Z"))
-    private boolean consolidatePriorityUpdates(ChunkTicketManager instance, ServerChunkLoadingManager chunkLoadingManager, Operation<Boolean> original) {
+    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager;update(Lnet/minecraft/server/world/ChunkMap;)Z"))
+    private boolean consolidatePriorityUpdates(DistanceManager instance, ChunkMap chunkLoadingManager, Operation<Boolean> original) {
         SchedulingManager schedulingManager = ((IVanillaChunkManager) this.chunkLoadingManager).c2me$getSchedulingManager();
         schedulingManager.setConsolidatingLevelUpdates(true);
         try {

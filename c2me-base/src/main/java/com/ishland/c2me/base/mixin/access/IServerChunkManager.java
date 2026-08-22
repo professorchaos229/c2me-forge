@@ -24,20 +24,20 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.server.world.ChunkTicketManager;
-import net.minecraft.server.world.ServerChunkManager;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ServerChunkCache;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ServerChunkManager.class)
+@Mixin(ServerChunkCache.class)
 public interface IServerChunkManager {
 
-    @Accessor
-    ChunkTicketManager getTicketManager();
+    @Accessor("distanceManager")
+    DistanceManager getTicketManager();
 
-    @Accessor
-    ServerChunkManager.MainThreadExecutor getMainThreadExecutor();
+    @Accessor("mainThreadProcessor")
+    ServerChunkCache.MainThreadExecutor getMainThreadExecutor();
 
     @Invoker
     boolean invokeUpdateChunks();

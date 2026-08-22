@@ -1,0 +1,13 @@
+{
+ "net.minecraft.network.codec.PacketCodec": "1.20.5+ codec API",
+ "net.minecraft.network.listener.ServerConfigurationPacketListener": "1.20.2+ configuration phase",
+ "net.minecraft.network.packet.CustomPayload": "1.20.5+ custom payload API",
+ "net.minecraft.network.packet.c2s.common.ResourcePackStatusC2SPacket": "1.20.2+ common phase",
+ "net.minecraft.network.packet.c2s.common.SyncedClientOptions": "1.20.2+",
+ "net.minecraft.server.network.ConnectedClientData": "1.20.2+",
+ "net.minecraft.server.network.ServerCommonNetworkHandler": "1.20.2+",
+ "net.minecraft.server.network.ServerConfigurationNetworkHandler": "1.20.2+",
+ "net.minecraft.world.chunk.ChunkGenerationContext": "1.21+ pipeline (WorldGenContext)",
+ "net.minecraft.world.storage.ChunkPosKeyedStorage": "1.20.5+ storage refactor",
+ "net.minecraft.world.storage.StorageKey": "1.20.5+ storage refactor"
+}

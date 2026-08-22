@@ -24,11 +24,11 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
+import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ChunkNoiseSampler.DensityInterpolator.class)
+@Mixin(NoiseChunk.NoiseInterpolator.class)
 public interface IChunkNoiseSamplerDensityInterpolator {
 
     @Invoker
@@ -40,7 +40,7 @@ public interface IChunkNoiseSamplerDensityInterpolator {
     @Invoker
     void invokeInterpolateZ(double deltaZ);
 
-    @Invoker
+    @Invoker("swapSlices")
     void invokeSwapBuffers();
 
 }

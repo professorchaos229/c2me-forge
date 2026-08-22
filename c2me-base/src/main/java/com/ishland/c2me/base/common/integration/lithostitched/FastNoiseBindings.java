@@ -25,8 +25,8 @@
 package com.ishland.c2me.base.common.integration.lithostitched;
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,7 +64,7 @@ public class FastNoiseBindings {
             try {
                 class_FastNoiseDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.FastNoiseDensityFunction");
                 class_FastNoiseConfig = Class.forName("dev.worldgen.lithostitched.api.worldgen.densityfunction.fastnoise.FastNoiseConfig");
-                mh_config = MethodHandles.lookup().findVirtual(class_FastNoiseDensityFunction, "config", MethodType.methodType(RegistryEntry.class));
+                mh_config = MethodHandles.lookup().findVirtual(class_FastNoiseDensityFunction, "config", MethodType.methodType(Holder.class));
                 mh_xzScale = MethodHandles.lookup().findVirtual(class_FastNoiseDensityFunction, "xzScale", MethodType.methodType(double.class));
                 mh_yScale = MethodHandles.lookup().findVirtual(class_FastNoiseDensityFunction, "yScale", MethodType.methodType(double.class));
                 mh_shiftX = MethodHandles.lookup().findVirtual(class_FastNoiseDensityFunction, "shiftX", MethodType.methodType(DensityFunction.class));

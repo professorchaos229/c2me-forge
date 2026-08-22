@@ -24,12 +24,12 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.util.math.random.RandomSplitter;
-import net.minecraft.world.gen.chunk.AquiferSampler;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraft.world.level.levelgen.Aquifer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(AquiferSampler.Impl.class)
+@Mixin(Aquifer.NoiseBasedAquifer.class)
 public interface IAquiferSamplerImpl {
 
     @Accessor
@@ -41,19 +41,19 @@ public interface IAquiferSamplerImpl {
     @Accessor
     int getStartZ();
 
-    @Accessor
+    @Accessor("gridSizeX")
     int getSizeX();
 
-    @Accessor
+    @Accessor("gridSizeZ")
     int getSizeZ();
 
-    @Accessor
+    @Accessor("aquiferLocationCache")
     long[] getBlockPositions();
 
-    @Accessor
-    RandomSplitter getRandomDeriver();
+    @Accessor("positionalRandomFactory")
+    PositionalRandomFactory getRandomDeriver();
 
     @Accessor
-    AquiferSampler.FluidLevelSampler getFluidLevelSampler();
+    Aquifer.FluidLevelSampler getFluidLevelSampler();
 
 }

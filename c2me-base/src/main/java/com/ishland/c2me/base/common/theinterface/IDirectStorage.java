@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.base.common.theinterface;
 
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;

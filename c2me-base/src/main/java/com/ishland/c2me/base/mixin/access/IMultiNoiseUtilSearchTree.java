@@ -24,14 +24,14 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.world.biome.source.util.MultiNoiseUtil;
+import net.minecraft.world.level.biome.Climate;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(MultiNoiseUtil.SearchTree.class)
+@Mixin(Climate.RTree.class)
 public interface IMultiNoiseUtilSearchTree<T> {
 
     @Accessor
-    MultiNoiseUtil.SearchTree.TreeNode<T> getFirstNode();
+    Climate.RTree.Node<T> getFirstNode();
 
 }

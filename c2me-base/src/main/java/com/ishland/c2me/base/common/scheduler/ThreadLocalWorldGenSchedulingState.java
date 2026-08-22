@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.base.common.scheduler;
 
-import net.minecraft.server.world.ChunkHolder;
+import net.minecraft.server.level.ChunkHolder;
 
 public class ThreadLocalWorldGenSchedulingState {
 

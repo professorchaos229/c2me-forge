@@ -24,8 +24,8 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.util.math.EightWayDirection;
-import net.minecraft.world.chunk.UpgradeData;
+import net.minecraft.core.Direction8;
+import net.minecraft.world.level.chunk.UpgradeData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -33,9 +33,9 @@ import java.util.EnumSet;
 
 @Mixin(UpgradeData.class)
 public interface IUpgradeData {
-    @Accessor
+    @Accessor("index")
     int[][] getCenterIndicesToUpgrade();
 
-    @Accessor
-    EnumSet<EightWayDirection> getSidesToUpgrade();
+    @Accessor("sides")
+    EnumSet<Direction8> getSidesToUpgrade();
 }

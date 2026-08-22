@@ -24,11 +24,11 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.world.gen.densityfunction.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseRouterData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(DensityFunctions.CaveScaler.class)
+@Mixin(NoiseRouterData.QuantizedSpaghettiRarity.class)
 public interface IDensityFunctionsCaveScaler {
 
     @Invoker

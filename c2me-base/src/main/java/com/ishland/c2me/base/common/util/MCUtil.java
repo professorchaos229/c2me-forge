@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.base.common.util;
 
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 
 public class MCUtil {
 

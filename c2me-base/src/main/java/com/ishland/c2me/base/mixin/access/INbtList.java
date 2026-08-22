@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.ListTag;
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin(NbtList.class)
+@Mixin(ListTag.class)
 public interface INbtList {
 
 }

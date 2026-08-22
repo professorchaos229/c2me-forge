@@ -24,74 +24,74 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ChunkNoiseSampler.class)
+@Mixin(NoiseChunk.class)
 public interface IChunkNoiseSampler {
 
-    @Accessor
+    @Accessor("cellStartBlockX")
     int getStartBlockX();
 
-    @Accessor
+    @Accessor("cellStartBlockY")
     int getStartBlockY();
 
-    @Accessor
+    @Accessor("cellStartBlockZ")
     int getStartBlockZ();
 
-    @Accessor
+    @Accessor("cellCountY")
     int getHorizontalCellBlockCount();
 
-    @Accessor
+    @Accessor("cellCountY")
     int getVerticalCellBlockCount();
 
-    @Accessor
+    @Accessor("interpolating")
     boolean getIsInInterpolationLoop();
 
     @Accessor
     boolean getIsSamplingForCaches();
 
-    @Accessor
+    @Accessor("cellStartBlockX")
     int getStartBiomeX();
 
-    @Accessor
+    @Accessor("cellStartBlockZ")
     int getStartBiomeZ();
 
-    @Accessor
+    @Accessor("cellCountY")
     int getHorizontalCellCount();
 
-    @Accessor
+    @Accessor("cellCountY")
     int getVerticalCellCount();
 
-    @Accessor
+    @Accessor("inCellY")
     int getMinimumCellY();
 
-    @Accessor
+    @Accessor("cellStartBlockX")
     int getCellBlockX();
 
-    @Accessor
+    @Accessor("cellStartBlockY")
     int getCellBlockY();
 
-    @Accessor
+    @Accessor("cellStartBlockZ")
     int getCellBlockZ();
 
-    @Invoker
+    @Invoker("getInterpolatedState")
     BlockState invokeSampleBlockState();
 
     @Accessor
     int getHorizontalBiomeEnd();
 
     @Accessor
-    DensityFunctionTypes.Beardifying getBeardifying();
+    DensityFunctions.Beardifying getBeardifying();
 
-    @Accessor
+    @Accessor("firstCellX")
     int getStartCellX();
 
-    @Accessor
+    @Accessor("firstCellZ")
     int getStartCellZ();
 
 }

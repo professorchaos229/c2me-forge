@@ -24,9 +24,9 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.ChunkCompressionFormat;
-import net.minecraft.world.storage.RegionFile;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.RegionFileVersion;
+import net.minecraft.world.level.chunk.storage.RegionFile;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -41,6 +41,6 @@ public interface IRegionFile {
     void invokeWriteChunk(ChunkPos pos, ByteBuffer byteBuffer) throws IOException;
 
     @Accessor
-    ChunkCompressionFormat getCompressionFormat();
+    RegionFileVersion getCompressionFormat();
 
 }

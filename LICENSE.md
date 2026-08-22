@@ -1,10 +1,10 @@
-This monorepo contains code under **two different licenses**.
+All files in this repository are licensed under [the MIT License](licenses/LICENSE-MIT.txt).
 
-Unless otherwise noted below, all files in this monorepo are licensed under [the MIT License](licenses/LICENSE-MIT.txt),
+This is a Minecraft Forge 1.20.1 port of [C2ME](https://github.com/RelativityMC/C2ME-fabric)
+by RelativityMC / ishland, which is MIT licensed.
 
-The following directories contain proprietary code that is licensed under [All Rights Reserved](licenses/LICENSE-ARR.txt)
-and is not subject to the MIT License:  
-- `c2me-opts-accel-opencl/`
-
-Any contribution you make to the MIT-licensed parts of this repository will be accepted under the same MIT License.  
-The "All Rights Reserved" licensed parts do not accept external contributions unless otherwise explicitly agreed.
+**Note on the OpenCL acceleration module.** Upstream's `c2me-opts-accel-opencl/` is *not* MIT — it is
+proprietary, "All Rights Reserved. Do not redistribute." (Copyright (c) 2025-2026 ishland). It has
+therefore been **removed from this repository** and is not ported here. Any GPU acceleration in this
+repository is independent work written against the MIT-licensed `c2me-opts-dfc` density-function AST
+and the vanilla Minecraft worldgen semantics, and carries no code from that module.

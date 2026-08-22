@@ -27,10 +27,10 @@ package com.ishland.c2me.base.mixin.theinterface;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
 import com.ishland.c2me.base.mixin.access.IRegionBasedStorage;
 import com.mojang.datafixers.util.Either;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.RegionBasedStorage;
-import net.minecraft.world.storage.RegionFile;
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
+import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -46,14 +46,14 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-@Mixin(StorageIoWorker.class)
+@Mixin(IOWorker.class)
 public abstract class MixinStorageIoWorker implements IDirectStorage {
 
     @Shadow protected abstract <T> CompletableFuture<T> run(Supplier<T> task);
 
-    @Shadow @Final private Map<ChunkPos, StorageIoWorker.Result> results;
+    @Shadow @Final private Map<ChunkPos, IOWorker.Result> results;
 
-    @Shadow @Final private RegionBasedStorage storage;
+    @Shadow @Final private RegionFileStorage storage;
 
     @Override
     public CompletableFuture<Void> setRawChunkData(ChunkPos pos, byte[] data) {
@@ -62,7 +62,7 @@ public abstract class MixinStorageIoWorker implements IDirectStorage {
 
     @Unique
     private @NotNull CompletableFuture<Void> c2me$setRawChunkData0(ChunkPos pos, byte[] data) {
-        StorageIoWorker.Result result = this.results.get(pos);
+        IOWorker.Result result = this.results.get(pos);
         try {
             final RegionFile regionFile = ((IRegionBasedStorage) (Object) this.storage).invokeGetRegionFile(pos);
             try (final DataOutputStream out = regionFile.getChunkOutputStream(pos)) {

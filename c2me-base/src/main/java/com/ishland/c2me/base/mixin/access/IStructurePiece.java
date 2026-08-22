@@ -24,33 +24,33 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.structure.StructurePiece;
-import net.minecraft.structure.StructurePieceType;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(StructurePiece.class)
 public interface IStructurePiece {
 
-    @Accessor
+    @Accessor("type")
     StructurePieceType getType();
 
-    @Accessor
-    BlockBox getBoundingBox();
+    @Accessor("boundingBox")
+    BoundingBox getBoundingBox();
 
-    @Accessor
+    @Accessor("orientation")
     Direction getFacing();
 
-    @Accessor
-    BlockMirror getMirror();
+    @Accessor("mirror")
+    Mirror getMirror();
 
-    @Accessor
-    BlockRotation getRotation();
+    @Accessor("rotation")
+    Rotation getRotation();
 
-    @Accessor
+    @Accessor("genDepth")
     int getChainLength();
 }

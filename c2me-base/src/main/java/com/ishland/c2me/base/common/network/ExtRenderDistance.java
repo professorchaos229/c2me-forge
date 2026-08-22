@@ -26,15 +26,15 @@ package com.ishland.c2me.base.common.network;
 
 import com.ishland.c2me.base.common.C2MEConstants;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public record ExtRenderDistance(int renderDistance) implements CustomPayload {
 
-    public static final PacketCodec<PacketByteBuf, ExtRenderDistance> CODEC = PacketCodec.of(ExtRenderDistance::write, ExtRenderDistance::new);
-    public static final Id<ExtRenderDistance> ID = new Id<>(Identifier.of(C2MEConstants.MODID, C2MEConstants.EXT_RENDER_DISTANCE_ID));
+    public static final PacketCodec<FriendlyByteBuf, ExtRenderDistance> CODEC = PacketCodec.of(ExtRenderDistance::write, ExtRenderDistance::new);
+    public static final Id<ExtRenderDistance> ID = new Id<>(ResourceLocation.of(C2MEConstants.MODID, C2MEConstants.EXT_RENDER_DISTANCE_ID));
 
     static {
         PayloadTypeRegistry.configurationC2S().register(ExtRenderDistance.ID, ExtRenderDistance.CODEC);
@@ -44,11 +44,11 @@ public record ExtRenderDistance(int renderDistance) implements CustomPayload {
     public static void init() {
     }
 
-    public ExtRenderDistance(PacketByteBuf buf) {
+    public ExtRenderDistance(FriendlyByteBuf buf) {
         this(buf.readVarInt());
     }
 
-    public void write(PacketByteBuf buf) {
+    public void write(FriendlyByteBuf buf) {
         buf.writeVarInt(renderDistance);
     }
 

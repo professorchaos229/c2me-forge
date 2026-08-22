@@ -31,13 +31,13 @@ import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.server.world.ServerChunkManager;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkAccessStatus;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Final;
@@ -48,7 +48,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.function.BooleanSupplier;
 
-@Mixin(ServerChunkManager.class)
+@Mixin(ServerChunkCache.class)
 public abstract class MixinServerChunkManager implements ISyncLoadManager {
 
     @Shadow
@@ -62,8 +62,8 @@ public abstract class MixinServerChunkManager implements ISyncLoadManager {
     @Nullable
     protected abstract ChunkHolder getChunkHolder(long pos);
 
-    @Shadow @Final public ServerChunkLoadingManager chunkLoadingManager;
-    @Shadow @Final private ServerWorld world;
+    @Shadow @Final public ChunkMap chunkLoadingManager;
+    @Shadow @Final private ServerLevel world;
     @Unique
     private volatile ChunkPos currentSyncLoadChunk = null;
     @Unique
@@ -71,12 +71,12 @@ public abstract class MixinServerChunkManager implements ISyncLoadManager {
 
     @Dynamic
     @WrapOperation(method = {
-            "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/Chunk;",
-            "getChunkBlocking(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/Chunk;",
+            "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/ChunkAccess;",
+            "getChunkBlocking(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/ChunkAccess;",
             "getChunkBlocking(IILnet/minecraft/world/level/chunk/status/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccess;", // workaround tiny-remapper
             },
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerChunkManager$MainThreadExecutor;runTasks(Ljava/util/function/BooleanSupplier;)V"), require = 0)
-    private void instrumentAwaitChunk(ServerChunkManager.MainThreadExecutor instance, BooleanSupplier stopCondition, Operation<Void> original, int x, int z, ChunkStatus leastStatus, boolean create) {
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerChunkCache$MainThreadExecutor;runTasks(Ljava/util/function/BooleanSupplier;)V"), require = 0)
+    private void instrumentAwaitChunk(ServerChunkCache.MainThreadExecutor instance, BooleanSupplier stopCondition, Operation<Void> original, int x, int z, ChunkStatus leastStatus, boolean create) {
         if (Thread.currentThread() != this.serverThread || stopCondition.getAsBoolean()) return;
 
         this.currentSyncLoadChunk = new ChunkPos(x, z);
@@ -90,8 +90,8 @@ public abstract class MixinServerChunkManager implements ISyncLoadManager {
         }
     }
 
-    @WrapMethod(method = "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/Chunk;")
-    private Chunk instrumentGetChunk(int x, int z, ChunkStatus leastStatus, boolean create, Operation<Chunk> original) {
+    @WrapMethod(method = "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/ChunkAccess;")
+    private ChunkAccess instrumentGetChunk(int x, int z, ChunkStatus leastStatus, boolean create, Operation<ChunkAccess> original) {
         if (Thread.currentThread() != this.serverThread) {
             try (var ignored = ThreadInstrumentation.getCurrent().begin(new SyncLoadWork(this.world, new ChunkPos(x, z), leastStatus, create))) {
                 return original.call(x, z, leastStatus, create);

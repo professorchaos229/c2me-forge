@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.world.gen.chunk.AquiferSampler;
+import net.minecraft.world.level.levelgen.Aquifer;
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin(AquiferSampler.FluidLevel.class)
+@Mixin(Aquifer.FluidStatus.class)
 public interface IAquiferSamplerFluidLevel {
 
 }

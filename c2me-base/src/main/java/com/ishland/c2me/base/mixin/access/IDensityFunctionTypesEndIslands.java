@@ -24,15 +24,15 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.util.math.noise.SimplexNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.synth.SimplexNoise;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(DensityFunctionTypes.EndIslands.class)
+@Mixin(DensityFunctions.EndIslandDensityFunction.class)
 public interface IDensityFunctionTypesEndIslands {
 
-    @Accessor
-    SimplexNoiseSampler getSampler();
+    @Accessor("islandNoise")
+    SimplexNoise getSampler();
 
 }

@@ -24,23 +24,23 @@
 
 package com.ishland.c2me.base.common.util;
 
-import net.minecraft.util.collection.IndexedIterable;
+import net.minecraft.core.IdMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 import java.util.List;
 
-public record ListIndexedIterable<T>(List<T> delegate) implements IndexedIterable<T> {
+public record ListIndexedIterable<T>(List<T> delegate) implements IdMap<T> {
 
     @Override
-    public int getRawId(T entry) {
+    public int getId(T entry) {
         return delegate.indexOf(entry);
     }
 
     @Nullable
     @Override
-    public T get(int index) {
+    public T byId(int index) {
         return delegate.get(index);
     }
 

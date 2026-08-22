@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.world.tick.ChunkTickScheduler;
-import net.minecraft.world.tick.OrderedTick;
-import net.minecraft.world.tick.SerializableTickScheduler;
-import net.minecraft.world.tick.Tick;
+import net.minecraft.world.ticks.LevelChunkTicks;
+import net.minecraft.world.ticks.SavedTick;
+import net.minecraft.world.ticks.ScheduledTick;
+import net.minecraft.world.ticks.SerializableTickContainer;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -35,12 +35,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import java.util.List;
 import java.util.Queue;
 
-@Mixin(ChunkTickScheduler.class)
-public interface IChunkTickScheduler<T> extends SerializableTickScheduler<T> {
-    @Accessor
-    @Nullable List<Tick<T>> getTicks();
+@Mixin(LevelChunkTicks.class)
+public interface IChunkTickScheduler<T> extends SerializableTickContainer<T> {
+    @Accessor("pendingTicks")
+    @Nullable List<SavedTick<T>> getTicks();
 
-    @Accessor
-    Queue<OrderedTick<T>> getTickQueue();
+    @Accessor("tickQueue")
+    Queue<ScheduledTick<T>> getTickQueue();
 
 }

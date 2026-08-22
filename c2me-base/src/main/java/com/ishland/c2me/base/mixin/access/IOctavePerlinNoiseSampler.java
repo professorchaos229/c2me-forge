@@ -25,18 +25,18 @@
 package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.doubles.DoubleList;
-import net.minecraft.util.math.noise.OctavePerlinNoiseSampler;
-import net.minecraft.util.math.noise.PerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
+import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(OctavePerlinNoiseSampler.class)
+@Mixin(PerlinNoise.class)
 public interface IOctavePerlinNoiseSampler {
 
-    @Accessor
-    PerlinNoiseSampler[] getOctaveSamplers();
+    @Accessor("noiseLevels")
+    ImprovedNoise[] getOctaveSamplers();
 
-    @Accessor
+    @Accessor("amplitudes")
     DoubleList getAmplitudes();
 
     @Accessor

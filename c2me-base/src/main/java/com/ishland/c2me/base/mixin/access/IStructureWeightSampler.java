@@ -25,17 +25,17 @@
 package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
-import net.minecraft.structure.JigsawJunction;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.world.gen.StructureWeightSampler;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.Beardifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(StructureWeightSampler.class)
+@Mixin(Beardifier.class)
 public interface IStructureWeightSampler {
 
     @Accessor(value = "pieceIterator")
-    ObjectListIterator<StructureWeightSampler.Piece> getPiecesIter();
+    ObjectListIterator<Beardifier.Piece> getPiecesIter();
 
     @Accessor(value = "pieceIterator")
     ObjectListIterator<JigsawJunction> getJunctionsIter();

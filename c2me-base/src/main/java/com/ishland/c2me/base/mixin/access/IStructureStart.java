@@ -24,20 +24,20 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.structure.StructurePiecesList;
-import net.minecraft.structure.StructureStart;
-import net.minecraft.world.gen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(StructureStart.class)
 public interface IStructureStart {
-    @Accessor
+    @Accessor("structure")
     Structure getStructure();
 
-    @Accessor
-    StructurePiecesList getChildren();
+    @Accessor("pieceContainer")
+    PiecesContainer getChildren();
 
-    @Accessor
+    @Accessor("references")
     int getReferences();
 }

@@ -24,18 +24,18 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import net.minecraft.world.storage.StorageKey;
-import net.minecraft.world.storage.VersionedChunkStorage;
+import net.minecraft.world.level.chunk.storage.ChunkStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(VersionedChunkStorage.class)
+@Mixin(ChunkStorage.class)
 public interface IVersionedChunkStorage {
 
-    @Accessor
-    StorageIoWorker getWorker();
+    @Accessor("worker")
+    IOWorker getWorker();
 
     @Invoker
     StorageKey invokeGetStorageKey();

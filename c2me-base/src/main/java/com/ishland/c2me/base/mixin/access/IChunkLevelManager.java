@@ -25,24 +25,29 @@
 package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ChunkTicketManager;
-import net.minecraft.world.SimulationDistanceLevelPropagator;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.Ticket;
+import net.minecraft.util.SortedArraySet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ChunkTicketManager.class)
+@Mixin(DistanceManager.class)
 public interface IChunkLevelManager {
 
-    @Invoker
+    @Invoker("updatePlayerTickets")
     void invokeSetWatchDistance(int viewDistance);
 
-    @Accessor
-    Long2ObjectMap<ObjectSet<ServerPlayerEntity>> getPlayersByChunkPos();
+    @Accessor("playersPerChunk")
+    Long2ObjectMap<ObjectSet<ServerPlayer>> getPlayersByChunkPos();
 
-    @Accessor(value = "simulationDistanceTracker")
-    SimulationDistanceLevelPropagator getSimulationDistanceLevelPropagator();
+    @Accessor("tickets")
+    Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> getTicketsByPosition();
+
+    @Accessor("playerTicketManager")
+    DistanceManager.PlayerTicketTracker getNearbyChunkTicketUpdater();
 
 }

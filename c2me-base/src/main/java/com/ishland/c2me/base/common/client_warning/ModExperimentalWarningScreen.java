@@ -24,37 +24,37 @@
 
 package com.ishland.c2me.base.common.client_warning;
 
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.GridWidget;
-import net.minecraft.client.gui.widget.MultilineTextWidget;
-import net.minecraft.client.gui.widget.Positioner;
-import net.minecraft.client.gui.widget.SimplePositioningWidget;
-import net.minecraft.client.gui.widget.TextWidget;
-import net.minecraft.screen.ScreenTexts;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.layouts.LayoutSettings;
+import net.minecraft.client.gui.layouts.FrameLayout;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
 
 public class ModExperimentalWarningScreen extends Screen {
 
-    private final Text MESSAGE = Text.literal("Be careful!\nThis version include features that are still under development. Your world might crash, break. Use at your own risk!");
-    private final GridWidget grid = new GridWidget().setColumnSpacing(10).setRowSpacing(20);
+    private final Component MESSAGE = Component.literal("Be careful!\nThis version include features that are still under development. Your world might crash, break. Use at your own risk!");
+    private final GridLayout grid = new GridLayout().setColumnSpacing(10).setRowSpacing(20);
     private final Runnable onClose;
 
     public ModExperimentalWarningScreen(Runnable onClose) {
-        super(Text.literal("You are running a experimental version of C2ME").setStyle(Style.EMPTY.withBold(true)));
+        super(Component.literal("You are running a experimental version of C2ME").setStyle(Style.EMPTY.withBold(true)));
         this.onClose = onClose;
     }
 
     @Override
     protected void init() {
         super.init();
-        GridWidget.Adder adder = this.grid.createAdder(2);
-        Positioner positioner = adder.copyPositioner().alignHorizontalCenter();
-        adder.add(new TextWidget(this.title, this.textRenderer), 2, positioner);
-        MultilineTextWidget multilineTextWidget = adder.add(new MultilineTextWidget(MESSAGE, this.textRenderer).setCentered(true), 2, positioner);
+        GridLayout.Adder adder = this.grid.createAdder(2);
+        LayoutSettings positioner = adder.copyPositioner().alignHorizontalCenter();
+        adder.add(new StringWidget(this.title, this.textRenderer), 2, positioner);
+        MultiLineTextWidget multilineTextWidget = adder.add(new MultiLineTextWidget(MESSAGE, this.textRenderer).setCentered(true), 2, positioner);
         multilineTextWidget.setMaxWidth(310);
-        adder.add(ButtonWidget.builder(ScreenTexts.PROCEED, button -> this.onClose.run()).build(), 2, positioner);
+        adder.add(Button.builder(CommonComponents.PROCEED, button -> this.onClose.run()).build(), 2, positioner);
         this.grid.forEachChild(this::addDrawableChild);
         this.grid.refreshPositions();
         this.initTabNavigation();
@@ -62,7 +62,7 @@ public class ModExperimentalWarningScreen extends Screen {
 
     @Override
     protected void initTabNavigation() {
-        SimplePositioningWidget.setPos(this.grid, 0, 0, this.width, this.height, 0.5F, 0.5F);
+        FrameLayout.setPos(this.grid, 0, 0, this.width, this.height, 0.5F, 0.5F);
     }
 
     @Override

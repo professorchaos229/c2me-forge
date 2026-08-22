@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.base.common.theinterface;
 
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public interface IFastChunkHolder {
 
-    WorldChunk c2me$immediateWorldChunk();
+    LevelChunk c2me$immediateWorldChunk();
 
 }

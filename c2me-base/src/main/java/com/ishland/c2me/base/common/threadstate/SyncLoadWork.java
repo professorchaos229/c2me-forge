@@ -25,13 +25,13 @@
 package com.ishland.c2me.base.common.threadstate;
 
 import com.ishland.c2me.base.common.util.TimeUtil;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkStatus;
 
-public record SyncLoadWork(ServerWorld world, ChunkPos chunkPos, ChunkStatus targetStatus, boolean create, long startTime) implements RunningWork {
+public record SyncLoadWork(ServerLevel world, ChunkPos chunkPos, ChunkStatus targetStatus, boolean create, long startTime) implements RunningWork {
 
-    public SyncLoadWork(ServerWorld world, ChunkPos chunkPos, ChunkStatus targetStatus, boolean create) {
+    public SyncLoadWork(ServerLevel world, ChunkPos chunkPos, ChunkStatus targetStatus, boolean create) {
         this(world, chunkPos, targetStatus, create, System.nanoTime());
     }
 

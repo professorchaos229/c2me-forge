@@ -25,10 +25,10 @@
 package com.ishland.c2me.base.common.registry;
 
 import com.ibm.asyncutil.util.Either;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.ChunkSerializer;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 /**
  * Only used for c2me-threading-chunkio
@@ -55,7 +55,7 @@ public class SerializerAccess {
 
     public interface Serializer {
 
-        com.ibm.asyncutil.util.Either<NbtCompound, byte[]> serialize(ServerWorld world, Chunk chunk);
+        com.ibm.asyncutil.util.Either<CompoundTag, byte[]> serialize(ServerLevel world, ChunkAccess chunk);
 
     }
 

@@ -25,14 +25,14 @@
 package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.doubles.Double2DoubleFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(DensityFunctionTypes.WeirdScaledSampler.RarityValueMapper.class)
+@Mixin(DensityFunctions.WeirdScaledSampler.RarityValueMapper.class)
 public interface IDensityFunctionTypesWeirdScaledSamplerRarityValueMapper {
 
-    @Accessor
+    @Accessor("mapper")
     Double2DoubleFunction getScaleFunction();
 
 }

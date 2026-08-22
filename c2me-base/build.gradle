@@ -1,24 +1,47 @@
-apply plugin: 'com.gradleup.shadow'
+base {
+    archivesName = "${archives_base_name}-base-mc${minecraft_version}"
+}
+
+mixin {
+    add sourceSets.main, "c2me-base.refmap.json"
+    config "c2me-base.mixins.json"
+}
+
+minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+}
 
 configurations {
     shadowInclude
 }
 
 dependencies {
-    shadowInclude("com.ishland.flowsched:flowsched") {
-        transitive = false
+    // FlowSched is shaded into c2me-base, matching upstream (which shadows it here too).
+    api project(':FlowSched')
+
+    implementation("com.ibm.async:asyncutil:${async_util_version}")
+    implementation("com.electronwill.night-config:toml:${night_config_version}")
+    implementation("io.reactivex.rxjava3:rxjava:${rxjava_version}")
+    implementation("org.jctools:jctools-core:${jctools_version}")
+    implementation("com.github.ben-manes.caffeine:caffeine:${caffeine_version}")
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_base",
+            mod_name            : "Concurrent Chunk Management Engine (Base)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Concurrent Chunk Management Engine Base",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
     }
 }
-
-shadowJar {
-    archiveClassifier = "all-dev"
-    configurations = [ project.configurations.shadowInclude ]
-}
-
-remapJar {
-    input = shadowJar.archiveFile
-    archiveFileName = shadowJar.archiveFileName.get().replaceAll("-dev\\.jar\$", ".jar")
-    addNestedDependencies = true
-    dependsOn shadowJar
-}
-

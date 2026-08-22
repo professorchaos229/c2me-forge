@@ -26,19 +26,19 @@ package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.WorldGenerationProgressListener;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.server.world.ChunkLevelType;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.server.world.ServerLightingProvider;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.thread.ThreadExecutor;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkGenerationContext;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.poi.PointOfInterestStorage;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ThreadedLevelLightEngine;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.util.thread.BlockableEventLoop;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkAccessGenerationContext;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -47,40 +47,40 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
-@Mixin(ServerChunkLoadingManager.class)
+@Mixin(ChunkMap.class)
 public interface IThreadedAnvilChunkStorage {
 
-    @Accessor
-    ServerWorld getWorld();
+    @Accessor("level")
+    ServerLevel getWorld();
 
     @Invoker
     boolean invokeUpdateHolderMap();
 
-    @Invoker
-    boolean invokeSave(Chunk chunk);
+    @Invoker("save")
+    boolean invokeSave(ChunkAccess chunk);
 
-    @Accessor
-    ThreadExecutor<Runnable> getMainThreadExecutor();
+    @Accessor("mainThreadExecutor")
+    BlockableEventLoop<Runnable> getMainThreadExecutor();
 
-    @Accessor
-    ServerLightingProvider getLightingProvider();
+    @Accessor("lightEngine")
+    ThreadedLevelLightEngine getLightingProvider();
 
     @Accessor
     ChunkGenerationContext getGenerationContext();
 
-    @Accessor
+    @Accessor("tickingGenerated")
     AtomicInteger getTotalChunksLoadedCount();
 
-    @Invoker
-    void invokeSendToPlayers(WorldChunk chunk);
+    @Invoker("removePlayer")
+    void invokeSendToPlayers(LevelChunk chunk);
 
-    @Invoker
+    @Invoker("getChunk")
     ChunkHolder invokeGetChunkHolder(long pos);
 
-    @Invoker
-    void invokeOnChunkStatusChange(ChunkPos chunkPos, ChunkLevelType levelType);
+    @Invoker("onFullChunkStatusChange")
+    void invokeOnChunkStatusChange(ChunkPos chunkPos, FullChunkStatus levelType);
 
-    @Accessor
+    @Accessor("chunkSaveCooldowns")
     Long2LongMap getChunkToNextSaveTimeMs();
 
     @Accessor
@@ -89,13 +89,13 @@ public interface IThreadedAnvilChunkStorage {
     @Accessor
     void setChunkHolderListDirty(boolean value);
 
-    @Invoker
-    CompletableFuture<Optional<NbtCompound>> invokeGetUpdatedChunkNbt(ChunkPos chunkPos);
+    @Invoker("readChunk")
+    CompletableFuture<Optional<CompoundTag>> invokeGetUpdatedChunkNbt(ChunkPos chunkPos);
 
-    @Accessor
-    PointOfInterestStorage getPointOfInterestStorage();
+    @Accessor("poiManager")
+    PoiManager getPointOfInterestStorage();
 
-    @Accessor
-    WorldGenerationProgressListener getWorldGenerationProgressListener();
+    @Accessor("progressListener")
+    ChunkProgressListener getWorldGenerationProgressListener();
 
 }

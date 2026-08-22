@@ -27,8 +27,8 @@ base {
 // Java 17 toolchain, matching Forge 1.20.1.
 //
 // This is deliberate and load-bearing: compiling at 17 means java.lang.foreign is not
-// available at compile time, which forces the FFM usage in c2me-opts-natives-math and
-// c2me-opts-accel-opencl onto our own ByteBuffer-backed shim rather than a preview API.
+// available at compile time, which forces the FFM usage in c2me-opts-natives-math (and our
+// clean-room GPU module) onto our own ByteBuffer-backed shim rather than a preview API.
 // The resulting bytecode runs unmodified on both the client (Zulu 17) and the server (21).
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -36,11 +36,11 @@ java {
 
 // Modules are added here as they are ported; must mirror settings.gradle.
 ext.moduleProjects = [
-        // ':c2me-base',
+        ':c2me-base',
         // ':c2me-opts-dfc',
         // ':c2me-rewrites-chunk-system',
         // ':c2me-opts-natives-math',
-        // ':c2me-opts-accel-opencl',
+        // ':c2me-opts-accel-gpu',  // clean-room, written in Phase 5
 ]
 
 minecraft {

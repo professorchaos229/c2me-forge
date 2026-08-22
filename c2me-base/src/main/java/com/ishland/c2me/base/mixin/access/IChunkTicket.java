@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.base.mixin.access;
 
-import net.minecraft.server.world.ChunkTicket;
+import net.minecraft.server.level.Ticket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ChunkTicket.class)
+@Mixin(Ticket.class)
 public interface IChunkTicket {
 }

@@ -24,12 +24,14 @@
 
 package com.ishland.c2me.base;
 
+import net.minecraftforge.fml.common.Mod;
 import com.ishland.c2me.base.common.config.ConfigSystem;
-import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
-public class C2MEBaseMod implements PreLaunchEntrypoint {
-    @Override
-    public void onPreLaunch() {
+@Mod("c2me_base")
+public class C2MEBaseMod {
+
+    public C2MEBaseMod() {
         ConfigSystem.flushConfig();
     }
+
 }
