@@ -33,8 +33,8 @@ import com.ishland.c2me.opts.dfc.common.ast.binary.MulNode;
 import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.misc.GenericFastNoiseNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 public class FastNoiseBindings {
     public static void register(FrontendRegistry<AstEmitter<? extends DensityFunction>> registry) {
@@ -42,7 +42,7 @@ public class FastNoiseBindings {
 
         registry.registerExactMatch((Class<? extends DensityFunction>) com.ishland.c2me.base.common.integration.lithostitched.FastNoiseBindings.CLASS_FastNoiseDensityFunction, function -> {
             try {
-                Object config = ((RegistryEntry<?>) com.ishland.c2me.base.common.integration.lithostitched.FastNoiseBindings.MH_config.invoke(function)).value();
+                Object config = ((Holder<?>) com.ishland.c2me.base.common.integration.lithostitched.FastNoiseBindings.MH_config.invoke(function)).value();
                 FNLBindings.FNLState state = FNLBindings.tryParseState(config);
                 if (state == null) return null; // soft fallback to DelegateNode if FNLBinding unavailable
                 return new GenericFastNoiseNode(

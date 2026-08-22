@@ -25,15 +25,15 @@
 package com.ishland.c2me.opts.dfc.common.ast.misc;
 
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 import java.util.Objects;
 
 public class EndIslandsNode extends DelegateNode {
 
-    public final DensityFunctionTypes.EndIslands endIslands;
+    public final DensityFunctions.EndIslandDensityFunction endIslands;
 
-    public EndIslandsNode(DensityFunctionTypes.EndIslands endIslands) {
+    public EndIslandsNode(DensityFunctions.EndIslandDensityFunction endIslands) {
         super(endIslands);
         this.endIslands = endIslands;
     }

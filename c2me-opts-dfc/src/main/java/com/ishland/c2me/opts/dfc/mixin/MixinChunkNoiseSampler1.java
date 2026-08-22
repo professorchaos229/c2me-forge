@@ -25,31 +25,49 @@
 package com.ishland.c2me.opts.dfc.mixin;
 
 import com.ishland.c2me.base.mixin.access.IChunkNoiseSampler;
-import com.ishland.c2me.opts.dfc.common.ducks.IDfcObjectCacheCapable;
 import com.ishland.c2me.opts.dfc.common.ducks.ICoordinatesFilling;
+import com.ishland.c2me.opts.dfc.common.ducks.IDfcObjectCacheCapable;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import org.spongepowered.asm.mixin.Final;
+import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(targets = "net/minecraft/world/gen/chunk/ChunkNoiseSampler$1")
+/**
+ * The anonymous {@link net.minecraft.world.level.levelgen.DensityFunction.ContextProvider} that
+ * {@code NoiseChunk} uses for slice filling.
+ *
+ * <p>Upstream reaches the enclosing NoiseChunk by shadowing the synthetic outer reference
+ * (as the intermediary name {@code field_36595}). That is not portable here: the Mixin
+ * annotation processor crashes building a signature for a synthetic {@code this$0} field. The
+ * enclosing instance is captured from the constructor instead, which is the same value by a
+ * supported route.
+ */
+@Mixin(targets = "net/minecraft/world/level/levelgen/NoiseChunk$1")
 public class MixinChunkNoiseSampler1 implements IDfcObjectCacheCapable, ICoordinatesFilling {
-    @Shadow
-    @Final
-    ChunkNoiseSampler field_36595;
+
+    @Unique
+    private NoiseChunk c2me$outer;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void c2me$captureOuter(NoiseChunk outer, CallbackInfo ci) {
+        this.c2me$outer = outer;
+    }
 
     @Override
     public DfcObjectCache c2me$getDfcObjectCache() {
-        return ((IDfcObjectCacheCapable) this.field_36595).c2me$getDfcObjectCache();
+        return ((IDfcObjectCacheCapable) this.c2me$outer).c2me$getDfcObjectCache();
     }
 
     @Override
     public void c2me$fillCoordinates(int[] x, int[] y, int[] z) {
-        for (int i = 0; i < ((IChunkNoiseSampler) this.field_36595).getVerticalCellCount() + 1; i++) {
-            x[i] = ((IChunkNoiseSampler) this.field_36595).getStartBlockX() + ((IChunkNoiseSampler) this.field_36595).getCellBlockX();
-            y[i] = (i + ((IChunkNoiseSampler) this.field_36595).getMinimumCellY()) * ((IChunkNoiseSampler) this.field_36595).getVerticalCellBlockCount();
-            z[i] = ((IChunkNoiseSampler) this.field_36595).getStartBlockZ() + ((IChunkNoiseSampler) this.field_36595).getCellBlockZ();
+        IChunkNoiseSampler sampler = (IChunkNoiseSampler) this.c2me$outer;
+        for (int i = 0; i < sampler.getVerticalCellCount() + 1; i++) {
+            x[i] = sampler.getStartBlockX() + sampler.getCellBlockX();
+            y[i] = (i + sampler.getMinimumCellY()) * sampler.getVerticalCellBlockCount();
+            z[i] = sampler.getStartBlockZ() + sampler.getCellBlockZ();
         }
     }
 }

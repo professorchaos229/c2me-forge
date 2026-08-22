@@ -30,8 +30,8 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNodeLike;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import net.minecraft.util.math.Spline;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.util.CubicSpline;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 import java.util.Comparator;
 import java.util.Iterator;
@@ -58,7 +58,7 @@ public class DotGen {
 
     public static class Context {
         private final Object2ReferenceOpenHashMap<AstNode, Builder.Impl> allocatedNodes = new Object2ReferenceOpenHashMap<>();
-        private final Object2ReferenceOpenHashMap<Spline<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper>, Builder.Impl> allocatedSplines = new Object2ReferenceOpenHashMap<>();
+        private final Object2ReferenceOpenHashMap<CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>, Builder.Impl> allocatedSplines = new Object2ReferenceOpenHashMap<>();
         // don't merge constant nodes, otherwise the graph is going to be a mess
         private final ReferenceArrayList<Builder.Impl> constants = new ReferenceArrayList<>();
         private final ReferenceArrayList<Builder.Impl> extras = new ReferenceArrayList<>();
@@ -323,7 +323,7 @@ public class DotGen {
         /**
          * Callers should check {@code builder.frozen}
          */
-        public Builder getSplineBuilder(Spline<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> spline) {
+        public Builder getSplineBuilder(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline) {
             final Builder.Impl builder;
             builder = allocatedSplines.computeIfAbsent(spline, spline1 -> new Builder.Impl(counter++, auxNameProvider.apply(spline1)));
             return builder;

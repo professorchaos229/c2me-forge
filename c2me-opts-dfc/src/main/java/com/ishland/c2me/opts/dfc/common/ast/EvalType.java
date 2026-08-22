@@ -25,20 +25,20 @@
 package com.ishland.c2me.opts.dfc.common.ast;
 
 import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.EachApplierVanillaInterface;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 public enum EvalType {
     NORMAL, INTERPOLATION;
 
-    public static EvalType from(DensityFunction.NoisePos pos) {
-        return pos instanceof ChunkNoiseSampler ? INTERPOLATION : NORMAL;
+    public static EvalType from(DensityFunction.FunctionContext pos) {
+        return pos instanceof NoiseChunk ? INTERPOLATION : NORMAL;
     }
 
-    public static EvalType from(DensityFunction.EachApplier applier) {
+    public static EvalType from(DensityFunction.ContextProvider applier) {
         if (applier instanceof EachApplierVanillaInterface vif) {
             return vif.getType();
         }
-        return applier instanceof ChunkNoiseSampler ? INTERPOLATION : NORMAL;
+        return applier instanceof NoiseChunk ? INTERPOLATION : NORMAL;
     }
 }

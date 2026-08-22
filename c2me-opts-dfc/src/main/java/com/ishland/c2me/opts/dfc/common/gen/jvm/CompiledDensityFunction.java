@@ -29,7 +29,7 @@ import com.ishland.c2me.opts.dfc.common.ducks.IBlendingAwareVisitor;
 import com.ishland.c2me.opts.dfc.common.ducks.ICompiledCachingAwareVisitor;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.IMultiMethod;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.ISingleMethod;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -73,7 +73,7 @@ public class CompiledDensityFunction extends AbstractCompiledDensityFunction {
     }
 
     @Override
-    public DensityFunction apply(DensityFunctionVisitor visitor) {
+    public DensityFunction apply(Visitor visitor) {
         if (visitor instanceof IBlendingAwareVisitor blendingAwareVisitor && blendingAwareVisitor.c2me$isBlendingEnabled()) {
             DensityFunction fallback1 = this.getFallback();
             if (fallback1 == null) {

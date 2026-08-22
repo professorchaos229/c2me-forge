@@ -26,15 +26,15 @@ package com.ishland.c2me.opts.dfc.mixin;
 
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(ChunkNoiseSampler.Cache2D.class)
+@Mixin(NoiseChunk.Cache2D.class)
 public abstract class MixinChunkNoiseSamplerCache2D implements IFastCacheLike {
 
     @Shadow private long lastSamplingColumnPos;

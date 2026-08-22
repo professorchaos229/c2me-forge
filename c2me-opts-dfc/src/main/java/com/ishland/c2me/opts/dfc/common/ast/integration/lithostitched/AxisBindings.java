@@ -24,13 +24,13 @@
 
 package com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.opts.dfc.common.ast.AstEmitter;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.FrontendRegistry;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,7 +51,7 @@ public class AxisBindings {
         MethodHandle mh_axis = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_AxisDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.AxisDensityFunction");
                 mh_axis = MethodHandles.lookup().findVirtual(class_AxisDensityFunction, "axis", MethodType.methodType(Direction.Axis.class));

@@ -24,8 +24,8 @@
 
 package com.ishland.c2me.opts.dfc.common.ducks;
 
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.noise.NoiseRouter;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 
 public interface NoiseRouterExtension {
 

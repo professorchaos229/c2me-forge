@@ -24,6 +24,7 @@
 
 package com.ishland.c2me.opts.dfc.common.ast.integration.tectonic;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.opts.dfc.common.ast.AstEmitter;
 import com.ishland.c2me.opts.dfc.common.ast.FrontendRegistry;
 import com.ishland.c2me.opts.dfc.common.ast.McToAst;
@@ -32,8 +33,7 @@ import com.ishland.c2me.opts.dfc.common.ast.binary.MulNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
 import com.ishland.c2me.opts.dfc.common.ast.noise.GenericShiftedNoiseNode;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,10 +66,10 @@ public class ConfigNoiseBindings {
         MethodHandle mh_smootherScaling = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("tectonic")) {
+        if (LoaderUtil.isModLoaded("tectonic")) {
             try {
                 class_ConfigNoise = Class.forName("dev.worldgen.tectonic.worldgen.densityfunction.ConfigNoise");
-                mh_noise = MethodHandles.lookup().findVirtual(class_ConfigNoise, "noise", MethodType.methodType(DensityFunction.Noise.class));
+                mh_noise = MethodHandles.lookup().findVirtual(class_ConfigNoise, "noise", MethodType.methodType(DensityFunction.NoiseHolder.class));
                 mh_shiftX = MethodHandles.lookup().findVirtual(class_ConfigNoise, "shiftX", MethodType.methodType(DensityFunction.class));
                 mh_shiftZ = MethodHandles.lookup().findVirtual(class_ConfigNoise, "shiftZ", MethodType.methodType(DensityFunction.class));
                 mh_scale = MethodHandles.lookup().findVirtual(class_ConfigNoise, "scale", MethodType.methodType(double.class));
@@ -106,7 +106,7 @@ public class ConfigNoiseBindings {
                                             new MulNode(new AddNode(CoordinateNode.AXIS_X, McToAst.toAst((DensityFunction) MH_shiftX.invoke(function))), new ConstantNode((double) MH_scale.invoke(function))),
                                             new ConstantNode(0.0),
                                             new MulNode(new AddNode(CoordinateNode.AXIS_Z, McToAst.toAst((DensityFunction) MH_shiftZ.invoke(function))), new ConstantNode((double) MH_scale.invoke(function))),
-                                            (DensityFunction.Noise) MH_noise.invoke(function)
+                                            (DensityFunction.NoiseHolder) MH_noise.invoke(function)
                                     ),
                                     new ConstantNode((double) MH_multiplier.invoke(function))
                             ),
@@ -119,7 +119,7 @@ public class ConfigNoiseBindings {
                                             new AddNode(new MulNode(CoordinateNode.AXIS_X, new ConstantNode((double) MH_scale.invoke(function))), McToAst.toAst((DensityFunction) MH_shiftX.invoke(function))),
                                             new ConstantNode(0.0),
                                             new AddNode(new MulNode(CoordinateNode.AXIS_Z, new ConstantNode((double) MH_scale.invoke(function))), McToAst.toAst((DensityFunction) MH_shiftZ.invoke(function))),
-                                            (DensityFunction.Noise) MH_noise.invoke(function)
+                                            (DensityFunction.NoiseHolder) MH_noise.invoke(function)
                                     ),
                                     new ConstantNode((double) MH_multiplier.invoke(function))
                             ),

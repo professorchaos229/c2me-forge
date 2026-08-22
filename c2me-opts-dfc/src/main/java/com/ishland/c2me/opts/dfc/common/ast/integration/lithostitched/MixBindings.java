@@ -24,13 +24,13 @@
 
 package com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.opts.dfc.common.ast.AstEmitter;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.FrontendRegistry;
 import com.ishland.c2me.opts.dfc.common.ast.McToAst;
 import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.misc.MixNode;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,7 +55,7 @@ public class MixBindings {
         MethodHandle mh_argument2 = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_MixDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.MixDensityFunction");
                 mh_input = MethodHandles.lookup().findVirtual(class_MixDensityFunction, "input", MethodType.methodType(DensityFunction.class));

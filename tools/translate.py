@@ -71,7 +71,11 @@ for dirpath, _, files in os.walk(target):
             src = src.replace(f"import static {old_fqn}", f"import static {new_fqn}")
             old_s, new_s = old_fqn.rsplit(".", 1)[-1], new_fqn.rsplit(".", 1)[-1]
             if old_s != new_s:
-                src = re.sub(rf"\b{re.escape(old_s)}\b", new_s, src)
+                # Negative lookbehind on '.': a qualified reference such as
+                # DensityFunctions.Spline names a *different* type from a bare Spline, and
+                # renaming it silently produces a class that does not exist. Inner-class
+                # renames are handled separately by inner_map.py.
+                src = re.sub(rf"(?<![.\w]){re.escape(old_s)}\b", new_s, src)
             # Fully-qualified in-body uses. Must be boundary-anchored: a plain substring
             # replace turns net.minecraft.world.chunk.ChunkStatus into
             # net.minecraft.world.level.chunk.ChunkAccessStatus via the Chunk -> ChunkAccess entry.

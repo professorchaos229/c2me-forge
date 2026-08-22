@@ -26,20 +26,20 @@ package com.ishland.c2me.opts.dfc.mixin;
 
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(DensityFunctionTypes.Wrapping.class)
-public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctionTypes.Wrapper {
+@Mixin(DensityFunctions.Marker.class)
+public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctions.MarkerOrMarked {
 
     @Mutable
     @Shadow @Final private DensityFunction wrapped;
 
-    @Shadow public abstract DensityFunctionTypes.Wrapping.Type type();
+    @Shadow public abstract DensityFunctions.Marker.Type type();
 
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
@@ -81,12 +81,12 @@ public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctio
 
     @Override
     public DensityFunction c2me$withDelegate(DensityFunction delegate) {
-        DensityFunctionTypes.Wrapping wrapping = new DensityFunctionTypes.Wrapping(this.type(), delegate);
+        DensityFunctions.Marker wrapping = new DensityFunctions.Marker(this.type(), delegate);
         return wrapping;
     }
 
     @Override
-    public DensityFunction apply(DensityFunctionVisitor visitor) {
+    public DensityFunction apply(Visitor visitor) {
         return visitor.apply(this.c2me$withDelegate(this.wrapped().apply(visitor)));
     }
 }

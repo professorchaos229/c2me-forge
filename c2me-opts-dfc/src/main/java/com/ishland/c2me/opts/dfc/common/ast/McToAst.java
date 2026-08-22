@@ -58,11 +58,11 @@ import com.ishland.c2me.opts.dfc.common.ast.unary.SquareNode;
 import com.ishland.c2me.opts.dfc.common.ast.unary.SqueezeNode;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
 import com.ishland.c2me.opts.dfc.common.gen.backports.FindTopSurface;
-import net.minecraft.util.math.Spline;
-import net.minecraft.util.math.noise.InterpolatedNoiseSampler;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.util.CubicSpline;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -76,13 +76,13 @@ public class McToAst {
     private static final ConcurrentHashMap<Class<?>, AtomicLong> delegateStatistics = new ConcurrentHashMap<>();
 
     static {
-        REGISTRY.registerExactMatch(ChunkNoiseSampler.BlendAlphaDensityFunction.class, f -> new ConstantNode(1.0));
-        REGISTRY.registerExactMatch(ChunkNoiseSampler.BlendOffsetDensityFunction.class, f -> new ConstantNode(0.0));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.BlendAlpha.class, f -> new ConstantNode(1.0));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.BlendOffset.class, f -> new ConstantNode(0.0));
+        REGISTRY.registerExactMatch(NoiseChunk.BlendAlpha.class, f -> new ConstantNode(1.0));
+        REGISTRY.registerExactMatch(NoiseChunk.BlendOffset.class, f -> new ConstantNode(0.0));
+        REGISTRY.registerExactMatch(DensityFunctions.BlendAlpha.class, f -> new ConstantNode(1.0));
+        REGISTRY.registerExactMatch(DensityFunctions.BlendOffset.class, f -> new ConstantNode(0.0));
 
         {
-            AstEmitter<? extends DensityFunctionTypes.BinaryOperationLike> emitter = f -> {
+            AstEmitter<? extends DensityFunctions.TwoArgumentSimpleFunction> emitter = f -> {
                 return switch (f.type()) {
                     case ADD -> new AddNode(toAst(f.argument1()), toAst(f.argument2()));
                     case MUL -> new MulNode(toAst(f.argument1()), toAst(f.argument2()));
@@ -104,15 +104,15 @@ public class McToAst {
                     }
                 };
             };
-            REGISTRY.registerExactMatch(DensityFunctionTypes.BinaryOperation.class, (AstEmitter<DensityFunctionTypes.BinaryOperation>) emitter);
-            REGISTRY.registerExactMatch(DensityFunctionTypes.LinearOperation.class, (AstEmitter<DensityFunctionTypes.LinearOperation>) emitter);
+            REGISTRY.registerExactMatch(DensityFunctions.Ap2.class, (AstEmitter<DensityFunctions.Ap2>) emitter);
+            REGISTRY.registerExactMatch(DensityFunctions.MulOrAdd.class, (AstEmitter<DensityFunctions.MulOrAdd>) emitter);
         }
 
-        REGISTRY.registerExactMatch(DensityFunctionTypes.BlendDensity.class, f -> toAst(f.input()));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.Clamp.class, f -> new MaxNode(new ConstantNode(f.minValue()), new MinNode(new ConstantNode(f.maxValue()), toAst(f.input()))));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.Constant.class, f -> new ConstantNode(f.value()));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.RegistryEntryHolder.class, f -> toAst(f.function().value()));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.UnaryOperation.class, f -> {
+        REGISTRY.registerExactMatch(DensityFunctions.BlendDensity.class, f -> toAst(f.input()));
+        REGISTRY.registerExactMatch(DensityFunctions.Clamp.class, f -> new MaxNode(new ConstantNode(f.minValue()), new MinNode(new ConstantNode(f.maxValue()), toAst(f.input()))));
+        REGISTRY.registerExactMatch(DensityFunctions.Constant.class, f -> new ConstantNode(f.value()));
+        REGISTRY.registerExactMatch(DensityFunctions.HolderHolder.class, f -> toAst(f.function().value()));
+        REGISTRY.registerExactMatch(DensityFunctions.Mapped.class, f -> {
             return switch (f.type()) {
                 case ABS -> new AbsNode(toAst(f.input()));
                 case SQUARE -> new SquareNode(toAst(f.input()));
@@ -123,20 +123,20 @@ public class McToAst {
                 case SQUEEZE -> new SqueezeNode(toAst(f.input()));
             };
         });
-        REGISTRY.registerExactMatch(DensityFunctionTypes.RangeChoice.class, f -> new RangeChoiceNode(toAst(f.input()), f.minInclusive(), f.maxExclusive(), toAst(f.whenInRange()), toAst(f.whenOutOfRange())));
+        REGISTRY.registerExactMatch(DensityFunctions.RangeChoice.class, f -> new RangeChoiceNode(toAst(f.input()), f.minInclusive(), f.maxExclusive(), toAst(f.whenInRange()), toAst(f.whenOutOfRange())));
 
         {
             AstEmitter<? extends IFastCacheLike> emitter = f -> {
                 return new CacheLikeNode(f, toAst(f.c2me$getDelegate()));
             };
-            REGISTRY.registerExactMatch(DensityFunctionTypes.Wrapping.class, (AstEmitter<DensityFunctionTypes.Wrapping>) (Object) emitter);
-            REGISTRY.registerExactMatch(ChunkNoiseSampler.Cache2D.class, (AstEmitter<ChunkNoiseSampler.Cache2D>) (Object) emitter);
-            REGISTRY.registerExactMatch(ChunkNoiseSampler.CacheOnce.class, (AstEmitter<ChunkNoiseSampler.CacheOnce>) (Object) emitter);
-            REGISTRY.registerExactMatch(ChunkNoiseSampler.DensityInterpolator.class, (AstEmitter<ChunkNoiseSampler.DensityInterpolator>) (Object) emitter);
-            REGISTRY.registerExactMatch(ChunkNoiseSampler.FlatCache.class, (AstEmitter<ChunkNoiseSampler.FlatCache>) (Object) emitter);
+            REGISTRY.registerExactMatch(DensityFunctions.Marker.class, (AstEmitter<DensityFunctions.Marker>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.Cache2D.class, (AstEmitter<NoiseChunk.Cache2D>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.CacheOnce.class, (AstEmitter<NoiseChunk.CacheOnce>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.NoiseInterpolator.class, (AstEmitter<NoiseChunk.NoiseInterpolator>) (Object) emitter);
+            REGISTRY.registerExactMatch(NoiseChunk.FlatCache.class, (AstEmitter<NoiseChunk.FlatCache>) (Object) emitter);
         }
 
-        REGISTRY.registerExactMatch(DensityFunctionTypes.ShiftedNoise.class, f -> {
+        REGISTRY.registerExactMatch(DensityFunctions.ShiftedNoise.class, f -> {
             return new GenericShiftedNoiseNode(
                     new AddNode(new MulNode(CoordinateNode.AXIS_X, new ConstantNode(f.xzScale())), toAst(f.shiftX())),
                     new AddNode(new MulNode(CoordinateNode.AXIS_Y, new ConstantNode(f.yScale())), toAst(f.shiftY())),
@@ -144,7 +144,7 @@ public class McToAst {
                     f.noise()
             );
         });
-        REGISTRY.registerExactMatch(DensityFunctionTypes.Noise.class, f -> {
+        REGISTRY.registerExactMatch(DensityFunctions.Noise.class, f -> {
             return new GenericShiftedNoiseNode(
                     new MulNode(CoordinateNode.AXIS_X, new ConstantNode(f.xzScale())),
                     new MulNode(CoordinateNode.AXIS_Y, new ConstantNode(f.yScale())),
@@ -152,7 +152,7 @@ public class McToAst {
                     f.noise()
             );
         });
-        REGISTRY.registerExactMatch(DensityFunctionTypes.Shift.class, f -> {
+        REGISTRY.registerExactMatch(DensityFunctions.Shift.class, f -> {
             return new MulNode(
                     new GenericShiftedNoiseNode(
                             new MulNode(CoordinateNode.AXIS_X, new ConstantNode(0.25)),
@@ -163,7 +163,7 @@ public class McToAst {
                     new ConstantNode(4.0)
             );
         });
-        REGISTRY.registerExactMatch(DensityFunctionTypes.ShiftA.class, f -> {
+        REGISTRY.registerExactMatch(DensityFunctions.ShiftA.class, f -> {
             return new MulNode(
                     new GenericShiftedNoiseNode(
                             new MulNode(CoordinateNode.AXIS_X, new ConstantNode(0.25)),
@@ -174,7 +174,7 @@ public class McToAst {
                     new ConstantNode(4.0)
             );
         });
-        REGISTRY.registerExactMatch(DensityFunctionTypes.ShiftB.class, f -> {
+        REGISTRY.registerExactMatch(DensityFunctions.ShiftB.class, f -> {
             return new MulNode(
                     new GenericShiftedNoiseNode(
                             new MulNode(CoordinateNode.AXIS_Z, new ConstantNode(0.25)),
@@ -185,16 +185,16 @@ public class McToAst {
                     new ConstantNode(4.0)
             );
         });
-        REGISTRY.registerExactMatch(DensityFunctionTypes.YClampedGradient.class, f -> new YClampedGradientNode(f.fromY(), f.toY(), f.fromValue(), f.toValue()));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.WeirdScaledSampler.class, f -> new DFTWeirdScaledSamplerNode(toAst(f.input()), f.noise(), f.rarityValueMapper()));
-//        REGISTRY.registerExactMatch(DensityFunctionTypes.Spline.class, f -> new SplineAstNode(f.spline()));
-        REGISTRY.registerExactMatch(DensityFunctionTypes.Spline.class, f -> new Multi2SingleNode(new ToF64Node(toAst(f.spline()))));
+        REGISTRY.registerExactMatch(DensityFunctions.YClampedGradient.class, f -> new YClampedGradientNode(f.fromY(), f.toY(), f.fromValue(), f.toValue()));
+        REGISTRY.registerExactMatch(DensityFunctions.WeirdScaledSampler.class, f -> new DFTWeirdScaledSamplerNode(toAst(f.input()), f.noise(), f.rarityValueMapper()));
+//        REGISTRY.registerExactMatch(DensityFunctions.Spline.class, f -> new SplineAstNode(f.spline()));
+        REGISTRY.registerExactMatch(DensityFunctions.Spline.class, f -> new Multi2SingleNode(new ToF64Node(toAst(f.spline()))));
         REGISTRY.registerExactMatch(FindTopSurface.class, f -> new FindTopSurfaceNode(toAst(f.delegate()), toAst(f.upperBound()), new ConstantNode(f.lowerBound()), f.cellHeight()));
 
         // delegate nodes that have specialized OpenCL gen
-        REGISTRY.registerExactMatch(DensityFunctionTypes.EndIslands.class, EndIslandsNode::new);
-        REGISTRY.registerExactMatch(InterpolatedNoiseSampler.class, InterpolatedNoiseSamplerNode::new);
-        REGISTRY.registerExactMatch(DensityFunctionTypes.Beardifier.class, BeardifierNode::new);
+        REGISTRY.registerExactMatch(DensityFunctions.EndIslandDensityFunction.class, EndIslandsNode::new);
+        REGISTRY.registerExactMatch(BlendedNoise.class, InterpolatedNoiseSamplerNode::new);
+        REGISTRY.registerExactMatch(DensityFunctions.BeardifierMarker.class, BeardifierNode::new);
 
         if (Config.enableBuiltinIntegrations) {
             AxisBindings.register(REGISTRY);
@@ -213,17 +213,21 @@ public class McToAst {
         }
     }
 
-    public static AstNode toAst(Spline<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> spline) {
-        return switch (spline) {
-            case Spline.FixedFloatFunction<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> f -> new ConstantF32Node(f.value());
-            case Spline.Implementation<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> f -> new SplineNormalNode(
-                    toAst(f.locationFunction().function().value()),
+    public static AstNode toAst(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline) {
+        // if/instanceof rather than a pattern switch: pattern matching for switch is Java 21
+        // and this is compiled at 17 so the jar runs on both the client and the server.
+        if (spline instanceof CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> f) {
+            return new ConstantF32Node(f.value());
+        }
+        if (spline instanceof CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> f) {
+            return new SplineNormalNode(
+                    toAst(f.coordinate().function().value()),
                     f.locations().clone(),
                     f.values().stream().map(McToAst::toAst).toArray(AstNode[]::new),
                     f.derivatives().clone()
             );
-            default -> throw new IllegalStateException("Unexpected type: " + spline.getClass());
-        };
+        }
+        throw new IllegalStateException("Unexpected type: " + spline.getClass());
     }
 
     public static <T extends DensityFunction> AstNode toAst(T df) {

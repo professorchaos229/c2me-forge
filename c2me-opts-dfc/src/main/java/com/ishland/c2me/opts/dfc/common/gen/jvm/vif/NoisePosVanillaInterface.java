@@ -26,12 +26,12 @@ package com.ishland.c2me.opts.dfc.common.gen.jvm.vif;
 
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
 
-public class NoisePosVanillaInterface implements DensityFunction.NoisePos {
+public class NoisePosVanillaInterface implements DensityFunction.FunctionContext {
 
     private int x;
     private int y;

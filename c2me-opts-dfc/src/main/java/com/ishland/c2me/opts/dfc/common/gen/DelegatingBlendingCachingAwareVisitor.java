@@ -28,18 +28,18 @@ import com.ishland.c2me.opts.dfc.common.ducks.IBlendingAwareVisitor;
 import com.ishland.c2me.opts.dfc.common.ducks.ICompiledCachingAwareVisitor;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.CompiledEntry;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.ArgumentVisitor;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.util.Map;
 import java.util.Objects;
 
-public class DelegatingBlendingCachingAwareVisitor implements IBlendingAwareVisitor, ICompiledCachingAwareVisitor, DensityFunction.DensityFunctionVisitor {
+public class DelegatingBlendingCachingAwareVisitor implements IBlendingAwareVisitor, ICompiledCachingAwareVisitor, DensityFunction.Visitor {
 
-    private final DensityFunction.DensityFunctionVisitor delegate;
+    private final DensityFunction.Visitor delegate;
     private final Map<CompiledEntry, CompiledEntry> backingCache;
     private final boolean blendingEnabled;
 
-    public DelegatingBlendingCachingAwareVisitor(DensityFunction.DensityFunctionVisitor delegate, Map<CompiledEntry, CompiledEntry> backingCache, boolean blendingEnabled) {
+    public DelegatingBlendingCachingAwareVisitor(DensityFunction.Visitor delegate, Map<CompiledEntry, CompiledEntry> backingCache, boolean blendingEnabled) {
         this.delegate = Objects.requireNonNull(delegate);
         this.backingCache = Objects.requireNonNull(backingCache);
         this.blendingEnabled = blendingEnabled;
@@ -51,7 +51,7 @@ public class DelegatingBlendingCachingAwareVisitor implements IBlendingAwareVisi
     }
 
     @Override
-    public DensityFunction.Noise apply(DensityFunction.Noise noiseDensityFunction) {
+    public DensityFunction.NoiseHolder apply(DensityFunction.NoiseHolder noiseDensityFunction) {
         return this.delegate.apply(noiseDensityFunction);
     }
 

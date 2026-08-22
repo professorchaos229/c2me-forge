@@ -29,8 +29,8 @@ import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.EachApplierVanillaInterface;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -38,7 +38,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Arrays;
 
-@Mixin(ChunkNoiseSampler.CacheOnce.class)
+@Mixin(NoiseChunk.CacheOnce.class)
 public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike {
 
     @Mutable
@@ -54,8 +54,8 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
     private double[] c2me$lastValuea;
 
     @WrapMethod(method = "sample")
-    private double wrapSample(DensityFunction.NoisePos pos, Operation<Double> original) {
-        if (pos instanceof ChunkNoiseSampler) {
+    private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
+        if (pos instanceof NoiseChunk) {
             return original.call(pos);
         }
         int blockX = pos.blockX();
@@ -80,8 +80,8 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
     }
 
     @WrapMethod(method = "fill")
-    private void wrapFill(double[] densities, DensityFunction.EachApplier applier, Operation<Void> original) {
-        if (applier instanceof ChunkNoiseSampler) {
+    private void wrapFill(double[] densities, DensityFunction.ContextProvider applier, Operation<Void> original) {
+        if (applier instanceof NoiseChunk) {
             original.call(densities, applier);
             return;
         }

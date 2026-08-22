@@ -24,14 +24,14 @@
 
 package com.ishland.c2me.opts.dfc.mixin.equality;
 
-import net.minecraft.util.math.noise.SimplexNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Arrays;
 
-@Mixin(SimplexNoiseSampler.class)
+@Mixin(SimplexNoise.class)
 public class MixinSimplexNoiseSampler {
 
     @Shadow @Final private int[] permutation;

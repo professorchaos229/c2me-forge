@@ -27,18 +27,18 @@ package com.ishland.c2me.opts.dfc.mixin;
 import com.ishland.c2me.base.mixin.access.IChunkNoiseSampler;
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
-import net.minecraft.world.biome.source.BiomeCoords;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.core.QuartPos;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(ChunkNoiseSampler.FlatCache.class)
+@Mixin(NoiseChunk.FlatCache.class)
 public abstract class MixinChunkNoiseSamplerFlatCache implements IFastCacheLike {
 
-    @Shadow @Final private ChunkNoiseSampler field_36611;
+    @Shadow @Final private NoiseChunk field_36611;
 
     @Shadow @Final private double[][] cache;
 
@@ -47,8 +47,8 @@ public abstract class MixinChunkNoiseSamplerFlatCache implements IFastCacheLike 
 
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
-        int i = BiomeCoords.fromBlock(x);
-        int j = BiomeCoords.fromBlock(z);
+        int i = QuartPos.fromBlock(x);
+        int j = QuartPos.fromBlock(z);
         int k = i - ((IChunkNoiseSampler) this.field_36611).getStartBiomeX();
         int l = j - ((IChunkNoiseSampler) this.field_36611).getStartBiomeZ();
         int m = this.cache.length;
@@ -62,8 +62,8 @@ public abstract class MixinChunkNoiseSamplerFlatCache implements IFastCacheLike 
     @Override
     public boolean c2me$getCached(double[] res, int[] x, int[] y, int[] z, EvalType evalType) {
         for (int i = 0; i < res.length; i ++) {
-            int i1 = BiomeCoords.fromBlock(x[i]);
-            int j1 = BiomeCoords.fromBlock(z[i]);
+            int i1 = QuartPos.fromBlock(x[i]);
+            int j1 = QuartPos.fromBlock(z[i]);
             int k = i1 - ((IChunkNoiseSampler) this.field_36611).getStartBiomeX();
             int l = j1 - ((IChunkNoiseSampler) this.field_36611).getStartBiomeZ();
             int m = this.cache.length;

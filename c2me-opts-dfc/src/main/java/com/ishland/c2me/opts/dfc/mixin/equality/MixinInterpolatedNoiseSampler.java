@@ -24,22 +24,22 @@
 
 package com.ishland.c2me.opts.dfc.mixin.equality;
 
-import net.minecraft.util.math.noise.InterpolatedNoiseSampler;
-import net.minecraft.util.math.noise.OctavePerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Objects;
 
-@Mixin(InterpolatedNoiseSampler.class)
+@Mixin(BlendedNoise.class)
 public class MixinInterpolatedNoiseSampler {
 
-    @Shadow @Final private OctavePerlinNoiseSampler lowerInterpolatedNoise;
+    @Shadow @Final private PerlinNoise lowerInterpolatedNoise;
 
-    @Shadow @Final private OctavePerlinNoiseSampler upperInterpolatedNoise;
+    @Shadow @Final private PerlinNoise upperInterpolatedNoise;
 
-    @Shadow @Final private OctavePerlinNoiseSampler interpolationNoise;
+    @Shadow @Final private PerlinNoise interpolationNoise;
 
     @Shadow @Final private double scaledXzScale;
 

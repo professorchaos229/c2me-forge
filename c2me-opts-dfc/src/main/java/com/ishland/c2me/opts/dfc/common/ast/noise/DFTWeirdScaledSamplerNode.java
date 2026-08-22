@@ -26,18 +26,18 @@ package com.ishland.c2me.opts.dfc.common.ast.noise;
 
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.AstTransformer;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 import java.util.Objects;
 
 public class DFTWeirdScaledSamplerNode implements AstNode {
 
     public final AstNode input;
-    public final DensityFunction.Noise noise;
-    public final DensityFunctionTypes.WeirdScaledSampler.RarityValueMapper mapper;
+    public final DensityFunction.NoiseHolder noise;
+    public final DensityFunctions.WeirdScaledSampler.RarityValueMapper mapper;
 
-    public DFTWeirdScaledSamplerNode(AstNode input, DensityFunction.Noise noise, DensityFunctionTypes.WeirdScaledSampler.RarityValueMapper mapper) {
+    public DFTWeirdScaledSamplerNode(AstNode input, DensityFunction.NoiseHolder noise, DensityFunctions.WeirdScaledSampler.RarityValueMapper mapper) {
         this.input = Objects.requireNonNull(input);
         this.noise = Objects.requireNonNull(noise);
         this.mapper = Objects.requireNonNull(mapper);

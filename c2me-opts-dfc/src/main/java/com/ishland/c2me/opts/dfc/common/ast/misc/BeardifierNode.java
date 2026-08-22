@@ -25,14 +25,14 @@
 package com.ishland.c2me.opts.dfc.common.ast.misc;
 
 import com.ishland.flowsched.util.Assertions;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 public class BeardifierNode extends DelegateNode {
 
     public BeardifierNode(DensityFunction densityFunction) {
         super(densityFunction);
-        Assertions.assertTrue(densityFunction == DensityFunctionTypes.Beardifier.INSTANCE);
+        Assertions.assertTrue(densityFunction == DensityFunctions.BeardifierMarker.INSTANCE);
     }
 
 }

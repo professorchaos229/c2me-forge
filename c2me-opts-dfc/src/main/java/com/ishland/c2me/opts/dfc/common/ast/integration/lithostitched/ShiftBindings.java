@@ -24,14 +24,14 @@
 
 package com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.opts.dfc.common.ast.AstEmitter;
 import com.ishland.c2me.opts.dfc.common.ast.FrontendRegistry;
 import com.ishland.c2me.opts.dfc.common.ast.McToAst;
 import com.ishland.c2me.opts.dfc.common.ast.binary.AddNode;
 import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.misc.RepositionNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,7 +58,7 @@ public class ShiftBindings {
         MethodHandle mh_shiftZ = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_ShiftDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.ShiftDensityFunction");
                 mh_input = MethodHandles.lookup().findVirtual(class_ShiftDensityFunction, "input", MethodType.methodType(DensityFunction.class));

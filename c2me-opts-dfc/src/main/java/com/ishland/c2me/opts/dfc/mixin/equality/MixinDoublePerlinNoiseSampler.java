@@ -24,38 +24,38 @@
 
 package com.ishland.c2me.opts.dfc.mixin.equality;
 
-import net.minecraft.util.math.noise.DoublePerlinNoiseSampler;
-import net.minecraft.util.math.noise.OctavePerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Objects;
 
-@Mixin(DoublePerlinNoiseSampler.class)
+@Mixin(NormalNoise.class)
 public class MixinDoublePerlinNoiseSampler {
 
-    @Shadow @Final private double amplitude;
+    @Shadow @Final private double valueFactor;
 
-    @Shadow @Final private OctavePerlinNoiseSampler firstSampler;
+    @Shadow @Final private PerlinNoise first;
 
-    @Shadow @Final private OctavePerlinNoiseSampler secondSampler;
+    @Shadow @Final private PerlinNoise second;
 
     @Override
     public boolean equals(Object object) {
         if (this == object) return true;
         if (object == null || getClass() != object.getClass()) return false;
         MixinDoublePerlinNoiseSampler that = (MixinDoublePerlinNoiseSampler) object;
-        return Double.compare(amplitude, that.amplitude) == 0 && Objects.equals(firstSampler, that.firstSampler) && Objects.equals(secondSampler, that.secondSampler);
+        return Double.compare(valueFactor, that.valueFactor) == 0 && Objects.equals(first, that.first) && Objects.equals(second, that.second);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
 
-        result = 31 * result + Double.hashCode(amplitude);
-        result = 31 * result + Objects.hashCode(firstSampler);
-        result = 31 * result + Objects.hashCode(secondSampler);
+        result = 31 * result + Double.hashCode(valueFactor);
+        result = 31 * result + Objects.hashCode(first);
+        result = 31 * result + Objects.hashCode(second);
 
         return result;
     }

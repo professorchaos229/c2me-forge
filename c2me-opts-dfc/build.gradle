@@ -1,3 +1,36 @@
-moduleDependencies(project, [
-        "c2me-base",
-])
+base {
+    archivesName = "${archives_base_name}-opts-dfc-mc${minecraft_version}"
+}
+
+mixin {
+    add sourceSets.main, "c2me-opts-dfc.refmap.json"
+    config "c2me-opts-dfc.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+
+    implementation("com.ibm.async:asyncutil:${async_util_version}")
+    implementation("net.objecthunter:exp4j:${exp4j_version}")
+    implementation("com.github.ben-manes.caffeine:caffeine:${caffeine_version}")
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_opts_dfc",
+            mod_name            : "Concurrent Chunk Management Engine (Optimizations/Density Function)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Density function compiler",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

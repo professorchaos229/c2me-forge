@@ -30,19 +30,19 @@ import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.NoisePosVanillaInterface;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(ChunkNoiseSampler.CellCache.class)
+@Mixin(NoiseChunk.CacheAllInCell.class)
 public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike {
 
     @Shadow
     @Final
-    private ChunkNoiseSampler field_36602;
+    private NoiseChunk field_36602;
 
     @Shadow
     @Final
@@ -54,30 +54,30 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
     private DensityFunction delegate;
 
     @WrapMethod(method = "sample")
-    private double wrapSample(DensityFunction.NoisePos pos, Operation<Double> original) {
-        if (pos instanceof ChunkNoiseSampler) {
+    private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
+        if (pos instanceof NoiseChunk) {
             return original.call(pos);
         }
         if (pos instanceof NoisePosVanillaInterface vif && vif.getType() == EvalType.INTERPOLATION) {
-            boolean isInInterpolationLoop = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
-            if (!isInInterpolationLoop) {
+            boolean interpolating = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
+            if (!interpolating) {
                 return original.call(pos);
             }
-            int startBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
-            int startBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
-            int startBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
-            int horizontalCellBlockCount = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
-            int verticalCellBlockCount = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
-            int cellBlockX = pos.blockX() - startBlockX;
-            int cellBlockY = pos.blockY() - startBlockY;
-            int cellBlockZ = pos.blockZ() - startBlockZ;
-            return cellBlockX >= 0
-                    && cellBlockY >= 0
-                    && cellBlockZ >= 0
-                    && cellBlockX < horizontalCellBlockCount
-                    && cellBlockY < verticalCellBlockCount
-                    && cellBlockZ < horizontalCellBlockCount
-                    ? this.cache[((verticalCellBlockCount - 1 - cellBlockY) * horizontalCellBlockCount + cellBlockX) * horizontalCellBlockCount + cellBlockZ]
+            int cellStartBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
+            int cellStartBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
+            int cellStartBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
+            int cellWidth = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
+            int cellHeight = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
+            int inCellX = pos.blockX() - cellStartBlockX;
+            int inCellY = pos.blockY() - cellStartBlockY;
+            int inCellZ = pos.blockZ() - cellStartBlockZ;
+            return inCellX >= 0
+                    && inCellY >= 0
+                    && inCellZ >= 0
+                    && inCellX < cellWidth
+                    && inCellY < cellHeight
+                    && inCellZ < cellWidth
+                    ? this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ]
                     : this.delegate.sample(pos);
         }
         return original.call(pos);
@@ -86,25 +86,25 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
         if (evalType == EvalType.INTERPOLATION) {
-            boolean isInInterpolationLoop = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
-            if (isInInterpolationLoop) {
-                int startBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
-                int startBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
-                int startBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
-                int horizontalCellBlockCount = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
-                int verticalCellBlockCount = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
-                int cellBlockX = x - startBlockX;
-                int cellBlockY = y - startBlockY;
-                int cellBlockZ = z - startBlockZ;
-                if (cellBlockX >= 0 &&
-                        cellBlockY >= 0 &&
-                        cellBlockZ >= 0 &&
-                        cellBlockX < horizontalCellBlockCount &&
-                        cellBlockY < verticalCellBlockCount &&
-                        cellBlockZ < horizontalCellBlockCount) {
-                    return this.cache[((verticalCellBlockCount - 1 - cellBlockY) * horizontalCellBlockCount + cellBlockX)
-                            * horizontalCellBlockCount
-                            + cellBlockZ];
+            boolean interpolating = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
+            if (interpolating) {
+                int cellStartBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
+                int cellStartBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
+                int cellStartBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
+                int cellWidth = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
+                int cellHeight = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
+                int inCellX = x - cellStartBlockX;
+                int inCellY = y - cellStartBlockY;
+                int inCellZ = z - cellStartBlockZ;
+                if (inCellX >= 0 &&
+                        inCellY >= 0 &&
+                        inCellZ >= 0 &&
+                        inCellX < cellWidth &&
+                        inCellY < cellHeight &&
+                        inCellZ < cellWidth) {
+                    return this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX)
+                            * cellWidth
+                            + inCellZ];
                 }
             }
         }
@@ -115,24 +115,24 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
     @Override
     public boolean c2me$getCached(double[] res, int[] x, int[] y, int[] z, EvalType evalType) {
         if (evalType == EvalType.INTERPOLATION) {
-            boolean isInInterpolationLoop = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
-            if (isInInterpolationLoop) {
-                int startBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
-                int startBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
-                int startBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
-                int horizontalCellBlockCount = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
-                int verticalCellBlockCount = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
+            boolean interpolating = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
+            if (interpolating) {
+                int cellStartBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
+                int cellStartBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
+                int cellStartBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
+                int cellWidth = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
+                int cellHeight = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
                 for (int i = 0; i < res.length; i++) {
-                    int cellBlockX = x[i] - startBlockX;
-                    int cellBlockY = y[i] - startBlockY;
-                    int cellBlockZ = z[i] - startBlockZ;
-                    if (cellBlockX >= 0 &&
-                            cellBlockY >= 0 &&
-                            cellBlockZ >= 0 &&
-                            cellBlockX < horizontalCellBlockCount &&
-                            cellBlockY < verticalCellBlockCount &&
-                            cellBlockZ < horizontalCellBlockCount) {
-                        res[i] = this.cache[((verticalCellBlockCount - 1 - cellBlockY) * horizontalCellBlockCount + cellBlockX) * horizontalCellBlockCount + cellBlockZ];
+                    int inCellX = x[i] - cellStartBlockX;
+                    int inCellY = y[i] - cellStartBlockY;
+                    int inCellZ = z[i] - cellStartBlockZ;
+                    if (inCellX >= 0 &&
+                            inCellY >= 0 &&
+                            inCellZ >= 0 &&
+                            inCellX < cellWidth &&
+                            inCellY < cellHeight &&
+                            inCellZ < cellWidth) {
+                        res[i] = this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ];
                     } else {
                         System.out.println("partial cell cache hit");
                         return false; // partial hit possible

@@ -32,13 +32,13 @@ import java.util.Objects;
 
 public class SplineNormalNode implements AstNode {
 
-    public final AstNode locationFunction;
+    public final AstNode coordinate;
     public final float[] locations;
     public final AstNode[] values;
     public final float[] derivatives;
 
-    public SplineNormalNode(AstNode locationFunction, float[] locations, AstNode[] values, float[] derivatives) {
-        this.locationFunction = Objects.requireNonNull(locationFunction);
+    public SplineNormalNode(AstNode coordinate, float[] locations, AstNode[] values, float[] derivatives) {
+        this.coordinate = Objects.requireNonNull(coordinate);
         this.locations = Objects.requireNonNull(locations);
         this.values = Objects.requireNonNull(values);
         this.derivatives = Objects.requireNonNull(derivatives);
@@ -47,7 +47,7 @@ public class SplineNormalNode implements AstNode {
     @Override
     public AstNode[] getChildren() {
         AstNode[] nodes = new AstNode[this.values.length + 1];
-        nodes[0] = this.locationFunction;
+        nodes[0] = this.coordinate;
         System.arraycopy(this.values, 0, nodes, 1, this.values.length);
         return nodes;
     }
@@ -56,8 +56,8 @@ public class SplineNormalNode implements AstNode {
     public AstNode transform(AstTransformer transformer) {
         boolean changed = false;
 
-        AstNode transformedLocationFunction = this.locationFunction.transform(transformer);
-        if (transformedLocationFunction != this.locationFunction) changed |= true;
+        AstNode transformedLocationFunction = this.coordinate.transform(transformer);
+        if (transformedLocationFunction != this.coordinate) changed |= true;
 
         AstNode[] transformedValues = this.values.clone();
         for (int i = 0, transformedValuesLength = transformedValues.length; i < transformedValuesLength; i++) {
@@ -77,7 +77,7 @@ public class SplineNormalNode implements AstNode {
     public boolean relaxedEquals(AstNode o) {
         if (o == null || getClass() != o.getClass()) return false;
         SplineNormalNode that = (SplineNormalNode) o;
-        if (!locationFunction.relaxedEquals(that.locationFunction)) return false;
+        if (!coordinate.relaxedEquals(that.coordinate)) return false;
         if (!Arrays.equals(locations, that.locations)) return false;
 
         int length = this.values.length;
@@ -98,7 +98,7 @@ public class SplineNormalNode implements AstNode {
     @Override
     public int relaxedHashCode() {
         int result = 1;
-        result = 31 * result + locationFunction.relaxedHashCode();
+        result = 31 * result + coordinate.relaxedHashCode();
         result = 31 * result + Arrays.hashCode(locations);
         for (AstNode value : values) {
             result = 31 * result + value.relaxedHashCode();
@@ -111,7 +111,7 @@ public class SplineNormalNode implements AstNode {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         SplineNormalNode that = (SplineNormalNode) o;
-        if (!locationFunction.equals(that.locationFunction)) return false;
+        if (!coordinate.equals(that.coordinate)) return false;
         if (!Arrays.equals(locations, that.locations)) return false;
 
         int length = this.values.length;
@@ -132,7 +132,7 @@ public class SplineNormalNode implements AstNode {
     @Override
     public int hashCode() {
         int result = 1;
-        result = 31 * result + locationFunction.hashCode();
+        result = 31 * result + coordinate.hashCode();
         result = 31 * result + Arrays.hashCode(locations);
         for (AstNode value : values) {
             result = 31 * result + value.hashCode();

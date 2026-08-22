@@ -42,7 +42,7 @@ public class SplineNormalNodeDotEmitter implements DotEmitter<SplineNormalNode> 
                 .hexagonShape()
                 .label("SplineNormal")
 //                    .label(String.format("Spline\\nderivatives=%s\\nlocations=%s", Arrays.toString(a1.derivatives()), Arrays.toString(a1.locations())))
-                .edge(context.generate(node.locationFunction)).label("locationFunction").finish();
+                .edge(context.generate(node.coordinate)).label("coordinate").finish();
 
         DotGen.Context.Builder tableBuilder = context.createExtraBuilder();
 

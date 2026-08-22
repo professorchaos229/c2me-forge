@@ -44,7 +44,7 @@ public class SplineSupport {
         return min - 1;
     }
 
-    public static float sampleOutsideRange(float point, float[] locations, float value, float[] derivatives, int i) {
+    public static float linearExtend(float point, float[] locations, float value, float[] derivatives, int i) {
         float f = derivatives[i];
         return f == 0.0F ? value : value + f * (point - locations[i]);
     }

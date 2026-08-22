@@ -25,8 +25,8 @@
 package com.ishland.c2me.opts.dfc.mixin;
 
 import com.ishland.c2me.opts.dfc.common.ducks.NoiseRouterExtension;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.noise.NoiseRouter;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -63,7 +63,7 @@ public class MixinNoiseRouter implements NoiseRouterExtension {
     }
 
     @Inject(method = "apply", at = @At("RETURN"))
-    private void postApply(DensityFunction.DensityFunctionVisitor visitor, CallbackInfoReturnable<NoiseRouter> cir) {
+    private void postApply(DensityFunction.Visitor visitor, CallbackInfoReturnable<NoiseRouter> cir) {
         if (this.c2me$finalFinalDensity != null) {
             ((MixinNoiseRouter) (Object) cir.getReturnValue()).c2me$finalFinalDensity = this.c2me$finalFinalDensity.apply(visitor);
         }

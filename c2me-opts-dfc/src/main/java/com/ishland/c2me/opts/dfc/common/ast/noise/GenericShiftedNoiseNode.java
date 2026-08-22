@@ -26,7 +26,7 @@ package com.ishland.c2me.opts.dfc.common.ast.noise;
 
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.AstTransformer;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.util.Objects;
 
@@ -34,9 +34,9 @@ public class GenericShiftedNoiseNode implements AstNode {
     public final AstNode inputX;
     public final AstNode inputY;
     public final AstNode inputZ;
-    public final DensityFunction.Noise noise;
+    public final DensityFunction.NoiseHolder noise;
 
-    public GenericShiftedNoiseNode(AstNode inputX, AstNode inputY, AstNode inputZ, DensityFunction.Noise noise) {
+    public GenericShiftedNoiseNode(AstNode inputX, AstNode inputY, AstNode inputZ, DensityFunction.NoiseHolder noise) {
         this.inputX = Objects.requireNonNull(inputX);
         this.inputY = Objects.requireNonNull(inputY);
         this.inputZ = Objects.requireNonNull(inputZ);

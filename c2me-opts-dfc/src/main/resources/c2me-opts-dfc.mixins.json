@@ -2,6 +2,7 @@
   "parent": "c2me.mixins.json",
   "required": true,
   "package": "com.ishland.c2me.opts.dfc.mixin",
+  "refmap": "c2me-opts-dfc.refmap.json",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
   "mixins": [
     "MixinChunkNoiseSampler",

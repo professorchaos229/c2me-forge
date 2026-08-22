@@ -24,12 +24,12 @@
 
 package com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.opts.dfc.common.ast.AstEmitter;
 import com.ishland.c2me.opts.dfc.common.ast.FrontendRegistry;
 import com.ishland.c2me.opts.dfc.common.ast.McToAst;
 import com.ishland.c2me.opts.dfc.common.ast.unary.SqrtNode;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,7 +50,7 @@ public class SqrtBindings {
         MethodHandle mh_argument = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_SqrtDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.SqrtDensityFunction");
                 mh_argument = MethodHandles.lookup().findVirtual(class_SqrtDensityFunction, "argument", MethodType.methodType(DensityFunction.class));

@@ -25,15 +25,15 @@
 package com.ishland.c2me.opts.dfc.common.ast.misc;
 
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
-import net.minecraft.util.math.noise.InterpolatedNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 
 import java.util.Objects;
 
 public class InterpolatedNoiseSamplerNode extends DelegateNode {
 
-    public final InterpolatedNoiseSampler sampler;
+    public final BlendedNoise sampler;
 
-    public InterpolatedNoiseSamplerNode(InterpolatedNoiseSampler sampler) {
+    public InterpolatedNoiseSamplerNode(BlendedNoise sampler) {
         super(sampler);
         this.sampler = sampler;
     }

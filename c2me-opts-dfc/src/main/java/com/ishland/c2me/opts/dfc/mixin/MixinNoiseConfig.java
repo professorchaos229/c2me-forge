@@ -30,14 +30,14 @@ import com.ishland.c2me.opts.dfc.common.ducks.NoiseRouterExtension;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.BytecodeGen;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
-import net.minecraft.registry.RegistryEntryLookup;
-import net.minecraft.util.math.noise.DoublePerlinNoiseSampler;
-import net.minecraft.world.biome.source.util.MultiNoiseUtil;
-import net.minecraft.world.gen.chunk.ChunkGeneratorSettings;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
-import net.minecraft.world.gen.noise.NoiseConfig;
-import net.minecraft.world.gen.noise.NoiseRouter;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -46,21 +46,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = NoiseConfig.class, priority = 900)
+@Mixin(value = RandomState.class, priority = 900)
 public class MixinNoiseConfig {
 
     @Mutable
     @Shadow @Final private NoiseRouter noiseRouter;
 
     @Mutable
-    @Shadow @Final private MultiNoiseUtil.MultiNoiseSampler multiNoiseSampler;
+    @Shadow @Final private Climate.Sampler multiNoiseSampler;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void postCreate(ChunkGeneratorSettings chunkGeneratorSettings, RegistryEntryLookup<DoublePerlinNoiseSampler.NoiseParameters> noiseParametersLookup, long seed, CallbackInfo ci) {
+    private void postCreate(NoiseGeneratorSettings chunkGeneratorSettings, HolderGetter<NormalNoise.NoiseParameters> noiseParametersLookup, long seed, CallbackInfo ci) {
         Stopwatch stopwatch = Stopwatch.createStarted();
         Reference2ReferenceMap<DensityFunction, OptoPasses.AstPair> optoCache = new Reference2ReferenceOpenHashMap<>();
         Reference2ReferenceMap<DensityFunction, DensityFunction> tempCache = new Reference2ReferenceOpenHashMap<>();
-        DensityFunction finalFinalDensity = DensityFunctionTypes.add(this.noiseRouter.finalDensity(), DensityFunctionTypes.Beardifier.INSTANCE);
+        DensityFunction finalFinalDensity = DensityFunctions.add(this.noiseRouter.finalDensity(), DensityFunctions.BeardifierMarker.INSTANCE);
         NoiseRouter original = this.noiseRouter;
         ((NoiseRouterExtension) (Object) original).c2me$setFinalFinalDensity(finalFinalDensity);
         BytecodeGen.Context genContext = BytecodeGen.initContext();
@@ -85,7 +85,7 @@ public class MixinNoiseConfig {
                 genContext.compileDelayed("final_final_density", finalFinalDensity)
         );
         ((NoiseRouterExtension) (Object) this.noiseRouter).c2me$setOriginalNoiseRouter(original);
-        this.multiNoiseSampler = new MultiNoiseUtil.MultiNoiseSampler(
+        this.multiNoiseSampler = new Climate.Sampler(
                 genContext.compileDelayed("multiNoiseSampler_temperature", this.multiNoiseSampler.temperature()),
                 genContext.compileDelayed("multiNoiseSampler_vegetation", this.multiNoiseSampler.humidity()),
                 genContext.compileDelayed("multiNoiseSampler_continents", this.multiNoiseSampler.continentalness()),

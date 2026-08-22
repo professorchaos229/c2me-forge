@@ -24,15 +24,15 @@
 
 package com.ishland.c2me.opts.dfc.common.gen.backports;
 
-import net.minecraft.util.dynamic.CodecHolder;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 public record FindTopSurface(DensityFunction delegate, DensityFunction upperBound, int lowerBound, int cellHeight) implements DensityFunction {
 
     @Override
-    public double sample(final DensityFunction.NoisePos pos) {
-        int topY = MathHelper.floor(this.upperBound.sample(pos) / this.cellHeight) * this.cellHeight;
+    public double sample(final DensityFunction.FunctionContext pos) {
+        int topY = Mth.floor(this.upperBound.sample(pos) / this.cellHeight) * this.cellHeight;
         if (topY <= this.lowerBound) {
             return this.lowerBound;
         } else {
@@ -47,12 +47,12 @@ public record FindTopSurface(DensityFunction delegate, DensityFunction upperBoun
     }
 
     @Override
-    public void fill(final double[] densities, final DensityFunction.EachApplier applier) {
+    public void fill(final double[] densities, final DensityFunction.ContextProvider applier) {
         applier.fill(densities, this);
     }
 
     @Override
-    public DensityFunction apply(final DensityFunction.DensityFunctionVisitor visitor) {
+    public DensityFunction apply(final DensityFunction.Visitor visitor) {
         return visitor.apply(new FindTopSurface(this.delegate.apply(visitor), this.upperBound.apply(visitor), this.lowerBound, this.cellHeight));
     }
 
@@ -67,7 +67,7 @@ public record FindTopSurface(DensityFunction delegate, DensityFunction upperBoun
     }
 
     @Override
-    public CodecHolder<? extends DensityFunction> getCodecHolder() {
+    public KeyDispatchDataCodec<? extends DensityFunction> getCodecHolder() {
         throw new UnsupportedOperationException();
     }
 

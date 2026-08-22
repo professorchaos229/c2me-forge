@@ -53,8 +53,8 @@ public class SplineNormalNodeBytecodeEmitter implements BytecodeEmitter<SplineNo
 
         int lastConst = node.locations.length - 1;
 
-        ValuesMethodDefF64 locationFunction = context.newSingleMethodF64(node.locationFunction);
-        context.callDelegateSingle(m, locationFunction);
+        ValuesMethodDefF64 coordinate = context.newSingleMethodF64(node.coordinate);
+        context.callDelegateSingle(m, coordinate);
         m.cast(Type.DOUBLE_TYPE, Type.FLOAT_TYPE);
         m.store(point, Type.FLOAT_TYPE);
 
@@ -77,7 +77,7 @@ public class SplineNormalNodeBytecodeEmitter implements BytecodeEmitter<SplineNo
             m.iconst(0);
             m.invokestatic(
                     Type.getInternalName(SplineSupport.class),
-                    "sampleOutsideRange",
+                    "linearExtend",
                     Type.getMethodDescriptor(Type.FLOAT_TYPE, Type.FLOAT_TYPE, Type.getType(float[].class), Type.FLOAT_TYPE, Type.getType(float[].class), Type.INT_TYPE),
                     false
             );
@@ -121,7 +121,7 @@ public class SplineNormalNodeBytecodeEmitter implements BytecodeEmitter<SplineNo
             m.iconst(0);
             m.invokestatic(
                     Type.getInternalName(SplineSupport.class),
-                    "sampleOutsideRange",
+                    "linearExtend",
                     Type.getMethodDescriptor(Type.FLOAT_TYPE, Type.FLOAT_TYPE, Type.getType(float[].class), Type.FLOAT_TYPE, Type.getType(float[].class), Type.INT_TYPE),
                     false
             );
@@ -149,7 +149,7 @@ public class SplineNormalNodeBytecodeEmitter implements BytecodeEmitter<SplineNo
             m.iconst(lastConst);
             m.invokestatic(
                     Type.getInternalName(SplineSupport.class),
-                    "sampleOutsideRange",
+                    "linearExtend",
                     Type.getMethodDescriptor(Type.FLOAT_TYPE, Type.FLOAT_TYPE, Type.getType(float[].class), Type.FLOAT_TYPE, Type.getType(float[].class), Type.INT_TYPE),
                     false
             );

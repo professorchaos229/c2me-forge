@@ -27,11 +27,11 @@ package com.ishland.c2me.opts.dfc.common.gen.jvm.vif;
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ducks.IDfcObjectCacheCapable;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.util.Objects;
 
-public class EachApplierVanillaInterface implements DensityFunction.EachApplier, IDfcObjectCacheCapable {
+public class EachApplierVanillaInterface implements DensityFunction.ContextProvider, IDfcObjectCacheCapable {
 
     private final int[] x;
     private final int[] y;
@@ -54,7 +54,7 @@ public class EachApplierVanillaInterface implements DensityFunction.EachApplier,
     }
 
     @Override
-    public DensityFunction.NoisePos at(int index) {
+    public DensityFunction.FunctionContext at(int index) {
         return this.noisePosVanillaInterface.at(x[index], y[index], z[index], type, cache);
     }
 

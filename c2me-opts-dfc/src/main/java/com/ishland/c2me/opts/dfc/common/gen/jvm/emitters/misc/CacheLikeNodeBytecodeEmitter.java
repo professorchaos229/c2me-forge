@@ -34,7 +34,7 @@ import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.ISingleMethod;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.SubCompiledDensityFunction;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDef;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDefF64;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.Opcodes;

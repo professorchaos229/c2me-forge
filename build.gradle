@@ -37,7 +37,7 @@ java {
 // Modules are added here as they are ported; must mirror settings.gradle.
 ext.moduleProjects = [
         ':c2me-base',
-        // ':c2me-opts-dfc',
+        ':c2me-opts-dfc',
         // ':c2me-rewrites-chunk-system',
         // ':c2me-opts-natives-math',
         // ':c2me-opts-accel-gpu',  // clean-room, written in Phase 5
@@ -124,6 +124,9 @@ subprojects {
     minecraft {
         mappings channel: mapping_channel, version: mapping_version
         copyIdeResources = true
+        // One shared AT, shipped by c2me-base. ForgeGradle applies it to each subproject's
+        // own Minecraft artifact, so every module has to point at it to compile.
+        accessTransformer = rootProject.file('c2me-base/src/main/resources/META-INF/accesstransformer.cfg')
     }
 
     dependencies {

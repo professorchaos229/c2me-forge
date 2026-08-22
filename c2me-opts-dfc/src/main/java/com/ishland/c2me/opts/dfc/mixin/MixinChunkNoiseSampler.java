@@ -39,11 +39,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
-import net.minecraft.world.gen.chunk.Blender;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
-import net.minecraft.world.gen.noise.NoiseRouter;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -59,15 +59,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-@Mixin(ChunkNoiseSampler.class)
+@Mixin(NoiseChunk.class)
 public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, ICoordinatesFilling, IPreloadedCoordinates {
 
-    @Shadow @Final private int verticalCellBlockCount;
-    @Shadow @Final private int horizontalCellBlockCount;
-    @Shadow private int startBlockY;
-    @Shadow private int startBlockX;
-    @Shadow private int startBlockZ;
-    @Shadow private boolean isInInterpolationLoop;
+    @Shadow @Final private int cellHeight;
+    @Shadow @Final private int cellWidth;
+    @Shadow private int cellStartBlockY;
+    @Shadow private int cellStartBlockX;
+    @Shadow private int cellStartBlockZ;
+    @Shadow private boolean interpolating;
 
     @Unique
     private int c2me$oldStartBlockX = Integer.MAX_VALUE;
@@ -83,15 +83,15 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
     private int[] c2me$cachedZArray;
 
     @Unique
-    ChunkNoiseSampler.DensityInterpolator[] c2me$interpolatorsArray;
+    NoiseChunk.NoiseInterpolator[] c2me$interpolatorsArray;
 
     @Shadow public abstract Blender getBlender();
 
-    @Shadow @Final private List<ChunkNoiseSampler.DensityInterpolator> interpolators;
-    @Shadow private int cellBlockY;
-    @Shadow private int cellBlockX;
-    @Shadow private int cellBlockZ;
-    @Shadow private long sampleUniqueIndex;
+    @Shadow @Final private List<NoiseChunk.NoiseInterpolator> interpolators;
+    @Shadow private int inCellY;
+    @Shadow private int inCellX;
+    @Shadow private int inCellZ;
+    @Shadow private long interpolationCounter;
     @Unique
     private final DfcObjectCache c2Me$dfcObjectCache = new DfcObjectCache.Impl();
     @Unique
@@ -105,12 +105,12 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
     @Override
     public void c2me$fillCoordinates(int[] x, int[] y, int[] z) {
         int index = 0;
-        for (int i = this.verticalCellBlockCount - 1; i >= 0; i--) {
-            int blockY = this.startBlockY + i;
-            for (int j = 0; j < this.horizontalCellBlockCount; j++) {
-                int blockX = this.startBlockX + j;
-                for (int k = 0; k < this.horizontalCellBlockCount; k++) {
-                    int blockZ = this.startBlockZ + k;
+        for (int i = this.cellHeight - 1; i >= 0; i--) {
+            int blockY = this.cellStartBlockY + i;
+            for (int j = 0; j < this.cellWidth; j++) {
+                int blockX = this.cellStartBlockX + j;
+                for (int k = 0; k < this.cellWidth; k++) {
+                    int blockZ = this.cellStartBlockZ + k;
 
                     x[index] = blockX;
                     y[index] = blockY;
@@ -125,17 +125,17 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
     @Unique
     private void c2me$reloadCachedArrays() {
         if (this.c2me$cachedXArray == null || this.c2me$cachedYArray == null || this.c2me$cachedZArray == null) {
-            int length = this.horizontalCellBlockCount * this.horizontalCellBlockCount * this.verticalCellBlockCount;
+            int length = this.cellWidth * this.cellWidth * this.cellHeight;
             DfcObjectCache dfcObjectCache = this.c2me$getDfcObjectCache();
             this.c2me$cachedXArray = dfcObjectCache.getIntArray(length, false);
             this.c2me$cachedYArray = dfcObjectCache.getIntArray(length, false);
             this.c2me$cachedZArray = dfcObjectCache.getIntArray(length, false);
         }
-        if (this.c2me$oldStartBlockX != this.startBlockX || this.c2me$oldStartBlockY != this.startBlockY || this.c2me$oldStartBlockZ != this.startBlockZ) {
+        if (this.c2me$oldStartBlockX != this.cellStartBlockX || this.c2me$oldStartBlockY != this.cellStartBlockY || this.c2me$oldStartBlockZ != this.cellStartBlockZ) {
             this.c2me$fillCoordinates(this.c2me$cachedXArray, this.c2me$cachedYArray, this.c2me$cachedZArray);
-            this.c2me$oldStartBlockX = this.startBlockX;
-            this.c2me$oldStartBlockY = this.startBlockY;
-            this.c2me$oldStartBlockZ = this.startBlockZ;
+            this.c2me$oldStartBlockX = this.cellStartBlockX;
+            this.c2me$oldStartBlockY = this.cellStartBlockY;
+            this.c2me$oldStartBlockZ = this.cellStartBlockZ;
         }
     }
 
@@ -157,33 +157,33 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         return this.c2me$cachedZArray;
     }
 
-    @Inject(method = "getActualDensityFunctionImpl", at = @At("HEAD"))
+    @Inject(method = "wrapNew", at = @At("HEAD"))
     private void protectInterpolationLoop(DensityFunction function, CallbackInfoReturnable<DensityFunction> cir) {
-        if (this.isInInterpolationLoop && function instanceof DensityFunctionTypes.Wrapping) {
+        if (this.interpolating && function instanceof DensityFunctions.Marker) {
             throw new IllegalStateException("Cannot create more wrapping during interpolation loop");
         }
     }
 
-    @ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/noise/NoiseRouter;apply(Lnet/minecraft/world/gen/densityfunction/DensityFunction$DensityFunctionVisitor;)Lnet/minecraft/world/gen/noise/NoiseRouter;"))
-    private DensityFunction.DensityFunctionVisitor modifyVisitor1(DensityFunction.DensityFunctionVisitor visitor) {
+    @ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/NoiseRouter;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/NoiseRouter;"))
+    private DensityFunction.Visitor modifyVisitor1(DensityFunction.Visitor visitor) {
         return c2me$getDelegatingBlendingAwareVisitor(visitor);
     }
 
     @Unique
-    private @NotNull DelegatingBlendingCachingAwareVisitor c2me$getDelegatingBlendingAwareVisitor(DensityFunction.DensityFunctionVisitor visitor) {
+    private @NotNull DelegatingBlendingCachingAwareVisitor c2me$getDelegatingBlendingAwareVisitor(DensityFunction.Visitor visitor) {
         return new DelegatingBlendingCachingAwareVisitor(visitor, this.c2me$compiledEntryCache, this.getBlender() != Blender.getNoBlending());
     }
 
-    @ModifyArg(method = {"<init>", "createMultiNoiseSampler"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/gen/densityfunction/DensityFunction;apply(Lnet/minecraft/world/gen/densityfunction/DensityFunction$DensityFunctionVisitor;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;"), require = 7, expect = 7)
-    private DensityFunction.DensityFunctionVisitor modifyVisitor2(DensityFunction.DensityFunctionVisitor visitor) {
+    @ModifyArg(method = {"<init>", "cachedClimateSampler"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;"), require = 7, expect = 7)
+    private DensityFunction.Visitor modifyVisitor2(DensityFunction.Visitor visitor) {
         return c2me$getDelegatingBlendingAwareVisitor(visitor);
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
     @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;")
-    @Definition(id = "apply", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunction;apply(Lnet/minecraft/world/gen/densityfunction/DensityFunction$DensityFunctionVisitor;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("cacheAllInCell(add(@(?.finalDensity()), BeardifierINSTANCE)).apply(?)")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
     private DensityFunction wrapFinalFinalDensity0(NoiseRouter instance, Operation<DensityFunction> original, @Share("c2me-dfc:finalFinalDensity") LocalRef<DensityFunction> finalFinalDensity) {
@@ -196,11 +196,11 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
     @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;")
-    @Definition(id = "apply", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunction;apply(Lnet/minecraft/world/gen/densityfunction/DensityFunction$DensityFunctionVisitor;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("cacheAllInCell(@(add(?.finalDensity(), BeardifierINSTANCE))).apply(?)")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
     private DensityFunction wrapFinalFinalDensity1(DensityFunction a, DensityFunction b, Operation<DensityFunction> original, @Share("c2me-dfc:finalFinalDensity") LocalRef<DensityFunction> finalFinalDensity) {
@@ -211,11 +211,11 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
     @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;")
-    @Definition(id = "apply", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunction;apply(Lnet/minecraft/world/gen/densityfunction/DensityFunction$DensityFunctionVisitor;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("@(cacheAllInCell(add(?.finalDensity(), BeardifierINSTANCE))).apply(?)")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
     private DensityFunction wrapFinalFinalDensity2(DensityFunction inputFunction, Operation<DensityFunction> original, @Share("c2me-dfc:finalFinalDensity") LocalRef<DensityFunction> finalFinalDensity) {
@@ -226,14 +226,14 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
     @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctionTypes$Beardifier;")
-    @Definition(id = "apply", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunction;apply(Lnet/minecraft/world/gen/densityfunction/DensityFunction$DensityFunctionVisitor;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("@(cacheAllInCell(add(?.finalDensity(), BeardifierINSTANCE)).apply(?))")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
-    private DensityFunction wrapFinalFinalDensity3(DensityFunction instance, DensityFunction.DensityFunctionVisitor densityFunctionVisitor, Operation<DensityFunction> original, @Share("c2me-dfc:finalFinalDensity") LocalRef<DensityFunction> finalFinalDensity) {
+    private DensityFunction wrapFinalFinalDensity3(DensityFunction instance, DensityFunction.Visitor densityFunctionVisitor, Operation<DensityFunction> original, @Share("c2me-dfc:finalFinalDensity") LocalRef<DensityFunction> finalFinalDensity) {
         if (finalFinalDensity.get() != null) {
             return finalFinalDensity.get();
         } else {
@@ -241,10 +241,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    private ChunkNoiseSampler.DensityInterpolator[] c2me$initInterpolatorsArray() {
-        ChunkNoiseSampler.DensityInterpolator[] interpolatorsArray = this.c2me$interpolatorsArray;
+    private NoiseChunk.NoiseInterpolator[] c2me$initInterpolatorsArray() {
+        NoiseChunk.NoiseInterpolator[] interpolatorsArray = this.c2me$interpolatorsArray;
         if (interpolatorsArray == null) {
-            interpolatorsArray = this.c2me$interpolatorsArray = this.interpolators.toArray(ChunkNoiseSampler.DensityInterpolator[]::new);
+            interpolatorsArray = this.c2me$interpolatorsArray = this.interpolators.toArray(NoiseChunk.NoiseInterpolator[]::new);
         }
         return interpolatorsArray;
     }
@@ -254,10 +254,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
      * @reason array iteration
      */
     @Overwrite
-    public void interpolateY(int blockY, double deltaY) {
-        this.cellBlockY = blockY - this.startBlockY;
+    public void updateForY(int blockY, double deltaY) {
+        this.inCellY = blockY - this.cellStartBlockY;
 
-        for (ChunkNoiseSampler.DensityInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
+        for (NoiseChunk.NoiseInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
             ((IChunkNoiseSamplerDensityInterpolator) densityInterpolator).invokeInterpolateY(deltaY);
         }
     }
@@ -267,10 +267,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
      * @reason array iteration
      */
     @Overwrite
-    public void interpolateX(int blockX, double deltaX) {
-        this.cellBlockX = blockX - this.startBlockX;
+    public void updateForX(int blockX, double deltaX) {
+        this.inCellX = blockX - this.cellStartBlockX;
 
-        for (ChunkNoiseSampler.DensityInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
+        for (NoiseChunk.NoiseInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
             ((IChunkNoiseSamplerDensityInterpolator) densityInterpolator).invokeInterpolateX(deltaX);
         }
     }
@@ -280,11 +280,11 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
      * @reason array iteration
      */
     @Overwrite
-    public void interpolateZ(int blockZ, double deltaZ) {
-        this.cellBlockZ = blockZ - this.startBlockZ;
-        this.sampleUniqueIndex++;
+    public void updateForZ(int blockZ, double deltaZ) {
+        this.inCellZ = blockZ - this.cellStartBlockZ;
+        this.interpolationCounter++;
 
-        for (ChunkNoiseSampler.DensityInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
+        for (NoiseChunk.NoiseInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
             ((IChunkNoiseSamplerDensityInterpolator) densityInterpolator).invokeInterpolateZ(deltaZ);
         }
     }
@@ -294,8 +294,8 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
      * @reason array iteration
      */
     @Overwrite
-    public void swapBuffers() {
-        for (ChunkNoiseSampler.DensityInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
+    public void swapSlices() {
+        for (NoiseChunk.NoiseInterpolator densityInterpolator : this.c2me$initInterpolatorsArray()) {
             ((IChunkNoiseSamplerDensityInterpolator) densityInterpolator).invokeSwapBuffers();
         }
     }

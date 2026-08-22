@@ -24,9 +24,9 @@
 
 package com.ishland.c2me.opts.dfc.mixin.equality;
 
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.math.noise.DoublePerlinNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,12 +34,12 @@ import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Objects;
 
-@Mixin(DensityFunction.Noise.class)
+@Mixin(DensityFunction.NoiseHolder.class)
 public class MixinDensityFunctionNoise {
 
-    @Shadow @Final private @Nullable DoublePerlinNoiseSampler noise;
+    @Shadow @Final private @Nullable NormalNoise noise;
 
-    @Shadow @Final private RegistryEntry<DoublePerlinNoiseSampler.NoiseParameters> noiseData;
+    @Shadow @Final private Holder<NormalNoise.NoiseParameters> noiseData;
 
     @Override
     public boolean equals(Object object) {

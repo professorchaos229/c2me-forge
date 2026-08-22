@@ -32,7 +32,7 @@ import com.ishland.c2me.opts.dfc.common.gen.jvm.InvocationShim;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.EachApplierVanillaInterface;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.NoisePosVanillaInterface;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.InstructionAdapter;
@@ -68,7 +68,7 @@ public class DelegateNodeBytecodeEmitter<E extends DelegateNode> implements Byte
         m.invokestatic(
                 Type.getInternalName(InvocationShim.class),
                 "invokeDensityFunctionSample",
-                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.class), Type.getType(DensityFunction.NoisePos.class)),
+                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.class), Type.getType(DensityFunction.FunctionContext.class)),
                 false
         );
 
@@ -116,7 +116,7 @@ public class DelegateNodeBytecodeEmitter<E extends DelegateNode> implements Byte
         m.invokestatic(
                 Type.getInternalName(InvocationShim.class),
                 "invokeDensityFunctionSample",
-                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.class), Type.getType(DensityFunction.NoisePos.class)),
+                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.class), Type.getType(DensityFunction.FunctionContext.class)),
                 false
         );
 
@@ -143,7 +143,7 @@ public class DelegateNodeBytecodeEmitter<E extends DelegateNode> implements Byte
         m.invokestatic(
                 Type.getInternalName(InvocationShim.class),
                 "invokeDensityFunctionFill",
-                Type.getMethodDescriptor(Type.VOID_TYPE, Type.getType(DensityFunction.class), Type.getType(double[].class), Type.getType(DensityFunction.EachApplier.class)),
+                Type.getMethodDescriptor(Type.VOID_TYPE, Type.getType(DensityFunction.class), Type.getType(double[].class), Type.getType(DensityFunction.ContextProvider.class)),
                 false
         );
         m.areturn(Type.VOID_TYPE);

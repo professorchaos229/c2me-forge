@@ -30,7 +30,7 @@ import com.ishland.c2me.opts.dfc.common.gen.jvm.BytecodeEmitter;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.BytecodeGen;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.InvocationShim;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDefF64;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.InstructionAdapter;
 
@@ -43,7 +43,7 @@ public class DFTWeirdScaledSamplerNodeBytecodeEmitter implements BytecodeEmitter
     @Override
     public void doBytecodeGenSingle(DFTWeirdScaledSamplerNode node, BytecodeGen.Context context, InstructionAdapter m, BytecodeGen.Context.LocalVarConsumer localVarConsumer) {
         ValuesMethodDefF64 inputMethod = context.newSingleMethodF64(node.input);
-        String noiseField = context.newField(DensityFunction.Noise.class, node.noise);
+        String noiseField = context.newField(DensityFunction.NoiseHolder.class, node.noise);
         int scale = localVarConsumer.createLocalVariable("scale", Type.DOUBLE_TYPE.getDescriptor());
 
         context.callDelegateSingle(m, inputMethod);
@@ -67,7 +67,7 @@ public class DFTWeirdScaledSamplerNodeBytecodeEmitter implements BytecodeEmitter
         m.store(scale, Type.DOUBLE_TYPE);
 
         m.load(0, InstructionAdapter.OBJECT_TYPE);
-        m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.Noise.class));
+        m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.NoiseHolder.class));
 
         m.load(1, Type.INT_TYPE);
         m.cast(Type.INT_TYPE, Type.DOUBLE_TYPE);
@@ -87,7 +87,7 @@ public class DFTWeirdScaledSamplerNodeBytecodeEmitter implements BytecodeEmitter
         m.invokestatic(
                 Type.getInternalName(InvocationShim.class),
                 "invokeDensityFunctionNoiseSample",
-                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.Noise.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
+                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.NoiseHolder.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
                 false
         );
         m.invokestatic(
@@ -104,7 +104,7 @@ public class DFTWeirdScaledSamplerNodeBytecodeEmitter implements BytecodeEmitter
     @Override
     public void doBytecodeGenMulti(DFTWeirdScaledSamplerNode node, BytecodeGen.Context context, InstructionAdapter m, BytecodeGen.Context.LocalVarConsumer localVarConsumer) {
         ValuesMethodDefF64 inputMethod = context.newMultiMethodF64(node.input);
-        String noiseField = context.newField(DensityFunction.Noise.class, node.noise);
+        String noiseField = context.newField(DensityFunction.NoiseHolder.class, node.noise);
 
         context.callDelegateMulti(m, inputMethod);
         context.doCountedLoop(m, localVarConsumer, idx -> {
@@ -137,7 +137,7 @@ public class DFTWeirdScaledSamplerNodeBytecodeEmitter implements BytecodeEmitter
                 m.store(scale, Type.DOUBLE_TYPE);
 
                 m.load(0, InstructionAdapter.OBJECT_TYPE);
-                m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.Noise.class));
+                m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.NoiseHolder.class));
 
                 m.load(2, InstructionAdapter.OBJECT_TYPE);
                 m.load(idx, Type.INT_TYPE);
@@ -163,7 +163,7 @@ public class DFTWeirdScaledSamplerNodeBytecodeEmitter implements BytecodeEmitter
                 m.invokestatic(
                         Type.getInternalName(InvocationShim.class),
                         "invokeDensityFunctionNoiseSample",
-                        Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.Noise.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
+                        Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.NoiseHolder.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
                         false
                 );
                 m.invokestatic(

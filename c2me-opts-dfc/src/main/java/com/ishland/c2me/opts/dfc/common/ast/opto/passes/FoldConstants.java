@@ -37,7 +37,7 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.unary.*;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.ZeroUtils;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class FoldConstants implements AstTransformer {
 
@@ -48,175 +48,172 @@ public class FoldConstants implements AstTransformer {
 
     @Override
     public AstNode transform(AstNode astNode) {
-        return switch (astNode) {
-            case AddNode addNode -> {
+        if (astNode instanceof AddNode addNode) {
                 if (addNode.left instanceof ConstantNode c1 && addNode.right instanceof ConstantNode c2) {
-                    yield new ConstantNode(c1.getValue() + c2.getValue());
+                    return new ConstantNode(c1.getValue() + c2.getValue());
                 }
 
                 // TreeNormalization: const left
                 if (addNode.left instanceof ConstantNode c && c.getValue() == 0.0 && !ZeroUtils.isPositiveZero(c.getValue())) {
-                    yield addNode.right;
+                    return addNode.right;
                 }
 
-                yield addNode;
+                return addNode;
             }
-            case MulNode mulNode -> {
+        if (astNode instanceof MulNode mulNode) {
                 if (mulNode.left instanceof ConstantNode c1 && mulNode.right instanceof ConstantNode c2) {
-                    yield new ConstantNode(c1.getValue() * c2.getValue());
+                    return new ConstantNode(c1.getValue() * c2.getValue());
                 }
 
                 if (mulNode.left instanceof ConstantNode c && c.getValue() == 0.0) { // special case defined in vanilla
-                    yield new ConstantNode(0.0);
+                    return new ConstantNode(0.0);
                 }
 
                 // TreeNormalization: const left
                 if (mulNode.left instanceof ConstantNode c && c.getValue() == 1.0) {
-                    yield mulNode.right;
+                    return mulNode.right;
                 }
 
-                yield mulNode;
+                return mulNode;
             }
-            case MaxNode maxNode -> {
+        if (astNode instanceof MaxNode maxNode) {
                 if (maxNode.left instanceof ConstantNode c1 && maxNode.right instanceof ConstantNode c2) {
-                    yield new ConstantNode(Math.max(c1.getValue(), c2.getValue()));
+                    return new ConstantNode(Math.max(c1.getValue(), c2.getValue()));
                 }
 
-                yield maxNode;
+                return maxNode;
             }
-            case MaxShortNode maxShortNode -> {
+        if (astNode instanceof MaxShortNode maxShortNode) {
                 if (maxShortNode.left instanceof ConstantNode c1 && c1.getValue() >= maxShortNode.rightMax) {
-                    yield c1;
+                    return c1;
                 }
 
                 if (maxShortNode.left instanceof ConstantNode || maxShortNode.right instanceof ConstantNode) {
-                    yield new MaxNode(maxShortNode.left, maxShortNode.right);
+                    return new MaxNode(maxShortNode.left, maxShortNode.right);
                 }
 
-                yield maxShortNode;
+                return maxShortNode;
             }
-            case MinNode minNode -> {
+        if (astNode instanceof MinNode minNode) {
                 if (minNode.left instanceof ConstantNode c1 && minNode.right instanceof ConstantNode c2) {
-                    yield new ConstantNode(Math.min(c1.getValue(), c2.getValue()));
+                    return new ConstantNode(Math.min(c1.getValue(), c2.getValue()));
                 }
 
-                yield minNode;
+                return minNode;
             }
-            case MinShortNode minShortNode -> {
+        if (astNode instanceof MinShortNode minShortNode) {
                 if (minShortNode.left instanceof ConstantNode c1 && c1.getValue() <= minShortNode.rightMin) {
-                    yield c1;
+                    return c1;
                 }
 
                 if (minShortNode.left instanceof ConstantNode || minShortNode.right instanceof ConstantNode) {
-                    yield new MinNode(minShortNode.left, minShortNode.right);
+                    return new MinNode(minShortNode.left, minShortNode.right);
                 }
 
-                yield minShortNode;
+                return minShortNode;
             }
-            case MixNode mixNode -> {
+        if (astNode instanceof MixNode mixNode) {
                 if (mixNode.input instanceof ConstantNode c1 && mixNode.argument1 instanceof ConstantNode c2 && mixNode.argument2 instanceof ConstantNode c3) {
-                    yield new ConstantNode(c2.getValue() * (1.0 - c1.getValue()) + c3.getValue() * c1.getValue());
+                    return new ConstantNode(c2.getValue() * (1.0 - c1.getValue()) + c3.getValue() * c1.getValue());
                 }
 
                 if (mixNode.input instanceof ConstantNode c1 && mixNode.argument1 instanceof ConstantNode c2) {
-                    yield new AddNode(new ConstantNode(c2.getValue() * (1.0 - c1.getValue())), new MulNode(c1, mixNode.argument2)); // TreeNormalization: const left for consistency
+                    return new AddNode(new ConstantNode(c2.getValue() * (1.0 - c1.getValue())), new MulNode(c1, mixNode.argument2)); // TreeNormalization: const left for consistency
                 }
 
                 if (mixNode.input instanceof ConstantNode c1 && mixNode.argument2 instanceof ConstantNode c2) {
-                    yield new AddNode(new ConstantNode(c2.getValue() * c1.getValue()), new MulNode(new ConstantNode(1.0 - c1.getValue()), mixNode.argument1)); // TreeNormalization: const left for consistency
+                    return new AddNode(new ConstantNode(c2.getValue() * c1.getValue()), new MulNode(new ConstantNode(1.0 - c1.getValue()), mixNode.argument1)); // TreeNormalization: const left for consistency
                 }
 
                 if (mixNode.input instanceof ConstantNode c1 && c1.getValue() <= 0.0) {
-                    yield mixNode.argument1;
+                    return mixNode.argument1;
                 }
 
                 if (mixNode.input instanceof ConstantNode c1 && c1.getValue() >= 1.0) {
-                    yield mixNode.argument2;
+                    return mixNode.argument2;
                 }
 
-                yield mixNode;
+                return mixNode;
             }
-            case AbsNode absNode -> {
+        if (astNode instanceof AbsNode absNode) {
                 if (absNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(Math.abs(c.getValue()));
+                    return new ConstantNode(Math.abs(c.getValue()));
                 }
 
-                yield absNode;
+                return absNode;
             }
-            case CeilNode ceilNode -> {
+        if (astNode instanceof CeilNode ceilNode) {
                 if (ceilNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(Math.ceil(c.getValue()));
+                    return new ConstantNode(Math.ceil(c.getValue()));
                 }
 
-                yield ceilNode;
+                return ceilNode;
             }
-            case CosNode cosNode -> {
+        if (astNode instanceof CosNode cosNode) {
                 if (cosNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(Math.cos(c.getValue()));
+                    return new ConstantNode(Math.cos(c.getValue()));
                 }
 
-                yield cosNode;
+                return cosNode;
             }
-            case CubeNode cubeNode -> {
+        if (astNode instanceof CubeNode cubeNode) {
                 if (cubeNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(c.getValue() * c.getValue() * c.getValue());
+                    return new ConstantNode(c.getValue() * c.getValue() * c.getValue());
                 }
 
-                yield cubeNode;
+                return cubeNode;
             }
-            case FloorNode floorNode -> {
+        if (astNode instanceof FloorNode floorNode) {
                 if (floorNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(Math.floor(c.getValue()));
+                    return new ConstantNode(Math.floor(c.getValue()));
                 }
 
-                yield floorNode;
+                return floorNode;
             }
-            case NegMulNode negMulNode -> {
+        if (astNode instanceof NegMulNode negMulNode) {
                 if (negMulNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(c.getValue() > 0.0 ? c.getValue() : c.getValue() * negMulNode.negMul);
+                    return new ConstantNode(c.getValue() > 0.0 ? c.getValue() : c.getValue() * negMulNode.negMul);
                 }
 
-                yield negMulNode;
+                return negMulNode;
             }
-            case SinNode sinNode -> {
+        if (astNode instanceof SinNode sinNode) {
                 if (sinNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(Math.sin(c.getValue()));
+                    return new ConstantNode(Math.sin(c.getValue()));
                 }
 
-                yield sinNode;
+                return sinNode;
             }
-            case SqrtNode sqrtNode -> {
+        if (astNode instanceof SqrtNode sqrtNode) {
                 if (sqrtNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(Math.sqrt(c.getValue()));
+                    return new ConstantNode(Math.sqrt(c.getValue()));
                 }
 
-                yield sqrtNode;
+                return sqrtNode;
             }
-            case SquareNode squareNode -> {
+        if (astNode instanceof SquareNode squareNode) {
                 if (squareNode.operand instanceof ConstantNode c) {
-                    yield new ConstantNode(c.getValue() * c.getValue());
+                    return new ConstantNode(c.getValue() * c.getValue());
                 }
 
-                yield squareNode;
+                return squareNode;
             }
-            case SqueezeNode squeezeNode -> {
+        if (astNode instanceof SqueezeNode squeezeNode) {
                 if (squeezeNode.operand instanceof ConstantNode c) {
-                    double v = MathHelper.clamp(c.getValue(), -1.0, 1.0);
-                    yield new ConstantNode(v / 2.0 - v * v * v / 24.0);
+                    double v = Mth.clamp(c.getValue(), -1.0, 1.0);
+                    return new ConstantNode(v / 2.0 - v * v * v / 24.0);
                 }
 
-                yield squeezeNode;
+                return squeezeNode;
             }
-            case CacheLikeNode cacheLikeNode -> {
+        if (astNode instanceof CacheLikeNode cacheLikeNode) {
                 if (cacheLikeNode.getCacheLike().c2me$isActualCache() && cacheLikeNode.getDelegate() instanceof ConstantNode c) {
-                    yield c;
+                    return c;
                 }
 
-                yield cacheLikeNode;
+                return cacheLikeNode;
             }
-            case null -> throw new NullPointerException();
-            default -> astNode;
-        };
+        return astNode;
     }
 
 }

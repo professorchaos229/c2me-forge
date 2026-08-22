@@ -53,9 +53,9 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import net.minecraft.util.math.Spline;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.util.CubicSpline;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Label;
@@ -100,7 +100,7 @@ public class BytecodeGen {
 //        }
 //        OptoPasses.AstPair pair = optoCache.computeIfAbsent(densityFunction, (DensityFunction df) -> OptoPasses.optimize(McToAst.toAst(df)));
 //        if (pair.optimized() instanceof ConstantNode constantNode) {
-//            return DensityFunctionTypes.constant(constantNode.getValue());
+//            return DensityFunctions.constant(constantNode.getValue());
 //        } else if (pair.optimized() instanceof YClampedGradientNode) {
 //            return densityFunction;
 //        }
@@ -514,7 +514,7 @@ public class BytecodeGen {
         public String nextMethodName(AstNode node) {
             StringBuilder b = new StringBuilder();
             b.append(node.getClass().getSimpleName());
-            if (node instanceof CacheLikeNode cacheLikeNode && (Object) cacheLikeNode.getCacheLike() instanceof DensityFunctionTypes.Wrapping wrapping) {
+            if (node instanceof CacheLikeNode cacheLikeNode && (Object) cacheLikeNode.getCacheLike() instanceof DensityFunctions.Marker wrapping) {
                 b.append('_').append(wrapping.type().asString());
             }
             return nextMethodName(b.toString());
@@ -662,10 +662,12 @@ public class BytecodeGen {
 
         private void emitInvokeSingle(InstructionAdapter m, ValuesMethodDef target) {
             if (target.isConst()) {
-                switch (target) {
-                    case ValuesMethodDefF64 f64 -> m.dconst(f64.constValue());
-                    case ValuesMethodDefF32 f32 -> m.fconst(f32.constValue());
-                    default -> throw new IllegalStateException("Unexpected type: " + target.getClass().getName());
+                if (target instanceof ValuesMethodDefF64 f64) {
+                    m.dconst(f64.constValue());
+                } else if (target instanceof ValuesMethodDefF32 f32) {
+                    m.fconst(f32.constValue());
+                } else {
+                    throw new IllegalStateException("Unexpected type: " + target.getClass().getName());
                 }
             } else {
                 m.invokevirtual(this.className, target.generatedMethod(), getSingleDesc(target.returnType()), false);
@@ -747,16 +749,14 @@ public class BytecodeGen {
             validateTarget(target, returnType);
             if (target.isConst()) {
                 m.load(arrayLocalIndex, InstructionAdapter.OBJECT_TYPE);
-                switch (target) {
-                    case ValuesMethodDefF64 f64 -> {
-                        m.dconst(f64.constValue());
-                        m.invokestatic(Type.getInternalName(Arrays.class), "fill", Type.getMethodDescriptor(Type.VOID_TYPE, Type.getType(double[].class), Type.DOUBLE_TYPE), false);
-                    }
-                    case ValuesMethodDefF32 f32 -> {
-                        m.fconst(f32.constValue());
-                        m.invokestatic(Type.getInternalName(Arrays.class), "fill", Type.getMethodDescriptor(Type.VOID_TYPE, Type.getType(double[].class), Type.DOUBLE_TYPE), false);
-                    }
-                    default -> throw new IllegalStateException("Unexpected type: " + target.getClass().getName());
+                if (target instanceof ValuesMethodDefF64 f64) {
+                    m.dconst(f64.constValue());
+                    m.invokestatic(Type.getInternalName(Arrays.class), "fill", Type.getMethodDescriptor(Type.VOID_TYPE, Type.getType(double[].class), Type.DOUBLE_TYPE), false);
+                } else if (target instanceof ValuesMethodDefF32 f32) {
+                    m.fconst(f32.constValue());
+                    m.invokestatic(Type.getInternalName(Arrays.class), "fill", Type.getMethodDescriptor(Type.VOID_TYPE, Type.getType(double[].class), Type.DOUBLE_TYPE), false);
+                } else {
+                    throw new IllegalStateException("Unexpected type: " + target.getClass().getName());
                 }
             } else {
                 m.load(0, InstructionAdapter.OBJECT_TYPE);
@@ -880,7 +880,7 @@ public class BytecodeGen {
         public DensityFunction compileDelayed(String suffix, DensityFunction df) {
             OptoPasses.AstPair pair = optimizeCached(df);
             if (pair.optimized() instanceof ConstantNode constantNode) {
-                return DensityFunctionTypes.constant(constantNode.getValue());
+                return DensityFunctions.constant(constantNode.getValue());
             } else if (pair.optimized() instanceof YClampedGradientNode) {
                 return df;
             }

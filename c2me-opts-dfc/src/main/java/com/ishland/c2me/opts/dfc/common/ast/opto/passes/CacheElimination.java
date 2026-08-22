@@ -27,7 +27,7 @@ package com.ishland.c2me.opts.dfc.common.ast.opto.passes;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.AstTransformer;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 public class CacheElimination implements AstTransformer {
 
@@ -38,8 +38,8 @@ public class CacheElimination implements AstTransformer {
 
     @Override
     public AstNode transform(AstNode astNode) {
-        if (astNode instanceof CacheLikeNode cacheLikeNode && (Object) cacheLikeNode.getCacheLike() instanceof DensityFunctionTypes.Wrapping wrapping) {
-            if (wrapping.type() == DensityFunctionTypes.Wrapping.Type.FLAT_CACHE) {
+        if (astNode instanceof CacheLikeNode cacheLikeNode && (Object) cacheLikeNode.getCacheLike() instanceof DensityFunctions.Marker wrapping) {
+            if (wrapping.type() == DensityFunctions.Marker.Type.FLAT_CACHE) {
                 AstNode transformed = cacheLikeNode.getDelegate().transform(CacheLikeStripper.INSTANCE);
                 if (transformed != cacheLikeNode.getDelegate()) {
                     return new CacheLikeNode(cacheLikeNode.getCacheLike(), transformed);

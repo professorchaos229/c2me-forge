@@ -38,24 +38,22 @@ public class BranchElimination implements AstTransformer {
 
     @Override
     public AstNode transform(AstNode astNode) {
-        return switch (astNode) {
-            case RangeChoiceNode rangeChoiceNode -> {
+        if (astNode instanceof RangeChoiceNode rangeChoiceNode) {
                 if (rangeChoiceNode.input instanceof ConstantNode c) {
                     if (c.getValue() >= rangeChoiceNode.minInclusive && c.getValue() < rangeChoiceNode.maxExclusive) {
-                        yield rangeChoiceNode.whenInRange;
+                        return rangeChoiceNode.whenInRange;
                     } else {
-                        yield rangeChoiceNode.whenOutOfRange;
+                        return rangeChoiceNode.whenOutOfRange;
                     }
                 }
 
                 if (rangeChoiceNode.whenInRange.equals(rangeChoiceNode.whenOutOfRange)) {
-                    yield rangeChoiceNode.whenInRange;
+                    return rangeChoiceNode.whenInRange;
                 }
 
-                yield rangeChoiceNode;
+                return rangeChoiceNode;
             }
-            default -> astNode;
-        };
+        return astNode;
     }
 
 }

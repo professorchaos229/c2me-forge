@@ -26,8 +26,8 @@ package com.ishland.c2me.opts.dfc.mixin;
 
 import com.ishland.c2me.opts.dfc.common.ducks.IDfcObjectCacheCapable;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,18 +35,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(DensityFunctionTypes.BinaryOperation.class)
+@Mixin(DensityFunctions.Ap2.class)
 public class MixinDFTBinaryOperation {
 
-    @Shadow @Final private DensityFunctionTypes.BinaryOperationLike.Type type;
+    @Shadow @Final private DensityFunctions.TwoArgumentSimpleFunction.Type type;
 
     @Shadow @Final private DensityFunction argument1;
 
     @Shadow @Final private DensityFunction argument2;
 
     @Inject(method = "fill", at = @At("HEAD"), cancellable = true)
-    private void wrapFill(double[] densities, DensityFunction.EachApplier applier, CallbackInfo ci) {
-        if (this.type == DensityFunctionTypes.BinaryOperationLike.Type.ADD) {
+    private void wrapFill(double[] densities, DensityFunction.ContextProvider applier, CallbackInfo ci) {
+        if (this.type == DensityFunctions.TwoArgumentSimpleFunction.Type.ADD) {
             this.argument1.fill(densities, applier);
             double[] ds;
 

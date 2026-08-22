@@ -27,7 +27,7 @@ package com.ishland.c2me.opts.dfc.common.ast.misc;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.AstTransformer;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 import java.util.Objects;
 
@@ -73,7 +73,7 @@ public class CacheLikeNode implements AstNode {
     }
 
     private static boolean equals(IFastCacheLike a, IFastCacheLike b) {
-        if ((Object) a instanceof DensityFunctionTypes.Wrapping wrappingA && (Object) b instanceof DensityFunctionTypes.Wrapping wrappingB) {
+        if ((Object) a instanceof DensityFunctions.Marker wrappingA && (Object) b instanceof DensityFunctions.Marker wrappingB) {
             return wrappingA.type() == wrappingB.type();
         } else {
             return a.equals(b);
@@ -92,7 +92,7 @@ public class CacheLikeNode implements AstNode {
     }
 
     private static int hashCode(IFastCacheLike o) {
-        if ((Object) o instanceof DensityFunctionTypes.Wrapping wrapping) {
+        if ((Object) o instanceof DensityFunctions.Marker wrapping) {
             return wrapping.type().hashCode();
         } else {
             return o.hashCode();
@@ -108,7 +108,7 @@ public class CacheLikeNode implements AstNode {
     }
 
     private static boolean relaxedEquals(IFastCacheLike a, IFastCacheLike b) {
-        if ((Object) a instanceof DensityFunctionTypes.Wrapping wrappingA && (Object) b instanceof DensityFunctionTypes.Wrapping wrappingB) {
+        if ((Object) a instanceof DensityFunctions.Marker wrappingA && (Object) b instanceof DensityFunctions.Marker wrappingB) {
             return wrappingA.type() == wrappingB.type();
         } else {
             return a.getClass() == b.getClass();
@@ -127,7 +127,7 @@ public class CacheLikeNode implements AstNode {
     }
 
     private static int relaxedHashCode(IFastCacheLike o) {
-        if ((Object) o instanceof DensityFunctionTypes.Wrapping wrapping) {
+        if ((Object) o instanceof DensityFunctions.Marker wrapping) {
             return wrapping.type().hashCode();
         } else {
             return o.getClass().hashCode();

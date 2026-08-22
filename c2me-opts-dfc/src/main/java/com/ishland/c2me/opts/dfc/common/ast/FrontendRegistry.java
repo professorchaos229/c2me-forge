@@ -25,7 +25,7 @@
 package com.ishland.c2me.opts.dfc.common.ast;
 
 import it.unimi.dsi.fastutil.objects.Reference2ReferenceOpenHashMap;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.lang.invoke.VarHandle;
 

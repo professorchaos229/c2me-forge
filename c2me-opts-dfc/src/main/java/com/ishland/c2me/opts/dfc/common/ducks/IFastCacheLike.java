@@ -25,7 +25,7 @@
 package com.ishland.c2me.opts.dfc.common.ducks;
 
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 public interface IFastCacheLike extends DensityFunction {
 

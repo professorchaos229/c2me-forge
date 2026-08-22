@@ -35,10 +35,10 @@ import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.IMultiMethod;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.ISingleMethod;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.EachApplierVanillaInterface;
-import net.minecraft.util.dynamic.CodecHolder;
-import net.minecraft.world.gen.chunk.Blender;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,7 +72,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     public abstract IMultiMethod getMultiMethod();
 
     @Override
-    public double sample(NoisePos pos) {
+    public double sample(FunctionContext pos) {
         ISingleMethod singleMethod1 = this.getSingleMethod();
         if (singleMethod1 == null || pos.getBlender() != Blender.getNoBlending()) {
             DensityFunction fallback = this.getFallback();
@@ -86,9 +86,9 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     }
 
     @Override
-    public void fill(double[] densities, EachApplier applier) {
+    public void fill(double[] densities, ContextProvider applier) {
         IMultiMethod multiMethod1 = this.getMultiMethod();
-        if (multiMethod1 == null || (applier instanceof ChunkNoiseSampler sampler && sampler.getBlender() != Blender.getNoBlending())) {
+        if (multiMethod1 == null || (applier instanceof NoiseChunk sampler && sampler.getBlender() != Blender.getNoBlending())) {
             DensityFunction fallback = this.getFallback();
             if (fallback == null) {
                 throw new IllegalStateException("blendingFallback is no more");
@@ -119,7 +119,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
                 coordinatesFilling.c2me$fillCoordinates(x, y, z);
             } else {
                 for (int i = 0; i < densities.length; i ++) {
-                    NoisePos pos = applier.at(i);
+                    FunctionContext pos = applier.at(i);
                     x[i] = pos.blockX();
                     y[i] = pos.blockY();
                     z[i] = pos.blockZ();
@@ -139,7 +139,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     }
 
     @Override
-    public abstract DensityFunction apply(DensityFunctionVisitor visitor);
+    public abstract DensityFunction apply(Visitor visitor);
 
     @Override
     public double minValue() {
@@ -156,7 +156,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     }
 
     @Override
-    public CodecHolder<? extends DensityFunction> getCodecHolder() {
+    public KeyDispatchDataCodec<? extends DensityFunction> getCodecHolder() {
         throw new UnsupportedOperationException();
     }
 

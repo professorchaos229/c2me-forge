@@ -28,8 +28,8 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.spline.SplineAstNode;
 import com.ishland.c2me.opts.dfc.common.gen.dot.DotEmitter;
 import com.ishland.c2me.opts.dfc.common.gen.dot.DotGen;
-import net.minecraft.util.math.Spline;
-import net.minecraft.world.gen.densityfunction.DensityFunctionTypes;
+import net.minecraft.util.CubicSpline;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 
 import java.util.List;
 
@@ -43,15 +43,15 @@ public class SplineAstNodeDotEmitter implements DotEmitter<SplineAstNode> {
     @Override
     public int doDotGen(SplineAstNode node, DotGen.Context context, DotGen.Context.Builder builder) {
         return builder.ovalShape()
-                .label("Spline entry")
+                .label("CubicSpline entry")
                 .edge(doDotGenSpline(node, context, node.spline)).label("spline").finish()
                 .build();
     }
 
-    private static int doDotGenSpline(SplineAstNode node, DotGen.Context context, Spline<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> spline) {
-        if (spline instanceof Spline.FixedFloatFunction<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> a1) {
+    private static int doDotGenSpline(SplineAstNode node, DotGen.Context context, CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline) {
+        if (spline instanceof CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> a1) {
             return context.generate(new ConstantNode(a1.value()));
-        } else if (spline instanceof Spline.Implementation<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> a1) {
+        } else if (spline instanceof CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> a1) {
             DotGen.Context.Builder builder = context.getSplineBuilder(spline);
             if (builder.isFrozen()) {
                 return builder.getId();
@@ -59,9 +59,9 @@ public class SplineAstNodeDotEmitter implements DotEmitter<SplineAstNode> {
 
             builder
                     .hexagonShape()
-                    .label("Spline")
-//                    .label(String.format("Spline\\nderivatives=%s\\nlocations=%s", Arrays.toString(a1.derivatives()), Arrays.toString(a1.locations())))
-                    .edge(context.generate(node.children.get(a1.locationFunction()))).label("locationFunction").finish();
+                    .label("CubicSpline")
+//                    .label(String.format("CubicSpline\\nderivatives=%s\\nlocations=%s", Arrays.toString(a1.derivatives()), Arrays.toString(a1.locations())))
+                    .edge(context.generate(node.children.get(a1.coordinate()))).label("coordinate").finish();
 
             DotGen.Context.Builder tableBuilder = context.createExtraBuilder();
 
@@ -70,15 +70,15 @@ public class SplineAstNodeDotEmitter implements DotEmitter<SplineAstNode> {
             table.append("<TABLE>");
             table.append("<TR><TD>idx</TD><TD>derivatives</TD><TD>locations</TD><TD>values</TD></TR>");
 
-            List<Spline<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper>> values = a1.values();
+            List<CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>> values = a1.values();
             for (int i = 0, valuesSize = values.size(); i < valuesSize; i++) {
-                Spline<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> child = values.get(i);
+                CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> child = values.get(i);
                 table.append("<TR>")
                         .append("<TD>").append(i).append("</TD>")
                         .append("<TD>").append(a1.derivatives()[i]).append("</TD>")
                         .append("<TD>").append(a1.locations()[i]).append("</TD>");
 
-                if (child instanceof Spline.FixedFloatFunction<DensityFunctionTypes.Spline.SplinePos, DensityFunctionTypes.Spline.DensityFunctionWrapper> fixedFloatFunction) {
+                if (child instanceof CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> fixedFloatFunction) {
                     table.append("<TD>").append(fixedFloatFunction.value()).append("</TD>");
                 } else {
                     int childId = doDotGenSpline(node, context, child);

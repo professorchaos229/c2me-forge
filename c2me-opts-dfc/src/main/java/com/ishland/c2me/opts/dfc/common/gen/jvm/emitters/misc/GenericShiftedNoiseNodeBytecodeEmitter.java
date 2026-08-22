@@ -30,7 +30,7 @@ import com.ishland.c2me.opts.dfc.common.gen.jvm.BytecodeGen;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.InvocationShim;
 import com.ishland.c2me.opts.dfc.common.gen.meta.ValuesMethodDefF64;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.util.DfcObjectCache;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.InstructionAdapter;
 
@@ -42,14 +42,14 @@ public class GenericShiftedNoiseNodeBytecodeEmitter implements BytecodeEmitter<G
 
     @Override
     public void doBytecodeGenSingle(GenericShiftedNoiseNode node, BytecodeGen.Context context, InstructionAdapter m, BytecodeGen.Context.LocalVarConsumer localVarConsumer) {
-        String noiseField = context.newField(DensityFunction.Noise.class, node.noise);
+        String noiseField = context.newField(DensityFunction.NoiseHolder.class, node.noise);
 
         ValuesMethodDefF64 inputXMethod = context.newSingleMethodF64(node.inputX);
         ValuesMethodDefF64 inputYMethod = context.newSingleMethodF64(node.inputY);
         ValuesMethodDefF64 inputZMethod = context.newSingleMethodF64(node.inputZ);
 
         m.load(0, InstructionAdapter.OBJECT_TYPE);
-        m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.Noise.class));
+        m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.NoiseHolder.class));
 
         context.callDelegateSingle(m, inputXMethod);
         context.callDelegateSingle(m, inputYMethod);
@@ -58,7 +58,7 @@ public class GenericShiftedNoiseNodeBytecodeEmitter implements BytecodeEmitter<G
         m.invokestatic(
                 Type.getInternalName(InvocationShim.class),
                 "invokeDensityFunctionNoiseSample",
-                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.Noise.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
+                Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.NoiseHolder.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
                 false
         );
         m.areturn(Type.DOUBLE_TYPE);
@@ -66,7 +66,7 @@ public class GenericShiftedNoiseNodeBytecodeEmitter implements BytecodeEmitter<G
 
     @Override
     public void doBytecodeGenMulti(GenericShiftedNoiseNode node, BytecodeGen.Context context, InstructionAdapter m, BytecodeGen.Context.LocalVarConsumer localVarConsumer) {
-        String noiseField = context.newField(DensityFunction.Noise.class, node.noise);
+        String noiseField = context.newField(DensityFunction.NoiseHolder.class, node.noise);
 
         ValuesMethodDefF64 inputXMethod = context.newMultiMethodF64(node.inputX);
         ValuesMethodDefF64 inputYMethod = context.newMultiMethodF64(node.inputY);
@@ -118,7 +118,7 @@ public class GenericShiftedNoiseNodeBytecodeEmitter implements BytecodeEmitter<G
 
             {
                 m.load(0, InstructionAdapter.OBJECT_TYPE);
-                m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.Noise.class));
+                m.getfield(context.className, noiseField, Type.getDescriptor(DensityFunction.NoiseHolder.class));
 
                 int arrIdx = 0;
                 if (!eliminatedX) {
@@ -148,7 +148,7 @@ public class GenericShiftedNoiseNodeBytecodeEmitter implements BytecodeEmitter<G
                 m.invokestatic(
                         Type.getInternalName(InvocationShim.class),
                         "invokeDensityFunctionNoiseSample",
-                        Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.Noise.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
+                        Type.getMethodDescriptor(Type.DOUBLE_TYPE, Type.getType(DensityFunction.NoiseHolder.class), Type.DOUBLE_TYPE, Type.DOUBLE_TYPE, Type.DOUBLE_TYPE),
                         false
                 );
             }

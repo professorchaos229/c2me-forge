@@ -24,14 +24,14 @@
 
 package com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched;
 
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import com.ishland.c2me.opts.dfc.common.ast.AstEmitter;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.FrontendRegistry;
 import com.ishland.c2me.opts.dfc.common.ast.McToAst;
 import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.misc.SelectNode;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.dynamic.Range;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.util.InclusiveRange;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,14 +61,14 @@ public class SelectBindings {
         MethodHandle mh_range = null;
         boolean available = false;
 
-        if (FabricLoader.getInstance().isModLoaded("lithostitched")) {
+        if (LoaderUtil.isModLoaded("lithostitched")) {
             try {
                 class_SelectDensityFunction = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.SelectDensityFunction");
                 mh_input = MethodHandles.lookup().findVirtual(class_SelectDensityFunction, "input", MethodType.methodType(DensityFunction.class));
                 mh_fallback = MethodHandles.lookup().findVirtual(class_SelectDensityFunction, "fallback", MethodType.methodType(DensityFunction.class));
                 mh_selections = MethodHandles.lookup().findVirtual(class_SelectDensityFunction, "selections", MethodType.methodType(List.class));
                 Class<?> class_SelectDensityFunction$Selection = Class.forName("dev.worldgen.lithostitched.impl.worldgen.densityfunction.SelectDensityFunction$Selection");
-                mh_range = MethodHandles.lookup().findVirtual(class_SelectDensityFunction$Selection, "range", MethodType.methodType(Range.class));
+                mh_range = MethodHandles.lookup().findVirtual(class_SelectDensityFunction$Selection, "range", MethodType.methodType(InclusiveRange.class));
                 mh_function = MethodHandles.lookup().findVirtual(class_SelectDensityFunction$Selection, "function", MethodType.methodType(DensityFunction.class));
                 available = true;
                 LOGGER.info("Bound to lithostitched dev.worldgen.lithostitched.impl.worldgen.densityfunction.SelectDensityFunction");
@@ -101,7 +101,7 @@ public class SelectBindings {
 
                 for (int i = 0; i < selections.size(); i++) {
                     Object selection = selections.get(i);
-                    Range<Double> range = (Range<Double>) MH_range.invoke(selection);
+                    InclusiveRange<Double> range = (InclusiveRange<Double>) MH_range.invoke(selection);
 
                     mins[i] = range.minInclusive();
                     maxs[i] = range.maxInclusive();

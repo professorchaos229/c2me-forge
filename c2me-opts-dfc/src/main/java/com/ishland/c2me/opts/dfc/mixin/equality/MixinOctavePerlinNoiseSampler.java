@@ -25,18 +25,18 @@
 package com.ishland.c2me.opts.dfc.mixin.equality;
 
 import it.unimi.dsi.fastutil.doubles.DoubleList;
-import net.minecraft.util.math.noise.OctavePerlinNoiseSampler;
-import net.minecraft.util.math.noise.PerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
+import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Arrays;
 
-@Mixin(OctavePerlinNoiseSampler.class)
+@Mixin(PerlinNoise.class)
 public class MixinOctavePerlinNoiseSampler {
 
-    @Shadow @Final private PerlinNoiseSampler[] octaveSamplers;
+    @Shadow @Final private ImprovedNoise[] octaveSamplers;
 
     @Shadow @Final private DoubleList amplitudes;
 
