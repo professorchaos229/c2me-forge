@@ -176,7 +176,7 @@ public class DotGenRegistry {
                 (DotEmitter<DFTWeirdScaledSamplerNode>) (node, context, builder) ->
                         builder
                                 .hexagonShape()
-                                .label("WeirdScaledSampler\\nmapper=" + node.mapper.asString() + "\\nnoise=" + node.noise.noiseData().getIdAsString())
+                                .label("WeirdScaledSampler\\nmapper=" + node.mapper.getSerializedName() + "\\nnoise=" + node.noise.noiseData().unwrapKey().map(k -> k.location().toString()).orElse("<inline>"))
                                 .tooltip(node.noise.noiseData().value().toString())
                                 .edge(context.generate(node.input)).label("input").finish()
                                 .build()
@@ -219,7 +219,7 @@ public class DotGenRegistry {
                 InterpolatedNoiseSamplerNode.class,
                 (DotEmitter<InterpolatedNoiseSamplerNode>) (node, context, builder) -> {
                     final StringBuilder sb = new StringBuilder();
-                    node.sampler.addDebugInfo(sb);
+                    node.sampler.parityConfigString(sb);
                     return builder
                             .trapeziumShape()
                             .label("InterpolatedNoiseSampler")

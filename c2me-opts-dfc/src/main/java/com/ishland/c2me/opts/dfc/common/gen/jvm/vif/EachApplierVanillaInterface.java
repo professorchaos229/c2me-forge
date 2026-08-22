@@ -54,14 +54,14 @@ public class EachApplierVanillaInterface implements DensityFunction.ContextProvi
     }
 
     @Override
-    public DensityFunction.FunctionContext at(int index) {
+    public DensityFunction.FunctionContext forIndex(int index) {
         return this.noisePosVanillaInterface.at(x[index], y[index], z[index], type, cache);
     }
 
     @Override
-    public void fill(double[] densities, DensityFunction densityFunction) {
+    public void fillAllDirectly(double[] densities, DensityFunction densityFunction) {
         for (int i = 0; i < x.length; i++) {
-            densities[i] = densityFunction.sample(this.at(i));
+            densities[i] = densityFunction.compute(this.forIndex(i));
         }
         this.noisePosVanillaInterface.deInit();
     }

@@ -51,8 +51,8 @@ public class DelegatingBlendingCachingAwareVisitor implements IBlendingAwareVisi
     }
 
     @Override
-    public DensityFunction.NoiseHolder apply(DensityFunction.NoiseHolder noiseDensityFunction) {
-        return this.delegate.apply(noiseDensityFunction);
+    public DensityFunction.NoiseHolder visitNoise(DensityFunction.NoiseHolder noiseDensityFunction) {
+        return this.delegate.visitNoise(noiseDensityFunction);
     }
 
     @Override

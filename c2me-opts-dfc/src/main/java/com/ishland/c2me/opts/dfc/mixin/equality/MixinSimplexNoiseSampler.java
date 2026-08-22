@@ -34,29 +34,29 @@ import java.util.Arrays;
 @Mixin(SimplexNoise.class)
 public class MixinSimplexNoiseSampler {
 
-    @Shadow @Final private int[] permutation;
+    @Shadow @Final private int[] p;
 
-    @Shadow @Final public double originX;
+    @Shadow @Final public double xo;
 
-    @Shadow @Final public double originY;
+    @Shadow @Final public double yo;
 
-    @Shadow @Final public double originZ;
+    @Shadow @Final public double zo;
 
     @Override
     public boolean equals(Object object) {
         if (this == object) return true;
         if (object == null || getClass() != object.getClass()) return false;
         MixinSimplexNoiseSampler that = (MixinSimplexNoiseSampler) object;
-        return Double.compare(originX, that.originX) == 0 && Double.compare(originY, that.originY) == 0 && Double.compare(originZ, that.originZ) == 0 && Arrays.equals(permutation, that.permutation);
+        return Double.compare(xo, that.xo) == 0 && Double.compare(yo, that.yo) == 0 && Double.compare(zo, that.zo) == 0 && Arrays.equals(p, that.p);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
-        result = 31 * result + Arrays.hashCode(permutation);
-        result = 31 * result + Double.hashCode(originX);
-        result = 31 * result + Double.hashCode(originY);
-        result = 31 * result + Double.hashCode(originZ);
+        result = 31 * result + Arrays.hashCode(p);
+        result = 31 * result + Double.hashCode(xo);
+        result = 31 * result + Double.hashCode(yo);
+        result = 31 * result + Double.hashCode(zo);
         return result;
     }
 }

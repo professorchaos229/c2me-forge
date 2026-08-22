@@ -40,7 +40,7 @@ public class GenDumper {
 
     static {
         try {
-            org.spongepowered.asm.util.Files.deleteRecursively(exportDir);
+            deleteRecursively(exportDir);
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -114,4 +114,19 @@ public class GenDumper {
         }
     }
 
+
+    /**
+     * Mixin 0.8.5 as shipped with Forge has no {@code Files.deleteRecursively}, so the debug
+     * dump directory is cleared here instead.
+     */
+    private static void deleteRecursively(java.io.File file) throws IOException {
+        java.io.File[] children = file.listFiles();
+        if (children != null) {
+            for (java.io.File child : children) {
+                deleteRecursively(child);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+    }
 }

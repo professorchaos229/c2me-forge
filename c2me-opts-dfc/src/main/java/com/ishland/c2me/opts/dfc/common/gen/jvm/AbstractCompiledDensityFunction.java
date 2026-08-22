@@ -72,28 +72,28 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     public abstract IMultiMethod getMultiMethod();
 
     @Override
-    public double sample(FunctionContext pos) {
+    public double compute(FunctionContext pos) {
         ISingleMethod singleMethod1 = this.getSingleMethod();
-        if (singleMethod1 == null || pos.getBlender() != Blender.getNoBlending()) {
+        if (singleMethod1 == null || pos.getBlender() != Blender.empty()) {
             DensityFunction fallback = this.getFallback();
             if (fallback == null) {
                 throw new IllegalStateException("blendingFallback is no more");
             }
-            return fallback.sample(pos);
+            return fallback.compute(pos);
         }
         DfcObjectCache cache = pos instanceof IDfcObjectCacheCapable cacheCapable ? cacheCapable.c2me$getDfcObjectCache() : DfcObjectCache.Noop.INSTANCE;
         return singleMethod1.evalSingle(pos.blockX(), pos.blockY(), pos.blockZ(), EvalType.from(pos), cache);
     }
 
     @Override
-    public void fill(double[] densities, ContextProvider applier) {
+    public void fillArray(double[] densities, ContextProvider applier) {
         IMultiMethod multiMethod1 = this.getMultiMethod();
-        if (multiMethod1 == null || (applier instanceof NoiseChunk sampler && sampler.getBlender() != Blender.getNoBlending())) {
+        if (multiMethod1 == null || (applier instanceof NoiseChunk sampler && sampler.getBlender() != Blender.empty())) {
             DensityFunction fallback = this.getFallback();
             if (fallback == null) {
                 throw new IllegalStateException("blendingFallback is no more");
             }
-            fallback.fill(densities, applier);
+            fallback.fillArray(densities, applier);
             return;
         }
         if (applier instanceof EachApplierVanillaInterface vanillaInterface) {
@@ -119,7 +119,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
                 coordinatesFilling.c2me$fillCoordinates(x, y, z);
             } else {
                 for (int i = 0; i < densities.length; i ++) {
-                    FunctionContext pos = applier.at(i);
+                    FunctionContext pos = applier.forIndex(i);
                     x[i] = pos.blockX();
                     y[i] = pos.blockY();
                     z[i] = pos.blockZ();
@@ -139,7 +139,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     }
 
     @Override
-    public abstract DensityFunction apply(Visitor visitor);
+    public abstract DensityFunction mapAll(Visitor visitor);
 
     @Override
     public double minValue() {
@@ -156,7 +156,7 @@ public abstract class AbstractCompiledDensityFunction implements DensityFunction
     }
 
     @Override
-    public KeyDispatchDataCodec<? extends DensityFunction> getCodecHolder() {
+    public KeyDispatchDataCodec<? extends DensityFunction> codec() {
         throw new UnsupportedOperationException();
     }
 

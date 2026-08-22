@@ -35,15 +35,15 @@ import java.util.Objects;
 @Mixin(BlendedNoise.class)
 public class MixinInterpolatedNoiseSampler {
 
-    @Shadow @Final private PerlinNoise lowerInterpolatedNoise;
+    @Shadow @Final private PerlinNoise minLimitNoise;
 
-    @Shadow @Final private PerlinNoise upperInterpolatedNoise;
+    @Shadow @Final private PerlinNoise maxLimitNoise;
 
-    @Shadow @Final private PerlinNoise interpolationNoise;
+    @Shadow @Final private PerlinNoise mainNoise;
 
-    @Shadow @Final private double scaledXzScale;
+    @Shadow @Final private double xzMultiplier;
 
-    @Shadow @Final private double scaledYScale;
+    @Shadow @Final private double yMultiplier;
 
     @Shadow @Final private double xzFactor;
 
@@ -56,17 +56,17 @@ public class MixinInterpolatedNoiseSampler {
         if (this == object) return true;
         if (object == null || getClass() != object.getClass()) return false;
         MixinInterpolatedNoiseSampler that = (MixinInterpolatedNoiseSampler) object;
-        return Double.compare(scaledXzScale, that.scaledXzScale) == 0 && Double.compare(scaledYScale, that.scaledYScale) == 0 && Double.compare(xzFactor, that.xzFactor) == 0 && Double.compare(yFactor, that.yFactor) == 0 && Double.compare(smearScaleMultiplier, that.smearScaleMultiplier) == 0 && Objects.equals(lowerInterpolatedNoise, that.lowerInterpolatedNoise) && Objects.equals(upperInterpolatedNoise, that.upperInterpolatedNoise) && Objects.equals(interpolationNoise, that.interpolationNoise);
+        return Double.compare(xzMultiplier, that.xzMultiplier) == 0 && Double.compare(yMultiplier, that.yMultiplier) == 0 && Double.compare(xzFactor, that.xzFactor) == 0 && Double.compare(yFactor, that.yFactor) == 0 && Double.compare(smearScaleMultiplier, that.smearScaleMultiplier) == 0 && Objects.equals(minLimitNoise, that.minLimitNoise) && Objects.equals(maxLimitNoise, that.maxLimitNoise) && Objects.equals(mainNoise, that.mainNoise);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
-        result = 31 * result + Objects.hashCode(lowerInterpolatedNoise);
-        result = 31 * result + Objects.hashCode(upperInterpolatedNoise);
-        result = 31 * result + Objects.hashCode(interpolationNoise);
-        result = 31 * result + Double.hashCode(scaledXzScale);
-        result = 31 * result + Double.hashCode(scaledYScale);
+        result = 31 * result + Objects.hashCode(minLimitNoise);
+        result = 31 * result + Objects.hashCode(maxLimitNoise);
+        result = 31 * result + Objects.hashCode(mainNoise);
+        result = 31 * result + Double.hashCode(xzMultiplier);
+        result = 31 * result + Double.hashCode(yMultiplier);
         result = 31 * result + Double.hashCode(xzFactor);
         result = 31 * result + Double.hashCode(yFactor);
         result = 31 * result + Double.hashCode(smearScaleMultiplier);

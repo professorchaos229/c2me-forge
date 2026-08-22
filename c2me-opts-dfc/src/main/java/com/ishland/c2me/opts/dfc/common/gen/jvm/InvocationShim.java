@@ -34,11 +34,11 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 public class InvocationShim {
 
     public static double invokeDensityFunctionSample(DensityFunction densityFunction, DensityFunction.FunctionContext pos) {
-        return densityFunction.sample(pos);
+        return densityFunction.compute(pos);
     }
 
     public static void invokeDensityFunctionFill(DensityFunction densityFunction, double[] densities, DensityFunction.ContextProvider applier) {
-        densityFunction.fill(densities, applier);
+        densityFunction.fillArray(densities, applier);
     }
 
     public static double invokeMathHelperClampedMap(double value, double oldStart, double oldEnd, double newStart, double newEnd) {
@@ -46,7 +46,7 @@ public class InvocationShim {
     }
 
     public static double invokeDensityFunctionNoiseSample(DensityFunction.NoiseHolder noise, double x, double y, double z) {
-        return noise.sample(x, y, z);
+        return noise.getValue(x, y, z);
     }
 
     public static double invokeFastNoiseConfigSample(Object config, double x, double y, double z) {

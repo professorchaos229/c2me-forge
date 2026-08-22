@@ -171,7 +171,7 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
 
     @Unique
     private @NotNull DelegatingBlendingCachingAwareVisitor c2me$getDelegatingBlendingAwareVisitor(DensityFunction.Visitor visitor) {
-        return new DelegatingBlendingCachingAwareVisitor(visitor, this.c2me$compiledEntryCache, this.getBlender() != Blender.getNoBlending());
+        return new DelegatingBlendingCachingAwareVisitor(visitor, this.c2me$compiledEntryCache, this.getBlender() != Blender.empty());
     }
 
     @ModifyArg(method = {"<init>", "cachedClimateSampler"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;"), require = 7, expect = 7)

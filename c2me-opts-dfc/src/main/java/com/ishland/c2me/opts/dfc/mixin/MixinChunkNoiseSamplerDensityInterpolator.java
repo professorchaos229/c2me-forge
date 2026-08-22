@@ -64,7 +64,7 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
     @Mutable
     @Shadow @Final private DensityFunction delegate;
 
-    @WrapMethod(method = "sample")
+    @WrapMethod(method = "compute")
     private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
         if (pos instanceof NoiseChunk) {
             return original.call(pos);

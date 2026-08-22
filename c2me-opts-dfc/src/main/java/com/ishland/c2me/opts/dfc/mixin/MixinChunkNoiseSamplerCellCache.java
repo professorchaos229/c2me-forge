@@ -53,7 +53,7 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
     @Final
     private DensityFunction delegate;
 
-    @WrapMethod(method = "sample")
+    @WrapMethod(method = "compute")
     private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
         if (pos instanceof NoiseChunk) {
             return original.call(pos);
@@ -78,7 +78,7 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
                     && inCellY < cellHeight
                     && inCellZ < cellWidth
                     ? this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ]
-                    : this.delegate.sample(pos);
+                    : this.delegate.compute(pos);
         }
         return original.call(pos);
     }

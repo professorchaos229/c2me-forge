@@ -35,10 +35,10 @@ public interface ICompiledCachingAwareVisitor {
     public static ArgumentVisitor c2me$getArgumentVisitor(DensityFunction.Visitor visitor) {
         return next -> {
             if (next instanceof DensityFunction df) {
-                return df.apply(visitor);
+                return df.mapAll(visitor);
             }
             if (next instanceof DensityFunction.NoiseHolder noise) {
-                return visitor.apply(noise);
+                return visitor.visitNoise(noise);
             }
             return next;
         };

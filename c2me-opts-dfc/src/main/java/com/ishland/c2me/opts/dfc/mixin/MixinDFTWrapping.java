@@ -64,7 +64,7 @@ public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctio
     @Override
     public boolean c2me$isActualCache() {
         return switch (this.type()) {
-            case FLAT_CACHE, CACHE_ALL_IN_CELL, CACHE2D, CACHE_ONCE -> true;
+            case FlatCache, CacheAllInCell, Cache2D, CacheOnce -> true;
             default -> false;
         };
     }
@@ -76,7 +76,7 @@ public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctio
 
     @Override
     public String c2me$describeCacheLike() {
-        return "wrapping, " + this.type().asString();
+        return "wrapping, " + this.type().getSerializedName();
     }
 
     @Override
@@ -86,7 +86,7 @@ public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctio
     }
 
     @Override
-    public DensityFunction apply(Visitor visitor) {
-        return visitor.apply(this.c2me$withDelegate(this.wrapped().apply(visitor)));
+    public DensityFunction mapAll(Visitor visitor) {
+        return visitor.apply(this.c2me$withDelegate(this.wrapped().mapAll(visitor)));
     }
 }

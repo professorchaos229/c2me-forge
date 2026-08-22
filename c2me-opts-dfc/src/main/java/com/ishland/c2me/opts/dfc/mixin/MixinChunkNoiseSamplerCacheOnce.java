@@ -53,7 +53,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
     private int[] c2me$lastZa;
     private double[] c2me$lastValuea;
 
-    @WrapMethod(method = "sample")
+    @WrapMethod(method = "compute")
     private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
         if (pos instanceof NoiseChunk) {
             return original.call(pos);
@@ -71,7 +71,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
         if (!Double.isNaN(c2me$lastValue) && c2me$lastX == blockX && c2me$lastY == blockY && c2me$lastZ == blockZ) {
             return c2me$lastValue;
         }
-        double sample = this.delegate.sample(pos);
+        double sample = this.delegate.compute(pos);
         c2me$lastValue = sample;
         c2me$lastX = blockX;
         c2me$lastY = blockY;
@@ -79,7 +79,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
         return sample;
     }
 
-    @WrapMethod(method = "fill")
+    @WrapMethod(method = "fillArray")
     private void wrapFill(double[] densities, DensityFunction.ContextProvider applier, Operation<Void> original) {
         if (applier instanceof NoiseChunk) {
             original.call(densities, applier);
@@ -89,7 +89,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
             if (c2me$lastValuea != null && Arrays.equals(ap.getY(), c2me$lastYa) && Arrays.equals(ap.getX(), c2me$lastXa) && Arrays.equals(ap.getZ(), c2me$lastZa)) {
                 System.arraycopy(c2me$lastValuea, 0, densities, 0, c2me$lastValuea.length);
             } else {
-                this.delegate.fill(densities, applier);
+                this.delegate.fillArray(densities, applier);
                 this.c2me$lastValuea = Arrays.copyOf(densities, densities.length);
                 this.c2me$lastXa = ap.getX();
                 this.c2me$lastYa = ap.getY();
@@ -97,7 +97,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
             }
             return;
         }
-        this.delegate.fill(densities, applier);
+        this.delegate.fillArray(densities, applier);
     }
 
     @Override

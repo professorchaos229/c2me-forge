@@ -62,10 +62,10 @@ public class MixinNoiseRouter implements NoiseRouterExtension {
         return this.c2me$originalNoiseRouter;
     }
 
-    @Inject(method = "apply", at = @At("RETURN"))
+    @Inject(method = "mapAll", at = @At("RETURN"))
     private void postApply(DensityFunction.Visitor visitor, CallbackInfoReturnable<NoiseRouter> cir) {
         if (this.c2me$finalFinalDensity != null) {
-            ((MixinNoiseRouter) (Object) cir.getReturnValue()).c2me$finalFinalDensity = this.c2me$finalFinalDensity.apply(visitor);
+            ((MixinNoiseRouter) (Object) cir.getReturnValue()).c2me$finalFinalDensity = this.c2me$finalFinalDensity.mapAll(visitor);
         }
         ((MixinNoiseRouter) (Object) cir.getReturnValue()).c2me$originalNoiseRouter = this.c2me$originalNoiseRouter;
     }

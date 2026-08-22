@@ -36,29 +36,29 @@ import java.util.Arrays;
 @Mixin(PerlinNoise.class)
 public class MixinOctavePerlinNoiseSampler {
 
-    @Shadow @Final private ImprovedNoise[] octaveSamplers;
+    @Shadow @Final private ImprovedNoise[] noiseLevels;
 
     @Shadow @Final private DoubleList amplitudes;
 
-    @Shadow @Final private double persistence;
+    @Shadow @Final private double lowestFreqValueFactor;
 
-    @Shadow @Final private double lacunarity;
+    @Shadow @Final private double lowestFreqInputFactor;
 
     @Override
     public boolean equals(Object object) {
         if (this == object) return true;
         if (object == null || getClass() != object.getClass()) return false;
         MixinOctavePerlinNoiseSampler that = (MixinOctavePerlinNoiseSampler) object;
-        return Double.compare(persistence, that.persistence) == 0 && Double.compare(lacunarity, that.lacunarity) == 0 && Arrays.equals(octaveSamplers, that.octaveSamplers) && Arrays.equals(amplitudes.toDoubleArray(), that.amplitudes.toDoubleArray());
+        return Double.compare(lowestFreqValueFactor, that.lowestFreqValueFactor) == 0 && Double.compare(lowestFreqInputFactor, that.lowestFreqInputFactor) == 0 && Arrays.equals(noiseLevels, that.noiseLevels) && Arrays.equals(amplitudes.toDoubleArray(), that.amplitudes.toDoubleArray());
     }
 
     @Override
     public int hashCode() {
         int result = 1;
-        result = 31 * result + Arrays.hashCode(octaveSamplers);
+        result = 31 * result + Arrays.hashCode(noiseLevels);
         result = 31 * result + Arrays.hashCode(amplitudes.toDoubleArray());
-        result = 31 * result + Double.hashCode(persistence);
-        result = 31 * result + Double.hashCode(lacunarity);
+        result = 31 * result + Double.hashCode(lowestFreqValueFactor);
+        result = 31 * result + Double.hashCode(lowestFreqInputFactor);
         return result;
     }
 }

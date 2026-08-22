@@ -44,10 +44,10 @@ public class MixinDFTBinaryOperation {
 
     @Shadow @Final private DensityFunction argument2;
 
-    @Inject(method = "fill", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "fillArray", at = @At("HEAD"), cancellable = true)
     private void wrapFill(double[] densities, DensityFunction.ContextProvider applier, CallbackInfo ci) {
         if (this.type == DensityFunctions.TwoArgumentSimpleFunction.Type.ADD) {
-            this.argument1.fill(densities, applier);
+            this.argument1.fillArray(densities, applier);
             double[] ds;
 
             DfcObjectCache dfcObjectCache = applier instanceof IDfcObjectCacheCapable arrayCacheCapable ? arrayCacheCapable.c2me$getDfcObjectCache() : null;
@@ -58,7 +58,7 @@ public class MixinDFTBinaryOperation {
                 ds = new double[densities.length];
             }
 
-            this.argument2.fill(ds, applier);
+            this.argument2.fillArray(ds, applier);
 
             for (int i = 0; i < densities.length; i++) {
                 densities[i] += ds[i];

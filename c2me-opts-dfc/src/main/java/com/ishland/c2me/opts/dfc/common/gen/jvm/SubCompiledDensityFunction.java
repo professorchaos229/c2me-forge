@@ -76,7 +76,7 @@ public class SubCompiledDensityFunction extends AbstractCompiledDensityFunction 
     }
 
     @Override
-    public DensityFunction apply(Visitor visitor) {
+    public DensityFunction mapAll(Visitor visitor) {
         if (this.getClass() != SubCompiledDensityFunction.class) {
             throw new AbstractMethodError();
         }
@@ -85,12 +85,12 @@ public class SubCompiledDensityFunction extends AbstractCompiledDensityFunction 
             if (fallback1 == null) {
                 throw new IllegalStateException("blendingFallback is no more");
             }
-            return fallback1.apply(visitor);
+            return fallback1.mapAll(visitor);
         }
         boolean modified = false;
         Supplier<DensityFunction> fallback = this.blendingFallback != null ? Suppliers.memoize(() -> {
             DensityFunction densityFunction = this.blendingFallback.get();
-            return densityFunction != null ? densityFunction.apply(visitor) : null;
+            return densityFunction != null ? densityFunction.mapAll(visitor) : null;
         }) : null;
         if (fallback != this.blendingFallback) {
             modified = true;

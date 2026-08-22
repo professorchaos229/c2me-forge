@@ -73,13 +73,13 @@ public class CompiledDensityFunction extends AbstractCompiledDensityFunction {
     }
 
     @Override
-    public DensityFunction apply(Visitor visitor) {
+    public DensityFunction mapAll(Visitor visitor) {
         if (visitor instanceof IBlendingAwareVisitor blendingAwareVisitor && blendingAwareVisitor.c2me$isBlendingEnabled()) {
             DensityFunction fallback1 = this.getFallback();
             if (fallback1 == null) {
                 throw new IllegalStateException("blendingFallback is no more");
             }
-            return fallback1.apply(visitor);
+            return fallback1.mapAll(visitor);
         }
         CompiledEntry compiledEntry = this.compiledEntry;
         ISingleMethod singleMethod = this.singleMethod;

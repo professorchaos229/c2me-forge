@@ -515,7 +515,7 @@ public class BytecodeGen {
             StringBuilder b = new StringBuilder();
             b.append(node.getClass().getSimpleName());
             if (node instanceof CacheLikeNode cacheLikeNode && (Object) cacheLikeNode.getCacheLike() instanceof DensityFunctions.Marker wrapping) {
-                b.append('_').append(wrapping.type().asString());
+                b.append('_').append(wrapping.type().getSerializedName());
             }
             return nextMethodName(b.toString());
         }

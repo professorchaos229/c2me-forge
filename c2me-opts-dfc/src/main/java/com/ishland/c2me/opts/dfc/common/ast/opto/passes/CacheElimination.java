@@ -39,7 +39,7 @@ public class CacheElimination implements AstTransformer {
     @Override
     public AstNode transform(AstNode astNode) {
         if (astNode instanceof CacheLikeNode cacheLikeNode && (Object) cacheLikeNode.getCacheLike() instanceof DensityFunctions.Marker wrapping) {
-            if (wrapping.type() == DensityFunctions.Marker.Type.FLAT_CACHE) {
+            if (wrapping.type() == DensityFunctions.Marker.Type.FlatCache) {
                 AstNode transformed = cacheLikeNode.getDelegate().transform(CacheLikeStripper.INSTANCE);
                 if (transformed != cacheLikeNode.getDelegate()) {
                     return new CacheLikeNode(cacheLikeNode.getCacheLike(), transformed);

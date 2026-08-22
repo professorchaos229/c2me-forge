@@ -31,13 +31,13 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 public record FindTopSurface(DensityFunction delegate, DensityFunction upperBound, int lowerBound, int cellHeight) implements DensityFunction {
 
     @Override
-    public double sample(final DensityFunction.FunctionContext pos) {
-        int topY = Mth.floor(this.upperBound.sample(pos) / this.cellHeight) * this.cellHeight;
+    public double compute(final DensityFunction.FunctionContext pos) {
+        int topY = Mth.floor(this.upperBound.compute(pos) / this.cellHeight) * this.cellHeight;
         if (topY <= this.lowerBound) {
             return this.lowerBound;
         } else {
             for (int blockY = topY; blockY >= this.lowerBound; blockY -= this.cellHeight) {
-                if (this.delegate.sample(new DensityFunction.UnblendedNoisePos(pos.blockX(), blockY, pos.blockZ())) > 0.0) {
+                if (this.delegate.compute(new DensityFunction.SinglePointContext(pos.blockX(), blockY, pos.blockZ())) > 0.0) {
                     return blockY;
                 }
             }
@@ -47,13 +47,13 @@ public record FindTopSurface(DensityFunction delegate, DensityFunction upperBoun
     }
 
     @Override
-    public void fill(final double[] densities, final DensityFunction.ContextProvider applier) {
-        applier.fill(densities, this);
+    public void fillArray(final double[] densities, final DensityFunction.ContextProvider applier) {
+        applier.fillAllDirectly(densities, this);
     }
 
     @Override
-    public DensityFunction apply(final DensityFunction.Visitor visitor) {
-        return visitor.apply(new FindTopSurface(this.delegate.apply(visitor), this.upperBound.apply(visitor), this.lowerBound, this.cellHeight));
+    public DensityFunction mapAll(final DensityFunction.Visitor visitor) {
+        return visitor.apply(new FindTopSurface(this.delegate.mapAll(visitor), this.upperBound.mapAll(visitor), this.lowerBound, this.cellHeight));
     }
 
     @Override
@@ -67,7 +67,7 @@ public record FindTopSurface(DensityFunction delegate, DensityFunction upperBoun
     }
 
     @Override
-    public KeyDispatchDataCodec<? extends DensityFunction> getCodecHolder() {
+    public KeyDispatchDataCodec<? extends DensityFunction> codec() {
         throw new UnsupportedOperationException();
     }
 

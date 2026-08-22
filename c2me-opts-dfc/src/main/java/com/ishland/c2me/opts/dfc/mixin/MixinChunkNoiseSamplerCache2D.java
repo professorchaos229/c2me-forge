@@ -46,7 +46,7 @@ public abstract class MixinChunkNoiseSamplerCache2D implements IFastCacheLike {
 
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
-        long l = ChunkPos.toLong(x, z);
+        long l = ChunkPos.asLong(x, z);
         if (this.lastSamplingColumnPos == l) {
             return this.lastSamplingResult;
         } else {
@@ -61,7 +61,7 @@ public abstract class MixinChunkNoiseSamplerCache2D implements IFastCacheLike {
 
     @Override
     public void c2me$cache(int x, int y, int z, EvalType evalType, double cached) {
-        this.lastSamplingColumnPos = ChunkPos.toLong(x, z);
+        this.lastSamplingColumnPos = ChunkPos.asLong(x, z);
         this.lastSamplingResult = cached;
     }
 
