@@ -34,6 +34,7 @@ import com.ishland.c2me.opts.dfc.common.ast.binary.MulNode;
 import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF64Node;
 import com.ishland.c2me.opts.dfc.common.ast.integration.lithostitched.*;
 import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigClampBindings;
+import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigConstantBindings;
 import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.ConfigNoiseBindings;
 import com.ishland.c2me.opts.dfc.common.ast.integration.tectonic.InvertBindings;
 import com.ishland.c2me.opts.dfc.common.ast.misc.BeardifierNode;
@@ -210,6 +211,8 @@ public class McToAst {
             ConfigClampBindings.register(REGISTRY);
             ConfigNoiseBindings.register(REGISTRY);
             InvertBindings.register(REGISTRY);
+            ConfigConstantBindings.register(REGISTRY);
+            MergedDensityFunctionBindings.register(REGISTRY);
         }
     }
 

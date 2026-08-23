@@ -75,7 +75,16 @@ public class ConfigNoiseBindings {
                 mh_scale = MethodHandles.lookup().findVirtual(class_ConfigNoise, "scale", MethodType.methodType(double.class));
                 mh_multiplier = MethodHandles.lookup().findVirtual(class_ConfigNoise, "multiplier", MethodType.methodType(double.class));
                 mh_offset = MethodHandles.lookup().findVirtual(class_ConfigNoise, "offset", MethodType.methodType(double.class));
-                mh_smootherScaling = MethodHandles.lookup().findVirtual(class_ConfigNoise, "smootherScaling", MethodType.methodType(boolean.class));
+                // Optional: Tectonic gained smootherScaling after the 1.20.1 line. On builds
+                // without it (3.0.17 ships none) the behaviour is the non-smoother branch, so
+                // a missing accessor must not disable the binding -- that would drop every
+                // graph touching ConfigNoise back to the interpreted path, silently.
+                try {
+                    mh_smootherScaling = MethodHandles.lookup().findVirtual(class_ConfigNoise, "smootherScaling", MethodType.methodType(boolean.class));
+                } catch (NoSuchMethodException e) {
+                    LOGGER.info("tectonic ConfigNoise has no smootherScaling (pre-1.21 Tectonic); assuming false");
+                    mh_smootherScaling = null;
+                }
                 available = true;
                 LOGGER.info("Bound to tectonic dev.worldgen.tectonic.worldgen.densityfunction.ConfigNoise");
             } catch (Throwable t) {
@@ -99,7 +108,7 @@ public class ConfigNoiseBindings {
 
         registry.registerExactMatch((Class<? extends DensityFunction>) CLASS_ConfigNoise, function -> {
             try {
-                if ((boolean) MH_smootherScaling.invoke(function)) {
+                if (MH_smootherScaling != null && (boolean) MH_smootherScaling.invoke(function)) {
                     return new AddNode(
                             new MulNode(
                                     new GenericShiftedNoiseNode(
