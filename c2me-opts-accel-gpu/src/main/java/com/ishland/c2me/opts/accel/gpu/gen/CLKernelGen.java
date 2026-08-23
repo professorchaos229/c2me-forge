@@ -41,6 +41,7 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.RangeChoiceNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.YClampedGradientNode;
 import com.ishland.c2me.opts.dfc.common.ast.noise.DFTWeirdScaledSamplerNode;
 import com.ishland.c2me.opts.dfc.common.ast.noise.GenericShiftedNoiseNode;
+import com.ishland.c2me.opts.dfc.common.ast.spline.SplineNormalNode;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import com.ishland.c2me.opts.dfc.common.ast.unary.AbsNode;
@@ -194,6 +195,45 @@ public class CLKernelGen {
             ctx.append("}");
             return out;
         });
+        // --- splines -------------------------------------------------------------------------
+        // CubicSpline.Multipoint.apply, transcribed. Evaluated in float throughout, because
+        // vanilla does: the coordinate, the point values and the interpolation are all float,
+        // and doing it in double gives different terrain.
+        //
+        // Emitted as an if/else chain over the intervals rather than a loop, so that only the
+        // one or two point values the chosen interval needs are evaluated -- matching vanilla,
+        // where values.get(i).apply() is called lazily. Those values can be whole noise
+        // sub-graphs, so evaluating all of them would be both wrong and very slow.
+        register(SplineNormalNode.class, (node, ctx) -> {
+            String coordD = emit(node.coordinate, ctx);
+            String coord = ctx.declareFloat("splc", "(float)(" + coordD + ")");
+            String out = ctx.nextVar("spl");
+            ctx.append("float " + out + ";");
+
+            int last = node.locations.length - 1;
+            for (int i = 0; i <= last; i++) {
+                String test = i == 0
+                        ? "if (" + coord + " < " + fLiteral(node.locations[0]) + ") {"
+                        : "} else if (" + coord + " < " + fLiteral(node.locations[i]) + ") {";
+                ctx.append(test);
+                ctx.pushScope();
+                if (i == 0) {
+                    // below the first location: linear extension off point 0
+                    emitLinearExtend(ctx, out, coord, node, 0);
+                } else {
+                    emitSplineInterval(ctx, out, coord, node, i - 1);
+                }
+                ctx.popScope();
+            }
+            ctx.append("} else {");
+            ctx.pushScope();
+            // at or beyond the last location: linear extension off the last point
+            emitLinearExtend(ctx, out, coord, node, last);
+            ctx.popScope();
+            ctx.append("}");
+            return ctx.declare("splr", "(double) " + out);
+        });
+
         // --- noise ---------------------------------------------------------------------------
         // ShiftedNoise: the x/y/z scaling is already folded into the input sub-graphs by the
         // DFC frontend, so this only has to evaluate them and sample.
@@ -245,6 +285,60 @@ public class CLKernelGen {
             };
         }
         return noise;
+    }
+
+    /**
+     * CubicSpline.Multipoint.linearExtend at point {@code i}.
+     *
+     * <p>The {@code derivative == 0} short-circuit is reproduced rather than folded into the
+     * arithmetic: {@code v + 0 * (coord - loc)} is not identical to {@code v} when
+     * {@code coord - loc} is infinite or NaN, and spline coordinates do reach extremes.
+     */
+    private static void emitLinearExtend(CLGenContext ctx, String out, String coord,
+                                         SplineNormalNode node, int i) {
+        String v = emit(node.values[i], ctx);
+        String vf = ctx.declareFloat("splv", "(float)(" + v + ")");
+        if (node.derivatives[i] == 0.0f) {
+            ctx.append("    " + out + " = " + vf + ";");
+        } else {
+            ctx.append("    " + out + " = " + vf + " + " + fLiteral(node.derivatives[i])
+                    + " * (" + coord + " - " + fLiteral(node.locations[i]) + ");");
+        }
+    }
+
+    /** Cubic interpolation between spline points {@code i} and {@code i + 1}. */
+    private static void emitSplineInterval(CLGenContext ctx, String out, String coord,
+                                           SplineNormalNode node, int i) {
+        float loc0 = node.locations[i];
+        float loc1 = node.locations[i + 1];
+        String t = ctx.declareFloat("splt",
+                "(" + coord + " - " + fLiteral(loc0) + ") / (" + fLiteral(loc1) + " - " + fLiteral(loc0) + ")");
+
+        String v0 = ctx.declareFloat("splv", "(float)(" + emit(node.values[i], ctx) + ")");
+        String v1 = ctx.declareFloat("splv", "(float)(" + emit(node.values[i + 1], ctx) + ")");
+
+        String span = fLiteral(loc1) + " - " + fLiteral(loc0);
+        String d8 = ctx.declareFloat("spla",
+                fLiteral(node.derivatives[i]) + " * (" + span + ") - (" + v1 + " - " + v0 + ")");
+        String d9 = ctx.declareFloat("splb",
+                "-" + fLiteral(node.derivatives[i + 1]) + " * (" + span + ") + (" + v1 + " - " + v0 + ")");
+
+        // Mth.lerp(t, a, b) == a + t * (b - a); spelled out so the operation order matches
+        String lerpV = ctx.declareFloat("spll", v0 + " + " + t + " * (" + v1 + " - " + v0 + ")");
+        String lerpD = ctx.declareFloat("spld", d8 + " + " + t + " * (" + d9 + " - " + d8 + ")");
+        ctx.append("    " + out + " = " + lerpV + " + " + t + " * (1.0f - " + t + ") * " + lerpD + ";");
+    }
+
+    /** OpenCL C float literal, with the {@code f} suffix so it is not widened to double. */
+    public static String fLiteral(float value) {
+        if (Float.isNaN(value)) return "nan((uint) 0)";
+        if (value == Float.POSITIVE_INFINITY) return "INFINITY";
+        if (value == Float.NEGATIVE_INFINITY) return "(-INFINITY)";
+        String s = Float.toString(value);
+        if (s.contains("E")) {
+            s = String.format(java.util.Locale.ROOT, "%.9e", value);
+        }
+        return "(" + s + "f)";
     }
 
     private static String binary(AstNode left, AstNode right, String op, String prefix, CLGenContext ctx) {

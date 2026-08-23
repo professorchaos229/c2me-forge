@@ -66,4 +66,5 @@ tasks.register('checkNoiseParity', JavaExec) {
     javaLauncher = javaToolchains.launcherFor {
         languageVersion = JavaLanguageVersion.of(17)
     }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
 }
