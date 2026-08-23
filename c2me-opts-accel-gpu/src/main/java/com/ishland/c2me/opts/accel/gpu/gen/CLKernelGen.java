@@ -403,11 +403,39 @@ public class CLKernelGen {
 
     /** True if every node in the graph has an OpenCL emitter. */
     public static boolean isSupported(AstNode node) {
-        if (!EMITTERS.containsKey(node.getClass())) return false;
-        for (AstNode child : node.getChildren()) {
-            if (!isSupported(child)) return false;
+        return unsupportedTypes(node).isEmpty();
+    }
+
+    /**
+     * Every distinct node type in the graph with no OpenCL emitter.
+     *
+     * <p>Exists so a fallback can say *why* it happened. A graph that drops to the CPU because
+     * of one unbound density function is indistinguishable, from the outside, from GPU
+     * acceleration that is simply not helping -- and that is the most likely way for this whole
+     * feature to appear installed and do nothing. Reporting the offending type names turns a
+     * silent non-event into something actionable: usually a missing mod integration binding.
+     *
+     * <p>Note that an unknown density function does not reach here as itself. The DFC frontend
+     * wraps types it has no binding for in a DelegateNode, which calls back into the original
+     * function -- fine for the CPU backend, impossible on the GPU. So a DelegateNode in this
+     * set means "some mod's density function has no DFC binding", and the log line naming it
+     * is the pointer to which integration is missing.
+     */
+    public static java.util.Set<String> unsupportedTypes(AstNode node) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        collectUnsupported(node, out, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+        return out;
+    }
+
+    private static void collectUnsupported(AstNode node, java.util.Set<String> out,
+                                           java.util.Set<AstNode> seen) {
+        if (!seen.add(node)) return;
+        if (!EMITTERS.containsKey(node.getClass())) {
+            out.add(node.getClass().getName());
         }
-        return true;
+        for (AstNode child : node.getChildren()) {
+            collectUnsupported(child, out, seen);
+        }
     }
 
     /** Generates a complete kernel evaluating {@code root} at one position. */
