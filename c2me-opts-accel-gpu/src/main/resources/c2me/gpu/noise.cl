@@ -204,3 +204,74 @@ static inline double c2me_normal_noise(__global const uchar* permA,
                                  inputFactorB, valueFactorB, s, t, u);
     return (a + b) * valueFactor;
 }
+
+// ---------------------------------------------------------------------------------------
+// Indexed access.
+//
+// Generated kernels refer to noise by index rather than embedding its state, so that the
+// source depends only on the shape of the density graph and not on the world seed. Keeping
+// the source seed-independent is what lets a compiled program be cached and reused.
+//
+// Descriptor layout, 11 ints per noise (CLNoiseTable.DESC_STRIDE):
+//   [0..4]  first  half: permOffset, originsOffset, amplitudesOffset, maskOffset, octaveCount
+//   [5..9]  second half: same
+//   [10]    offset into the doubles block of 5 factors:
+//           inputFactorA, valueFactorA, inputFactorB, valueFactorB, valueFactor
+// ---------------------------------------------------------------------------------------
+#define C2ME_DESC_STRIDE 11
+
+static inline double c2me_perlin_indexed(__global const int* d, int base,
+                                         __global const uchar* perms,
+                                         __global const uchar* masks,
+                                         __global const double* doubles,
+                                         double inputFactor, double valueFactor,
+                                         double x, double y, double z) {
+    int permOffset       = d[base + 0];
+    int originsOffset    = d[base + 1];
+    int amplitudesOffset = d[base + 2];
+    int maskOffset       = d[base + 3];
+    int octaveCount      = d[base + 4];
+
+    double total = 0.0;
+    for (int i = 0; i < octaveCount; i++) {
+        if (masks[maskOffset + i] != 0) {
+            double n = c2me_improved_noise(
+                perms + permOffset + (i * 256),
+                doubles[originsOffset + i * 3 + 0],
+                doubles[originsOffset + i * 3 + 1],
+                doubles[originsOffset + i * 3 + 2],
+                c2me_wrap(x * inputFactor),
+                c2me_wrap(y * inputFactor),
+                c2me_wrap(z * inputFactor),
+                0.0, 0.0);
+            total += doubles[amplitudesOffset + i] * n * valueFactor;
+        }
+        inputFactor *= 2.0;
+        valueFactor /= 2.0;
+    }
+    return total;
+}
+
+static inline double c2me_noise_at(int index,
+                                   __global const int* desc,
+                                   __global const uchar* perms,
+                                   __global const uchar* masks,
+                                   __global const double* doubles,
+                                   double x, double y, double z) {
+    int base = index * C2ME_DESC_STRIDE;
+    int f = desc[base + 10];
+    double inputFactorA = doubles[f + 0];
+    double valueFactorA = doubles[f + 1];
+    double inputFactorB = doubles[f + 2];
+    double valueFactorB = doubles[f + 3];
+    double valueFactor  = doubles[f + 4];
+
+    double a = c2me_perlin_indexed(desc, base, perms, masks, doubles,
+                                   inputFactorA, valueFactorA, x, y, z);
+    double b = c2me_perlin_indexed(desc, base + 5, perms, masks, doubles,
+                                   inputFactorB, valueFactorB,
+                                   x * C2ME_NORMAL_INPUT_FACTOR,
+                                   y * C2ME_NORMAL_INPUT_FACTOR,
+                                   z * C2ME_NORMAL_INPUT_FACTOR);
+    return (a + b) * valueFactor;
+}
