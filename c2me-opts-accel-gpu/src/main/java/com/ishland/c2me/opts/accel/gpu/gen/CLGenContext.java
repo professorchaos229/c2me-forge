@@ -48,7 +48,11 @@ public class CLGenContext {
                     + "__global const int* c2me_noise_desc, "
                     + "__global const uchar* c2me_noise_perms, "
                     + "__global const uchar* c2me_noise_masks, "
-                    + "__global const double* c2me_noise_doubles";
+                    + "__global const double* c2me_noise_doubles, "
+                    + "__global const int* c2me_blend_desc, "
+                    + "__global const uchar* c2me_blend_perms, "
+                    + "__global const uchar* c2me_blend_masks, "
+                    + "__global const double* c2me_blend_doubles";
 
     private final StringBuilder body = new StringBuilder();
 
@@ -68,11 +72,24 @@ public class CLGenContext {
     }
     private final List<float[]> constantPool = new ObjectArrayList<>();
     private final CLNoiseTable noiseTable = new CLNoiseTable();
+    private final CLBlendedTable blendedTable = new CLBlendedTable();
     private int nextVar = 0;
 
     /** Noise state referenced by this graph, uploaded alongside the compiled kernel. */
     public CLNoiseTable noiseTable() {
         return this.noiseTable;
+    }
+
+    public CLBlendedTable blendedTable() {
+        return this.blendedTable;
+    }
+
+    /** Emits a BlendedNoise sample at the current block position. */
+    public String sampleBlended(net.minecraft.world.level.levelgen.synth.BlendedNoise noise) {
+        int index = this.blendedTable.intern(noise);
+        return declare("blended", "c2me_blended_noise(" + index
+                + ", c2me_blend_desc, c2me_blend_perms, c2me_blend_masks, c2me_blend_doubles, "
+                + "c2me_x, c2me_y, c2me_z)");
     }
 
     /**

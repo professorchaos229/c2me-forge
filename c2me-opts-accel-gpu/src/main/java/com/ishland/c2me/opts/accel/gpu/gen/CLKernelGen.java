@@ -34,7 +34,9 @@ import com.ishland.c2me.opts.dfc.common.ast.binary.MinShortNode;
 import com.ishland.c2me.opts.dfc.common.ast.binary.MulNode;
 import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF32Node;
 import com.ishland.c2me.opts.dfc.common.ast.conversion.ToF64Node;
+import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantF32Node;
+import com.ishland.c2me.opts.dfc.common.ast.misc.InterpolatedNoiseSamplerNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.RangeChoiceNode;
@@ -195,6 +197,16 @@ public class CLKernelGen {
             ctx.append("}");
             return out;
         });
+        // --- caches and delegates ------------------------------------------------------------
+        // Cache wrappers do not change the value, only when it is recomputed. Each GPU work
+        // item evaluates one position independently, so there is nothing to cache across and
+        // they are pass-through. The DFC's own CSE already removes the redundancy that the
+        // caches exist to avoid on the CPU.
+        register(CacheLikeNode.class, (node, ctx) -> emit(node.getDelegate(), ctx));
+
+        // BlendedNoise: the main terrain shape function.
+        register(InterpolatedNoiseSamplerNode.class, (node, ctx) -> ctx.sampleBlended(node.sampler));
+
         // --- splines -------------------------------------------------------------------------
         // CubicSpline.Multipoint.apply, transcribed. Evaluated in float throughout, because
         // vanilla does: the coordinate, the point values and the interpolation are all float,

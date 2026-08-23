@@ -40,3 +40,16 @@ __kernel void c2me_test_indexed_noise(
     out[i] = c2me_noise_at(noiseIndices[i], desc, perms, masks, doubles,
                            (double) xs[i], (double) ys[i], (double) zs[i]);
 }
+
+__kernel void c2me_test_blended_noise(
+        __global const int* xs,
+        __global const int* ys,
+        __global const int* zs,
+        __global const int* desc,
+        __global const uchar* perms,
+        __global const uchar* masks,
+        __global const double* doubles,
+        __global double* out) {
+    int i = get_global_id(0);
+    out[i] = c2me_blended_noise(0, desc, perms, masks, doubles, xs[i], ys[i], zs[i]);
+}

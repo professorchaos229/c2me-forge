@@ -290,3 +290,106 @@ static inline double c2me_spaghetti_rarity_3d(double v) {
     if (v < 0.0)  return 1.0;
     return v < 0.5 ? 1.5 : 2.0;
 }
+
+// ---------------------------------------------------------------------------------------
+// BlendedNoise -- the main terrain shape function.
+//
+// Three PerlinNoise instances (minLimit, maxLimit, main) sampled directly by octave. Note it
+// does NOT use PerlinNoise's amplitudes or lowest-frequency factors: it calls the octaves
+// itself and divides by the running scale, so only the permutation tables and origins matter.
+//
+// Two details that are easy to get wrong and produce plausible-looking but wrong terrain:
+//   * getOctaveNoise(i) indexes the octave array *in reverse*: noiseLevels[len - 1 - i].
+//   * It calls the five-argument ImprovedNoise.noise, so the y-quantisation path is live.
+//
+// The min/max limit loops are skipped entirely when the blend factor saturates, exactly as
+// vanilla does. That is a real short-circuit worth keeping -- it halves the work whenever the
+// terrain is fully in one regime.
+//
+// Descriptor, 13 ints: three blocks of {permOffset, originsOffset, maskOffset, octaveCount}
+// for minLimit, maxLimit and main, then the offset of 5 doubles:
+// xzMultiplier, yMultiplier, xzFactor, yFactor, smearScaleMultiplier.
+// ---------------------------------------------------------------------------------------
+#define C2ME_BLENDED_STRIDE 13
+
+static inline double c2me_blended_octave(__global const int* d, int base, int octave,
+                                         __global const uchar* perms,
+                                         __global const uchar* masks,
+                                         __global const double* doubles,
+                                         double x, double y, double z,
+                                         double gap, double clamp_) {
+    int octaveCount = d[base + 3];
+    // reversed indexing, matching PerlinNoise.getOctaveNoise
+    int i = octaveCount - 1 - octave;
+    if (i < 0 || masks[d[base + 2] + i] == 0) return 0.0;
+    int originsOffset = d[base + 1];
+    return c2me_improved_noise(
+        perms + d[base + 0] + (i * 256),
+        doubles[originsOffset + i * 3 + 0],
+        doubles[originsOffset + i * 3 + 1],
+        doubles[originsOffset + i * 3 + 2],
+        x, y, z, gap, clamp_);
+}
+
+static inline double c2me_blended_noise(int index,
+                                        __global const int* desc,
+                                        __global const uchar* perms,
+                                        __global const uchar* masks,
+                                        __global const double* doubles,
+                                        int bx, int by, int bz) {
+    int base = index * C2ME_BLENDED_STRIDE;
+    int f = desc[base + 12];
+    double xzMultiplier        = doubles[f + 0];
+    double yMultiplier         = doubles[f + 1];
+    double xzFactor            = doubles[f + 2];
+    double yFactor             = doubles[f + 3];
+    double smearScaleMultiplier = doubles[f + 4];
+
+    double d0 = (double) bx * xzMultiplier;
+    double d1 = (double) by * yMultiplier;
+    double d2 = (double) bz * xzMultiplier;
+    double d3 = d0 / xzFactor;
+    double d4 = d1 / yFactor;
+    double d5 = d2 / xzFactor;
+    double d6 = yMultiplier * smearScaleMultiplier;
+    double d7 = d6 / yFactor;
+
+    double d10 = 0.0;
+    double scale = 1.0;
+    for (int i = 0; i < 8; i++) {
+        d10 += c2me_blended_octave(desc, base + 8, i, perms, masks, doubles,
+                                   c2me_wrap(d3 * scale), c2me_wrap(d4 * scale),
+                                   c2me_wrap(d5 * scale),
+                                   d7 * scale, d4 * scale) / scale;
+        scale /= 2.0;
+    }
+
+    double blend = (d10 / 10.0 + 1.0) / 2.0;
+    bool skipMin = blend >= 1.0;
+    bool skipMax = blend <= 0.0;
+
+    double d8 = 0.0;
+    double d9 = 0.0;
+    scale = 1.0;
+    for (int j = 0; j < 16; j++) {
+        double d12 = c2me_wrap(d0 * scale);
+        double d13 = c2me_wrap(d1 * scale);
+        double d14 = c2me_wrap(d2 * scale);
+        double d15 = d6 * scale;
+        if (!skipMin) {
+            d8 += c2me_blended_octave(desc, base + 0, j, perms, masks, doubles,
+                                      d12, d13, d14, d15, d1 * scale) / scale;
+        }
+        if (!skipMax) {
+            d9 += c2me_blended_octave(desc, base + 4, j, perms, masks, doubles,
+                                      d12, d13, d14, d15, d1 * scale) / scale;
+        }
+        scale /= 2.0;
+    }
+
+    // Mth.clampedLerp(a, b, t)
+    double a = d8 / 512.0;
+    double b = d9 / 512.0;
+    double lerped = blend < 0.0 ? a : (blend > 1.0 ? b : a + blend * (b - a));
+    return lerped / 128.0;
+}
