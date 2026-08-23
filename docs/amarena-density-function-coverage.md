@@ -77,3 +77,31 @@ run and the GPU cannot. That log line is the pointer to which integration is mis
 
 **This inventory is static analysis, not a runtime check.** It is drawn from the jars and their
 JSON. Confirming it needs the game running with the pack's datapacks loaded.
+
+---
+
+# Dispatch cost and the batching requirement
+
+Measured on the RX 7900 XT (gfx1100) via `./gradlew :c2me-opts-accel-gpu:checkNoiseParity`:
+
+| positions per dispatch | throughput | time per dispatch |
+|---:|---:|---:|
+| 1,024 | 4.9 M pos/s | 209 µs |
+| 4,096 | 18.4 M pos/s | 222 µs |
+| 16,384 | 63.4 M pos/s | 258 µs |
+| 65,536 | 105.1 M pos/s | 624 µs |
+| 262,144 | 170.9 M pos/s | 1534 µs |
+| 1,048,576 | 173.1 M pos/s | 6060 µs |
+
+Fixed cost is ~210 µs per dispatch and throughput saturates near 173 M positions/s.
+
+Up to roughly 16k positions the dispatch time barely changes, which means that region of the
+table is almost entirely overhead — the card is idle for most of it. Persistent staging buffers
+and non-blocking transfers were tried and moved the floor only from ~290 µs to ~210 µs, so this
+is driver and queue latency rather than anything the host code can allocate its way out of.
+
+**One chunk's noise grid is a few thousand cell corners.** That lands at the far left of the
+table, where a dispatch buys 5–20 M pos/s out of an available 173. So worldgen must batch
+across chunks: 16–64 chunks per dispatch reaches 63–105 M pos/s. This is not a tuning knob to
+revisit later — per-chunk dispatch would leave most of the hardware unused, and is very likely
+why upstream hangs its GPU path off a region-level chunk status rather than a per-chunk hook.
