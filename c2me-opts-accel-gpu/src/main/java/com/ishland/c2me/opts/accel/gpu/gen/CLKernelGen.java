@@ -39,6 +39,10 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.RangeChoiceNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.YClampedGradientNode;
+import com.ishland.c2me.opts.dfc.common.ast.noise.DFTWeirdScaledSamplerNode;
+import com.ishland.c2me.opts.dfc.common.ast.noise.GenericShiftedNoiseNode;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import com.ishland.c2me.opts.dfc.common.ast.unary.AbsNode;
 import com.ishland.c2me.opts.dfc.common.ast.unary.CeilNode;
 import com.ishland.c2me.opts.dfc.common.ast.unary.CosNode;
@@ -114,8 +118,10 @@ public class CLKernelGen {
             String out = ctx.nextVar("minsh");
             ctx.append("double " + out + " = " + l + ";");
             ctx.append("if (" + l + " >= " + literal(node.rightMin) + ") {");
+            ctx.pushScope();
             String r = emit(node.right, ctx);
             ctx.append("    " + out + " = fmin(" + l + ", " + r + ");");
+            ctx.popScope();
             ctx.append("}");
             return out;
         });
@@ -124,8 +130,10 @@ public class CLKernelGen {
             String out = ctx.nextVar("maxsh");
             ctx.append("double " + out + " = " + l + ";");
             ctx.append("if (" + l + " <= " + literal(node.rightMax) + ") {");
+            ctx.pushScope();
             String r = emit(node.right, ctx);
             ctx.append("    " + out + " = fmax(" + l + ", " + r + ");");
+            ctx.popScope();
             ctx.append("}");
             return out;
         });
@@ -174,20 +182,69 @@ public class CLKernelGen {
             ctx.append("double " + out + ";");
             ctx.append("if (" + in + " >= " + literal(node.minInclusive)
                     + " && " + in + " < " + literal(node.maxExclusive) + ") {");
+            ctx.pushScope();
             String whenIn = emit(node.whenInRange, ctx);
             ctx.append("    " + out + " = " + whenIn + ";");
+            ctx.popScope();
             ctx.append("} else {");
+            ctx.pushScope();
             String whenOut = emit(node.whenOutOfRange, ctx);
             ctx.append("    " + out + " = " + whenOut + ";");
+            ctx.popScope();
             ctx.append("}");
             return out;
         });
+        // --- noise ---------------------------------------------------------------------------
+        // ShiftedNoise: the x/y/z scaling is already folded into the input sub-graphs by the
+        // DFC frontend, so this only has to evaluate them and sample.
+        register(GenericShiftedNoiseNode.class, (node, ctx) -> {
+            String x = emit(node.inputX, ctx);
+            String y = emit(node.inputY, ctx);
+            String z = emit(node.inputZ, ctx);
+            return ctx.sampleNoise(requireNoise(node.noise), x, y, z);
+        });
+
+        // WeirdScaledSampler: rarity = mapper(input); result = rarity * |noise(pos / rarity)|.
+        // Note the sample position is the raw block coordinate divided by the rarity, not the
+        // input value -- getting that wrong yields plausible-looking but entirely wrong caves.
+        register(DFTWeirdScaledSamplerNode.class, (node, ctx) -> {
+            String in = emit(node.input, ctx);
+            String rarityFn = switch (node.mapper) {
+                case TYPE1 -> "c2me_spaghetti_rarity_3d";
+                case TYPE2 -> "c2me_spaghetti_rarity_2d";
+            };
+            String rarity = ctx.declare("rarity", rarityFn + "(" + in + ")");
+            String sample = ctx.sampleNoise(requireNoise(node.noise),
+                    "((double) c2me_x) / " + rarity,
+                    "((double) c2me_y) / " + rarity,
+                    "((double) c2me_z) / " + rarity);
+            return ctx.declare("weird", rarity + " * fabs(" + sample + ")");
+        });
+
         register(YClampedGradientNode.class, (node, ctx) -> {
             String t = ctx.declare("ygt", "clamp(((double) c2me_y - " + literal(node.fromY) + ") / ("
                     + literal(node.toY) + " - " + literal(node.fromY) + "), 0.0, 1.0)");
             return ctx.declare("yg", literal(node.fromValue) + " + " + t + " * ("
                     + literal(node.toValue) + " - " + literal(node.fromValue) + ")");
         });
+    }
+
+    /**
+     * A NoiseHolder can legitimately hold a null sampler (vanilla treats that as constant
+     * zero), but the kernel has nothing to sample in that case. Rather than emit a silent zero
+     * that might mask a real problem, the graph is declared unsupported and falls back to CPU.
+     */
+    private static NormalNoise requireNoise(DensityFunction.NoiseHolder holder) {
+        NormalNoise noise = holder.noise();
+        if (noise == null) {
+            throw new UnsupportedNodeException(CoordinateNode.AXIS_X) {
+                @Override
+                public String getMessage() {
+                    return "Density function references a NoiseHolder with no sampler";
+                }
+            };
+        }
+        return noise;
     }
 
     private static String binary(AstNode left, AstNode right, String op, String prefix, CLGenContext ctx) {

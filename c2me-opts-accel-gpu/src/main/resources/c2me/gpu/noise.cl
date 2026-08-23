@@ -275,3 +275,18 @@ static inline double c2me_noise_at(int index,
                                    z * C2ME_NORMAL_INPUT_FACTOR);
     return (a + b) * valueFactor;
 }
+
+// NoiseRouterData.QuantizedSpaghettiRarity. Step functions, so they must be transcribed
+// exactly -- an interpolated approximation would change cave shape wholesale.
+static inline double c2me_spaghetti_rarity_2d(double v) {
+    if (v < -0.75) return 0.5;
+    if (v < -0.5)  return 0.75;
+    if (v < 0.5)   return 1.0;
+    return v < 0.75 ? 2.0 : 3.0;
+}
+
+static inline double c2me_spaghetti_rarity_3d(double v) {
+    if (v < -0.5) return 0.75;
+    if (v < 0.0)  return 1.0;
+    return v < 0.5 ? 1.5 : 2.0;
+}

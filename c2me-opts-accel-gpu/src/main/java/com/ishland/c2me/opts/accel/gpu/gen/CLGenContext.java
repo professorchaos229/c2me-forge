@@ -45,12 +45,49 @@ public class CLGenContext {
     /** Sampling position and the buffers a generated kernel reads from. */
     public static final String KERNEL_PARAMS =
             "const int c2me_x, const int c2me_y, const int c2me_z, "
-                    + "__global const float* c2me_data, __global const int* c2me_offsets";
+                    + "__global const int* c2me_noise_desc, "
+                    + "__global const uchar* c2me_noise_perms, "
+                    + "__global const uchar* c2me_noise_masks, "
+                    + "__global const double* c2me_noise_doubles";
 
     private final StringBuilder body = new StringBuilder();
-    private final Map<NodeKey, String> emitted = new Object2ObjectLinkedOpenHashMap<>();
+
+    /**
+     * Common-subexpression bindings, one map per open lexical scope.
+     *
+     * <p>A stack rather than a single map, and that matters for correctness rather than tidiness.
+     * A node first emitted inside a branch declares its variable inside that branch. Reusing the
+     * binding from a sibling branch would reference a variable that is both out of scope and,
+     * at runtime, never assigned -- the sibling branch is the one that did not execute. Scopes
+     * are popped on leaving a branch so those bindings simply stop being visible.
+     */
+    private final List<Map<NodeKey, String>> scopes = new ObjectArrayList<>();
+
+    {
+        this.scopes.add(new Object2ObjectLinkedOpenHashMap<>());
+    }
     private final List<float[]> constantPool = new ObjectArrayList<>();
+    private final CLNoiseTable noiseTable = new CLNoiseTable();
     private int nextVar = 0;
+
+    /** Noise state referenced by this graph, uploaded alongside the compiled kernel. */
+    public CLNoiseTable noiseTable() {
+        return this.noiseTable;
+    }
+
+    /**
+     * Emits a call sampling {@code noise} at the given coordinate expressions.
+     *
+     * <p>The noise index is baked into the source but the state is not, so the source stays a
+     * function of the graph shape alone and remains cacheable across worlds.
+     */
+    public String sampleNoise(net.minecraft.world.level.levelgen.synth.NormalNoise noise,
+                              String x, String y, String z) {
+        int index = this.noiseTable.intern(noise);
+        return declare("noise", "c2me_noise_at(" + index
+                + ", c2me_noise_desc, c2me_noise_perms, c2me_noise_masks, c2me_noise_doubles, "
+                + x + ", " + y + ", " + z + ")");
+    }
 
     /**
      * Identity for common-subexpression elimination.
@@ -76,13 +113,27 @@ public class CLGenContext {
         return "c2me_" + prefix + "_" + (this.nextVar++);
     }
 
-    /** Variable already holding this node's value, or null if it has not been emitted yet. */
+    /** Variable already holding this node's value in some open scope, or null. */
     public String lookup(AstNode node) {
-        return this.emitted.get(new NodeKey(node));
+        NodeKey key = new NodeKey(node);
+        for (int i = this.scopes.size() - 1; i >= 0; i--) {
+            String var = this.scopes.get(i).get(key);
+            if (var != null) return var;
+        }
+        return null;
     }
 
     public void remember(AstNode node, String var) {
-        this.emitted.put(new NodeKey(node), var);
+        this.scopes.get(this.scopes.size() - 1).put(new NodeKey(node), var);
+    }
+
+    /** Opens a lexical scope; bindings made after this are discarded by {@link #popScope()}. */
+    public void pushScope() {
+        this.scopes.add(new Object2ObjectLinkedOpenHashMap<>());
+    }
+
+    public void popScope() {
+        this.scopes.remove(this.scopes.size() - 1);
     }
 
     /** Declares a new double variable initialised to {@code expr} and returns its name. */
