@@ -48,6 +48,8 @@ import com.ishland.c2me.opts.dfc.common.ast.noise.DFTWeirdScaledSamplerNode;
 import com.ishland.c2me.opts.dfc.common.ast.noise.GenericShiftedNoiseNode;
 import com.ishland.c2me.opts.dfc.common.ast.spline.SplineNormalNode;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import com.ishland.c2me.opts.dfc.common.ast.unary.AbsNode;
 import com.ishland.c2me.opts.dfc.common.ast.unary.CeilNode;
@@ -82,6 +84,60 @@ public class CLKernelGen {
         public UnsupportedNodeException(AstNode node) {
             super("No OpenCL emitter for density function node type: " + node.getClass().getName());
         }
+
+        public UnsupportedNodeException(AstNode node, String what) {
+            super("No OpenCL emitter for " + what);
+        }
+    }
+
+    /** How a {@link CacheLikeNode} relates the delegate's value to its own. */
+    private enum CacheKind {
+        /** A true cache: same value, computed less often. */
+        PASS_THROUGH,
+        /** Quart-aligned x and z, y forced to zero. */
+        FLAT_CACHE,
+        /** Trilinear blend of cell corners; not a function of one position. */
+        INTERPOLATED,
+        /** Some cache-like this does not know about. */
+        UNKNOWN
+    }
+
+    private static CacheKind cacheKind(CacheLikeNode node) {
+        Object cache = node.getCacheLike();
+        if (cache instanceof DensityFunctions.Marker marker) {
+            // An unwrapped marker computes nothing of its own -- the caching appears only once
+            // a NoiseChunk wraps it. But a graph compiled before that wrapping will be evaluated
+            // after it, so the marker is judged by what it is going to become.
+            //
+            // Compared by name rather than against the enum constants on purpose: naming a
+            // constant loads DensityFunctions, whose static initialiser needs the registries,
+            // and this method is also called from the standalone parity harness where they are
+            // not bootstrapped. Reaching a Marker at all means the enum already exists.
+            return switch (marker.type().name()) {
+                case "Interpolated" -> CacheKind.INTERPOLATED;
+                case "FlatCache" -> CacheKind.FLAT_CACHE;
+                case "Cache2D", "CacheOnce", "CacheAllInCell" -> CacheKind.PASS_THROUGH;
+                default -> CacheKind.UNKNOWN;
+            };
+        }
+        if (cache instanceof NoiseChunk.NoiseInterpolator) return CacheKind.INTERPOLATED;
+        if (cache instanceof NoiseChunk.FlatCache) return CacheKind.FLAT_CACHE;
+        if (cache instanceof NoiseChunk.Cache2D
+                || cache instanceof NoiseChunk.CacheOnce
+                || cache instanceof NoiseChunk.CacheAllInCell) {
+            return CacheKind.PASS_THROUGH;
+        }
+        // Deliberately not optimistic. A cache-like from some mod may quantise or interpolate
+        // just as vanilla's two do, and guessing wrong changes terrain silently.
+        return CacheKind.UNKNOWN;
+    }
+
+    private static String describeCache(CacheLikeNode node) {
+        Object cache = node.getCacheLike();
+        String name = cache instanceof DensityFunctions.Marker marker
+                ? "marker " + marker.type()
+                : cache.getClass().getName();
+        return "cache-like density function: " + name;
     }
 
     private static final Map<Class<? extends AstNode>, CLEmitter<?>> EMITTERS =
@@ -98,9 +154,9 @@ public class CLKernelGen {
         register(ConstantF32Node.class, (node, ctx) ->
                 ctx.declare("constf", literal(node.getValue())));
         register(CoordinateNode.class, (node, ctx) -> switch (node.axis) {
-            case X -> ctx.declare("cx", "(double) c2me_x");
-            case Y -> ctx.declare("cy", "(double) c2me_y");
-            case Z -> ctx.declare("cz", "(double) c2me_z");
+            case X -> ctx.declare("cx", "(double)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")");
+            case Y -> ctx.declare("cy", "(double)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")");
+            case Z -> ctx.declare("cz", "(double)(" + ctx.coordinate(CLGenContext.AXIS_Z) + ")");
         });
 
         // --- binary ------------------------------------------------------------------------
@@ -213,11 +269,46 @@ public class CLKernelGen {
         // makes such a graph report itself unsupported instead of silently losing the node.
 
         // --- caches and delegates ------------------------------------------------------------
-        // Cache wrappers do not change the value, only when it is recomputed. Each GPU work
-        // item evaluates one position independently, so there is nothing to cache across and
-        // they are pass-through. The DFC's own CSE already removes the redundancy that the
-        // caches exist to avoid on the CPU.
-        register(CacheLikeNode.class, (node, ctx) -> emit(node.getDelegate(), ctx));
+        // Most of vanilla's "cache" wrappers really are caches: they change when a value is
+        // recomputed, not what it is. Each GPU work item evaluates one position on its own, so
+        // there is nothing to cache across and those are pass-through.
+        //
+        // Two of the five are not caches at all, and treating them as one silently changes the
+        // terrain:
+        //
+        //   flat_cache   samples at the quart-aligned position with y forced to zero, and hands
+        //                that one value to every block in the 4x4 column. Passing it through
+        //                would evaluate at the exact position instead -- close, never equal.
+        //   interpolated samples only the eight corners of a cell and returns a trilinear blend
+        //                between them. There is no position at which the delegate produces that
+        //                value, so it cannot be emitted pointwise at all.
+        //
+        // interpolated is therefore rejected, which is also what makes the integration work:
+        // the graph handed to the GPU is the *inside* of an interpolator, so no interpolator
+        // node appears within it, and one that did would be a nesting vanilla never produces.
+        register(CacheLikeNode.class, (node, ctx) -> {
+            CacheKind kind = cacheKind(node);
+            switch (kind) {
+                case PASS_THROUGH:
+                    return emit(node.getDelegate(), ctx);
+                case FLAT_CACHE: {
+                    // QuartPos.toBlock(QuartPos.fromBlock(v)) is (v >> 2) << 2 in Java, which is
+                    // v & ~3 in two's complement -- written as the mask because OpenCL C leaves
+                    // right shift of a negative signed value less pinned down than Java does.
+                    String x = ctx.nextVar("fcx");
+                    String z = ctx.nextVar("fcz");
+                    ctx.append("int " + x + " = " + ctx.coordinate(CLGenContext.AXIS_X) + " & ~3;");
+                    ctx.append("int " + z + " = " + ctx.coordinate(CLGenContext.AXIS_Z) + " & ~3;");
+                    ctx.pushCoordinates(x, "0", z);
+                    String value = emit(node.getDelegate(), ctx);
+                    ctx.popCoordinates();
+                    // Re-declared outside the substitution so callers may reuse it there.
+                    return ctx.declare("flatcache", value);
+                }
+                default:
+                    throw new UnsupportedNodeException(node, describeCache(node));
+            }
+        });
 
         // BlendedNoise: the main terrain shape function.
         register(InterpolatedNoiseSamplerNode.class, (node, ctx) -> ctx.sampleBlended(node.sampler));
@@ -290,14 +381,15 @@ public class CLKernelGen {
             };
             String rarity = ctx.declare("rarity", rarityFn + "(" + in + ")");
             String sample = ctx.sampleNoise(requireNoise(node.noise),
-                    "((double) c2me_x) / " + rarity,
-                    "((double) c2me_y) / " + rarity,
-                    "((double) c2me_z) / " + rarity);
+                    "((double)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")) / " + rarity,
+                    "((double)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")) / " + rarity,
+                    "((double)(" + ctx.coordinate(CLGenContext.AXIS_Z) + ")) / " + rarity);
             return ctx.declare("weird", rarity + " * fabs(" + sample + ")");
         });
 
         register(YClampedGradientNode.class, (node, ctx) -> {
-            String t = ctx.declare("ygt", "clamp(((double) c2me_y - " + literal(node.fromY) + ") / ("
+            String t = ctx.declare("ygt", "clamp(((double)("
+                    + ctx.coordinate(CLGenContext.AXIS_Y) + ") - " + literal(node.fromY) + ") / ("
                     + literal(node.toY) + " - " + literal(node.fromY) + "), 0.0, 1.0)");
             return ctx.declare("yg", literal(node.fromValue) + " + " + t + " * ("
                     + literal(node.toValue) + " - " + literal(node.fromValue) + ")");
@@ -455,6 +547,14 @@ public class CLKernelGen {
         if (!seen.add(node)) return;
         if (!EMITTERS.containsKey(node.getClass())) {
             out.add(node.getClass().getName());
+        } else if (node instanceof CacheLikeNode cacheLike) {
+            // Registered, but only for some of the things it can wrap. Reporting the kind
+            // rather than the class is what makes the log line say something useful: the class
+            // is always CacheLikeNode, the kind is why this graph did not compile.
+            CacheKind kind = cacheKind(cacheLike);
+            if (kind != CacheKind.PASS_THROUGH && kind != CacheKind.FLAT_CACHE) {
+                out.add(describeCache(cacheLike));
+            }
         }
         for (AstNode child : node.getChildren()) {
             collectUnsupported(child, out, seen);

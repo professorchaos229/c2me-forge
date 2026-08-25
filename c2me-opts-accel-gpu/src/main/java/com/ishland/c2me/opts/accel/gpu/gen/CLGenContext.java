@@ -66,10 +66,29 @@ public class CLGenContext {
      * at runtime, never assigned -- the sibling branch is the one that did not execute. Scopes
      * are popped on leaving a branch so those bindings simply stop being visible.
      */
-    private final List<Map<NodeKey, String>> scopes = new ObjectArrayList<>();
+    private final List<Scope> scopes = new ObjectArrayList<>();
+
+    /**
+     * @param barrier true if lookups must not see through this scope to the ones below it
+     */
+    private record Scope(Map<NodeKey, String> bindings, boolean barrier) {
+        Scope(boolean barrier) {
+            this(new Object2ObjectLinkedOpenHashMap<>(), barrier);
+        }
+    }
+
+    /**
+     * The integer expressions the current position is read from, innermost last.
+     *
+     * <p>Normally the kernel arguments. A {@code flat_cache} evaluates its contents at a
+     * quart-aligned position instead of the one being sampled, so it pushes substitutes here
+     * for the duration.
+     */
+    private final List<String[]> coordinates = new ObjectArrayList<>();
 
     {
-        this.scopes.add(new Object2ObjectLinkedOpenHashMap<>());
+        this.scopes.add(new Scope(false));
+        this.coordinates.add(new String[]{"c2me_x", "c2me_y", "c2me_z"});
     }
     private final List<float[]> constantPool = new ObjectArrayList<>();
     private final CLNoiseTable noiseTable = new CLNoiseTable();
@@ -110,7 +129,7 @@ public class CLGenContext {
             this.simplexIndices.put(endIslandsFunction, index);
         }
         return declare("endisl", "c2me_end_islands(c2me_simplex_perm + " + (index * 512)
-                + ", c2me_x, c2me_z)");
+                + ", " + coordinate(AXIS_X) + ", " + coordinate(AXIS_Z) + ")");
     }
 
     /** Emits a BlendedNoise sample at the current block position. */
@@ -118,7 +137,8 @@ public class CLGenContext {
         int index = this.blendedTable.intern(noise);
         return declare("blended", "c2me_blended_noise(" + index
                 + ", c2me_blend_desc, c2me_blend_perms, c2me_blend_masks, c2me_blend_doubles, "
-                + "c2me_x, c2me_y, c2me_z)");
+                + coordinate(AXIS_X) + ", " + coordinate(AXIS_Y) + ", "
+                + coordinate(AXIS_Z) + ")");
     }
 
     /**
@@ -163,22 +183,51 @@ public class CLGenContext {
     public String lookup(AstNode node) {
         NodeKey key = new NodeKey(node);
         for (int i = this.scopes.size() - 1; i >= 0; i--) {
-            String var = this.scopes.get(i).get(key);
+            Scope scope = this.scopes.get(i);
+            String var = scope.bindings().get(key);
             if (var != null) return var;
+            if (scope.barrier()) return null;
         }
         return null;
     }
 
     public void remember(AstNode node, String var) {
-        this.scopes.get(this.scopes.size() - 1).put(new NodeKey(node), var);
+        this.scopes.get(this.scopes.size() - 1).bindings().put(new NodeKey(node), var);
     }
 
     /** Opens a lexical scope; bindings made after this are discarded by {@link #popScope()}. */
     public void pushScope() {
-        this.scopes.add(new Object2ObjectLinkedOpenHashMap<>());
+        this.scopes.add(new Scope(false));
     }
 
     public void popScope() {
+        this.scopes.remove(this.scopes.size() - 1);
+    }
+
+    public static final int AXIS_X = 0;
+    public static final int AXIS_Y = 1;
+    public static final int AXIS_Z = 2;
+
+    /** Integer expression for the axis currently being sampled. */
+    public String coordinate(int axis) {
+        return this.coordinates.get(this.coordinates.size() - 1)[axis];
+    }
+
+    /**
+     * Evaluates what follows at a different position.
+     *
+     * <p>Opens a barrier scope as well as substituting, and the barrier is the whole point:
+     * a value computed from the outer position is not the same value here, so reusing it would
+     * be wrong. Common-subexpression elimination therefore starts fresh inside, and picks up
+     * again from the outer bindings once {@link #popCoordinates()} restores the position.
+     */
+    public void pushCoordinates(String x, String y, String z) {
+        this.coordinates.add(new String[]{x, y, z});
+        this.scopes.add(new Scope(true));
+    }
+
+    public void popCoordinates() {
+        this.coordinates.remove(this.coordinates.size() - 1);
         this.scopes.remove(this.scopes.size() - 1);
     }
 
