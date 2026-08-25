@@ -24,23 +24,23 @@
 
 package com.ishland.c2me.opts.math.mixin;
 
-import net.minecraft.util.math.noise.PerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(value = PerlinNoiseSampler.class, priority = 1090)
+@Mixin(value = ImprovedNoise.class, priority = 1090)
 public abstract class MixinPerlinNoiseSampler {
 
-    @Shadow @Final public double originY;
+    @Shadow @Final public double yo;
 
-    @Shadow @Final public double originX;
+    @Shadow @Final public double xo;
 
-    @Shadow @Final public double originZ;
+    @Shadow @Final public double zo;
 
-    @Shadow @Final private byte[] permutation;
+    @Shadow @Final private byte[] p;
 
     @Unique
     private static final double[] FLAT_SIMPLEX_GRAD = new double[]{
@@ -68,10 +68,10 @@ public abstract class MixinPerlinNoiseSampler {
      */
     @Deprecated
     @Overwrite
-    public double sample(double x, double y, double z, double yScale, double yMax) {
-        double d = x + this.originX;
-        double e = y + this.originY;
-        double f = z + this.originZ;
+    public double noise(double x, double y, double z, double yScale, double yMax) {
+        double d = x + this.xo;
+        double e = y + this.yo;
+        double f = z + this.zo;
         double i = Math.floor(d);
         double j = Math.floor(e);
         double k = Math.floor(f);
@@ -90,7 +90,7 @@ public abstract class MixinPerlinNoiseSampler {
             o = Math.floor(m / yScale + 1.0E-7F) * yScale;
         }
 
-        return this.sample((int) i, (int) j, (int) k, g, h - o, l, h);
+        return this.sampleAndLerp((int) i, (int) j, (int) k, g, h - o, l, h);
     }
 
     /**
@@ -98,20 +98,20 @@ public abstract class MixinPerlinNoiseSampler {
      * @reason inline math & small optimization: remove frequent type conversions and redundant ops
      */
     @Overwrite
-    private double sample(int sectionX, int sectionY, int sectionZ, double localX, double localY, double localZ, double fadeLocalX) {
+    private double sampleAndLerp(int sectionX, int sectionY, int sectionZ, double localX, double localY, double localZ, double fadeLocalX) {
         // TODO [VanillaCopy] but optimized
         final int var0 = sectionX & 0xFF;
         final int var1 = (sectionX + 1) & 0xFF;
-        final int var2 = this.permutation[var0] & 0xFF;
-        final int var3 = this.permutation[var1] & 0xFF;
+        final int var2 = this.p[var0] & 0xFF;
+        final int var3 = this.p[var1] & 0xFF;
         final int var4 = (var2 + sectionY) & 0xFF;
         final int var5 = (var3 + sectionY) & 0xFF;
         final int var6 = (var2 + sectionY + 1) & 0xFF;
         final int var7 = (var3 + sectionY + 1) & 0xFF;
-        final int var8 = this.permutation[var4] & 0xFF;
-        final int var9 = this.permutation[var5] & 0xFF;
-        final int var10 = this.permutation[var6] & 0xFF;
-        final int var11 = this.permutation[var7] & 0xFF;
+        final int var8 = this.p[var4] & 0xFF;
+        final int var9 = this.p[var5] & 0xFF;
+        final int var10 = this.p[var6] & 0xFF;
+        final int var11 = this.p[var7] & 0xFF;
 
         final int var12 = (var8 + sectionZ) & 0xFF;
         final int var13 = (var9 + sectionZ) & 0xFF;
@@ -121,14 +121,14 @@ public abstract class MixinPerlinNoiseSampler {
         final int var17 = (var9 + sectionZ + 1) & 0xFF;
         final int var18 = (var10 + sectionZ + 1) & 0xFF;
         final int var19 = (var11 + sectionZ + 1) & 0xFF;
-        final int var20 = (this.permutation[var12] & 15) << 2;
-        final int var21 = (this.permutation[var13] & 15) << 2;
-        final int var22 = (this.permutation[var14] & 15) << 2;
-        final int var23 = (this.permutation[var15] & 15) << 2;
-        final int var24 = (this.permutation[var16] & 15) << 2;
-        final int var25 = (this.permutation[var17] & 15) << 2;
-        final int var26 = (this.permutation[var18] & 15) << 2;
-        final int var27 = (this.permutation[var19] & 15) << 2;
+        final int var20 = (this.p[var12] & 15) << 2;
+        final int var21 = (this.p[var13] & 15) << 2;
+        final int var22 = (this.p[var14] & 15) << 2;
+        final int var23 = (this.p[var15] & 15) << 2;
+        final int var24 = (this.p[var16] & 15) << 2;
+        final int var25 = (this.p[var17] & 15) << 2;
+        final int var26 = (this.p[var18] & 15) << 2;
+        final int var27 = (this.p[var19] & 15) << 2;
         final double var60 = localX - 1.0;
         final double var61 = localY - 1.0;
         final double var62 = localZ - 1.0;

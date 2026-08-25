@@ -41,6 +41,12 @@ ext.moduleProjects = [
         // ':c2me-rewrites-chunk-system',
         // ':c2me-opts-natives-math',
         ':c2me-opts-accel-gpu',
+        ':c2me-opts-math',
+        ':c2me-opts-worldgen-general',
+        ':c2me-opts-src',
+        ':c2me-fixes-chunkio-threading-issues',
+        ':c2me-fixes-general-threading-issues',
+        ':c2me-threading-lighting',
 ]
 
 minecraft {

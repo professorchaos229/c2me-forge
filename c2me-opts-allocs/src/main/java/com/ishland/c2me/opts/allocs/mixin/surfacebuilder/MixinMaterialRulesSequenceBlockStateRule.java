@@ -24,8 +24,8 @@
 
 package com.ishland.c2me.opts.allocs.mixin.surfacebuilder;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.world.gen.surfacebuilder.MaterialRules;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,16 +38,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(MaterialRules.SequenceBlockStateRule.class)
+@Mixin(SurfaceRules.SequenceBlockStateRule.class)
 public class MixinMaterialRulesSequenceBlockStateRule {
 
-    @Shadow @Final private List<MaterialRules.BlockStateRule> rules;
+    @Shadow @Final private List<SurfaceRules.BlockStateRule> rules;
     @Unique
-    private MaterialRules.BlockStateRule[] rulesArray;
+    private SurfaceRules.BlockStateRule[] rulesArray;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo ci) {
-        this.rulesArray = this.rules.toArray(MaterialRules.BlockStateRule[]::new);
+        this.rulesArray = this.rules.toArray(SurfaceRules.BlockStateRule[]::new);
     }
 
     /**
@@ -57,7 +57,7 @@ public class MixinMaterialRulesSequenceBlockStateRule {
     @Overwrite
     public @Nullable BlockState tryApply(int i, int j, int k) {
         // TODO [VanillaCopy]
-        for(MaterialRules.BlockStateRule blockStateRule : this.rulesArray) {
+        for(SurfaceRules.BlockStateRule blockStateRule : this.rulesArray) {
             BlockState blockState = blockStateRule.tryApply(i, j, k);
             if (blockState != null) {
                 return blockState;

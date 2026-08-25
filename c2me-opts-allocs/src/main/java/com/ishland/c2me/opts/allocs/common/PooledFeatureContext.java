@@ -25,24 +25,24 @@
 package com.ishland.c2me.opts.allocs.common;
 
 import com.ishland.flowsched.structs.SimpleObjectPool;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.StructureWorldAccess;
-import net.minecraft.world.gen.chunk.ChunkGenerator;
-import net.minecraft.world.gen.feature.ConfiguredFeature;
-import net.minecraft.world.gen.feature.FeatureConfig;
-import net.minecraft.world.gen.feature.util.FeatureContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 
 import java.util.Optional;
 
-public class PooledFeatureContext<FC extends FeatureConfig> extends FeatureContext<FC> {
+public class PooledFeatureContext<FC extends FeatureConfiguration> extends FeaturePlaceContext<FC> {
 
     public static final ThreadLocal<SimpleObjectPool<PooledFeatureContext<?>>> POOL = ThreadLocal.withInitial(() -> new SimpleObjectPool<>(unused -> new PooledFeatureContext<>(), PooledFeatureContext::reInit, PooledFeatureContext::reInit, 2048));
 
     private Optional<ConfiguredFeature<?, ?>> feature;
-    private StructureWorldAccess world;
+    private WorldGenLevel world;
     private ChunkGenerator generator;
-    private Random random;
+    private RandomSource random;
     private BlockPos origin;
     private FC config;
 
@@ -50,7 +50,7 @@ public class PooledFeatureContext<FC extends FeatureConfig> extends FeatureConte
         super(null, null, null, null, null, null);
     }
 
-    public void reInit(Optional<ConfiguredFeature<?, ?>> feature, StructureWorldAccess world, ChunkGenerator generator, Random random, BlockPos origin, FC config) {
+    public void reInit(Optional<ConfiguredFeature<?, ?>> feature, WorldGenLevel world, ChunkGenerator generator, RandomSource random, BlockPos origin, FC config) {
         this.feature = feature;
         this.world = world;
         this.generator = generator;
@@ -68,7 +68,7 @@ public class PooledFeatureContext<FC extends FeatureConfig> extends FeatureConte
         this.config = null;
     }
 
-    public StructureWorldAccess getWorld() {
+    public WorldGenLevel getWorld() {
         return this.world;
     }
 
@@ -76,7 +76,7 @@ public class PooledFeatureContext<FC extends FeatureConfig> extends FeatureConte
         return this.generator;
     }
 
-    public Random getRandom() {
+    public RandomSource getRandom() {
         return this.random;
     }
 

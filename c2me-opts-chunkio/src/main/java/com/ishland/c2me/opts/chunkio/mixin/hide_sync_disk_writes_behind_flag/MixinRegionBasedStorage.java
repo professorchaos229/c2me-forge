@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.opts.chunkio.mixin.hide_sync_disk_writes_behind_flag;
 
-import net.minecraft.world.storage.RegionBasedStorage;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(RegionBasedStorage.class)
+@Mixin(RegionFileStorage.class)
 public class MixinRegionBasedStorage {
 
     @Mutable

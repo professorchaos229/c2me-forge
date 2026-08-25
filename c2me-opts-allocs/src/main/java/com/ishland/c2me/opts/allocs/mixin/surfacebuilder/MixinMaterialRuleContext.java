@@ -24,11 +24,11 @@
 
 package com.ishland.c2me.opts.allocs.mixin.surfacebuilder;
 
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.gen.surfacebuilder.MaterialRules;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -41,12 +41,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-@Mixin(MaterialRules.MaterialRuleContext.class)
+@Mixin(SurfaceRules.MaterialRuleContext.class)
 public class MixinMaterialRuleContext {
 
     @Shadow
     @Final
-    private Function<BlockPos, RegistryEntry<Biome>> posToBiome;
+    private Function<BlockPos, Holder<Biome>> posToBiome;
 
     @Shadow
     @Final
@@ -56,7 +56,7 @@ public class MixinMaterialRuleContext {
     private long uniquePosValue;
 
     @Shadow
-    private Supplier<RegistryEntry<Biome>> biomeSupplier;
+    private Supplier<Holder<Biome>> biomeSupplier;
 
     @Shadow
     private int blockY;
@@ -77,9 +77,9 @@ public class MixinMaterialRuleContext {
     @Unique
     private int lazyPosZ;
     @Unique
-    private RegistryEntry<Biome> lastBiome = null;
+    private Holder<Biome> lastBiome = null;
     @Unique
-    private RegistryKey<Biome> lastBiomeKey = null;
+    private ResourceKey<Biome> lastBiomeKey = null;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {

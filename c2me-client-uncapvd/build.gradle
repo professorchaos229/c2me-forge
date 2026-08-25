@@ -1,19 +1,32 @@
-moduleDependencies(project, [
-        "c2me-base",
-])
+base {
+    archivesName = "${archives_base_name}-client-uncapvd-mc${minecraft_version}"
+}
 
-repositories {
-    maven {
-        name = "CaffeineMC snapshots"
-        url = "https://maven.caffeinemc.net/snapshots"
-    }
-    maven {
-        name = "CaffeineMC releases"
-        url = "https://maven.caffeinemc.net/releases"
-    }
+mixin {
+    add sourceSets.main, "c2me-client-uncapvd.refmap.json"
+    config "c2me-client-uncapvd.mixins.json"
 }
 
 dependencies {
-    modCompileOnly "net.caffeinemc:sodium-fabric-api:0.8.8+mc1.21.11"
+    api project(':c2me-base')
 }
 
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_client_uncapvd",
+            mod_name            : "Concurrent Chunk Management Engine (Client/Uncap View Distance)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Client-side module for modifying maximum view distance",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

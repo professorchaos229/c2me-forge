@@ -24,11 +24,11 @@
 
 package com.ishland.c2me.opts.worldgen.general.common.random_instances;
 
-import net.minecraft.util.math.random.CheckedRandom;
-import net.minecraft.util.math.random.LocalRandom;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
+import net.minecraft.util.RandomSource;
 
-public class SimplifiedAtomicSimpleRandom extends CheckedRandom { // TODO [VanillaCopy]
+public class SimplifiedAtomicSimpleRandom extends LegacyRandomSource { // TODO [VanillaCopy]
     private static final int INT_BITS = 48;
     private static final long SEED_MASK = 281474976710655L;
     private static final long MULTIPLIER = 25214903917L;
@@ -41,13 +41,13 @@ public class SimplifiedAtomicSimpleRandom extends CheckedRandom { // TODO [Vanil
     }
 
     @Override
-    public Random split() {
-        return new LocalRandom(this.nextLong());
+    public RandomSource fork() {
+        return new SingleThreadedRandomSource(this.nextLong());
     }
 
     @Override
-    public net.minecraft.util.math.random.RandomSplitter nextSplitter() {
-        return new CheckedRandom.Splitter(this.nextLong());
+    public net.minecraft.world.level.levelgen.PositionalRandomFactory forkPositional() {
+        return new LegacyRandomSource.LegacyPositionalRandomFactory(this.nextLong());
     }
 
     @Override

@@ -25,7 +25,7 @@
 package com.ishland.c2me.opts.allocs.mixin.object_pooling_caching;
 
 import com.ishland.c2me.opts.allocs.common.ObjectCachingUtils;
-import net.minecraft.world.gen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;

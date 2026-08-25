@@ -25,8 +25,8 @@
 package com.ishland.c2me.opts.math.mixin;
 
 import it.unimi.dsi.fastutil.doubles.DoubleList;
-import net.minecraft.util.math.noise.OctavePerlinNoiseSampler;
-import net.minecraft.util.math.noise.PerlinNoiseSampler;
+import net.minecraft.world.level.levelgen.synth.PerlinNoise;
+import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -36,14 +36,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(OctavePerlinNoiseSampler.class)
+@Mixin(PerlinNoise.class)
 public class MixinOctavePerlinNoiseSampler {
 
-    @Shadow @Final private double lacunarity;
+    @Shadow @Final private double lowestFreqInputFactor;
 
-    @Shadow @Final private double persistence;
+    @Shadow @Final private double lowestFreqValueFactor;
 
-    @Shadow @Final private PerlinNoiseSampler[] octaveSamplers;
+    @Shadow @Final private ImprovedNoise[] noiseLevels;
 
     @Shadow @Final private DoubleList amplitudes;
 
@@ -55,7 +55,7 @@ public class MixinOctavePerlinNoiseSampler {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo ci) {
-        this.octaveSamplersCount = this.octaveSamplers.length;
+        this.octaveSamplersCount = this.noiseLevels.length;
         this.amplitudesArray = this.amplitudes.toDoubleArray();
     }
 
@@ -64,7 +64,7 @@ public class MixinOctavePerlinNoiseSampler {
      * @reason remove frequent type conversion
      */
     @Overwrite
-    public static double maintainPrecision(double value) {
+    public static double wrap(double value) {
         return value - Math.floor(value / 3.3554432E7 + 0.5) * 3.3554432E7;
     }
 
@@ -73,17 +73,17 @@ public class MixinOctavePerlinNoiseSampler {
      * @reason optimize for common cases
      */
     @Overwrite
-    public double sample(double x, double y, double z) {
+    public double getValue(double x, double y, double z) {
         double d = 0.0;
-        double e = this.lacunarity;
-        double f = this.persistence;
+        double e = this.lowestFreqInputFactor;
+        double f = this.lowestFreqValueFactor;
 
         for(int i = 0; i < this.octaveSamplersCount; ++i) {
-            PerlinNoiseSampler perlinNoiseSampler = this.octaveSamplers[i];
+            ImprovedNoise perlinNoiseSampler = this.noiseLevels[i];
             if (perlinNoiseSampler != null) {
                 @SuppressWarnings("deprecation")
-                double g = perlinNoiseSampler.sample(
-                        maintainPrecision(x * e), maintainPrecision(y * e), maintainPrecision(z * e), 0.0, 0.0
+                double g = perlinNoiseSampler.noise(
+                        wrap(x * e), wrap(y * e), wrap(z * e), 0.0, 0.0
                 );
                 d += this.amplitudesArray[i] * g * f;
             }

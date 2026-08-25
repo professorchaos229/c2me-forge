@@ -1,4 +1,32 @@
-moduleDependencies(project, [
-        "c2me-base",
-])
+base {
+    archivesName = "${archives_base_name}-opts-allocs-mc${minecraft_version}"
+}
 
+mixin {
+    add sourceSets.main, "c2me-opts-allocs.refmap.json"
+    config "c2me-opts-allocs.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_opts_allocs",
+            mod_name            : "Concurrent Chunk Management Engine (Optimizations/Memory Allocations)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Optimizations for reducing memory allocations to reduce lag spikes",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

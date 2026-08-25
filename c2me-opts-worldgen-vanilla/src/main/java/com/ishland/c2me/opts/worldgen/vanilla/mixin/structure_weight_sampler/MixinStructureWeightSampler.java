@@ -26,10 +26,10 @@ package com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler;
 
 import com.google.common.collect.Iterators;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
-import net.minecraft.structure.JigsawJunction;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.world.gen.StructureWeightSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.Beardifier;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,27 +39,27 @@ import org.spongepowered.asm.mixin.Unique;
 
 import java.util.List;
 
-@Mixin(StructureWeightSampler.class)
+@Mixin(Beardifier.class)
 public abstract class MixinStructureWeightSampler {
 
-    @Shadow @Final private ObjectListIterator<StructureWeightSampler.Piece> pieceIterator;
+    @Shadow @Final private ObjectListIterator<Beardifier.Rigid> pieceIterator;
 
     @Shadow @Final private ObjectListIterator<JigsawJunction> junctionIterator;
 
     @Shadow
-    private static double getStructureWeight(int x, int y, int z, int yy) {
+    private static double getBeardContribution(int x, int y, int z, int yy) {
         throw new AbstractMethodError();
     }
 
     @Unique
-    private StructureWeightSampler.Piece[] c2me$pieceArray;
+    private Beardifier.Rigid[] c2me$pieceArray;
 
     @Unique
     private JigsawJunction[] c2me$junctionArray;
 
     @Unique
     private void c2me$initArrays() {
-        this.c2me$pieceArray = Iterators.toArray(this.pieceIterator, StructureWeightSampler.Piece.class);
+        this.c2me$pieceArray = Iterators.toArray(this.pieceIterator, Beardifier.Rigid.class);
         this.pieceIterator.back(Integer.MAX_VALUE);
         this.c2me$junctionArray = Iterators.toArray(this.junctionIterator, JigsawJunction.class);
         this.junctionIterator.back(Integer.MAX_VALUE);
@@ -70,7 +70,7 @@ public abstract class MixinStructureWeightSampler {
      * @reason optimize impl
      */
     @Overwrite
-    public double sample(DensityFunction.NoisePos pos) {
+    public double compute(DensityFunction.FunctionContext pos) {
         int x = pos.blockX();
         int y = pos.blockY();
         int z = pos.blockZ();
@@ -81,19 +81,19 @@ public abstract class MixinStructureWeightSampler {
         double d = 0.0;
 
 
-        for (StructureWeightSampler.Piece piece : this.c2me$pieceArray) {
-            BlockBox blockBox = piece.box();
-            int m = Math.max(0, Math.max(blockBox.getMinX() - x, x - blockBox.getMaxX()));
-            int n = Math.max(0, Math.max(blockBox.getMinZ() - z, z - blockBox.getMaxZ()));
-            int o = blockBox.getMinY() + piece.groundLevelDelta();
+        for (Beardifier.Rigid piece : this.c2me$pieceArray) {
+            BoundingBox blockBox = piece.box();
+            int m = Math.max(0, Math.max(blockBox.minX() - x, x - blockBox.maxX()));
+            int n = Math.max(0, Math.max(blockBox.minZ() - z, z - blockBox.maxZ()));
+            int o = blockBox.minY() + piece.groundLevelDelta();
             int p = y - o;
 
             d += switch (piece.terrainAdjustment()) { // 2 switch statement merged
                 case NONE -> 0.0;
-                case BURY -> getMagnitudeWeight(m, (double)p / 2.0, n);
-                case BEARD_THIN -> getStructureWeight(m, p, n, p) * 0.8;
-                case BEARD_BOX -> getStructureWeight(m, Math.max(0, Math.max(o - y, y - blockBox.getMaxY())), n, p) * 0.8;
-                case ENCAPSULATE -> getMagnitudeWeight((double)m / 2.0, (double)Math.max(0, Math.max(blockBox.getMinY() - y, y - blockBox.getMaxY())) / 2.0, (double)n / 2.0) * 0.8;
+                case BURY -> getBuryContribution(m, (double)p / 2.0, n);
+                case BEARD_THIN -> getBeardContribution(m, p, n, p) * 0.8;
+                case BEARD_BOX -> getBeardContribution(m, Math.max(0, Math.max(o - y, y - blockBox.maxY())), n, p) * 0.8;
+                case ENCAPSULATE -> getBuryContribution((double)m / 2.0, (double)Math.max(0, Math.max(blockBox.minY() - y, y - blockBox.maxY())) / 2.0, (double)n / 2.0) * 0.8;
             };
         }
 
@@ -101,7 +101,7 @@ public abstract class MixinStructureWeightSampler {
             int r = x - jigsawJunction.getSourceX();
             int l = y - jigsawJunction.getSourceGroundY();
             int m = z - jigsawJunction.getSourceZ();
-            d += getStructureWeight(r, l, m, l) * 0.4;
+            d += getBeardContribution(r, l, m, l) * 0.4;
         }
 
         return d;
@@ -112,7 +112,7 @@ public abstract class MixinStructureWeightSampler {
      * @reason optimize impl
      */
     @Overwrite
-    private static double getMagnitudeWeight(double x, double y, double z) {
+    protected static double getBuryContribution(int x, int y, int z) {
         double d = Math.sqrt(x * x + y * y + z * z);
         if (d > 6.0) {
             return 0.0;

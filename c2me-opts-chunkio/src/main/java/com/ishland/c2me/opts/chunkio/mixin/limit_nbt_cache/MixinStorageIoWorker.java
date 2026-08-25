@@ -25,8 +25,8 @@
 package com.ishland.c2me.opts.chunkio.mixin.limit_nbt_cache;
 
 import com.ishland.c2me.opts.chunkio.common.Config;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -40,12 +40,12 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.SequencedMap;
 
-@Mixin(value = StorageIoWorker.class, priority = 990)
+@Mixin(value = IOWorker.class, priority = 990)
 public abstract class MixinStorageIoWorker {
 
-    @Shadow @Final private Map<ChunkPos, StorageIoWorker.Result> results;
+    @Shadow @Final private Map<ChunkPos, IOWorker.Result> results;
 
-    @Shadow protected abstract void write(ChunkPos pos, StorageIoWorker.Result result);
+    @Shadow protected abstract void write(ChunkPos pos, IOWorker.Result result);
 
     @Shadow protected abstract void writeRemainingResults();
 
@@ -82,9 +82,9 @@ public abstract class MixinStorageIoWorker {
     @Unique
     private void writeResult0() {
         // TODO [VanillaCopy] writeResult
-        Iterator<Map.Entry<ChunkPos, StorageIoWorker.Result>> iterator = this.results.entrySet().iterator();
+        Iterator<Map.Entry<ChunkPos, IOWorker.Result>> iterator = this.results.entrySet().iterator();
         if (iterator.hasNext()) {
-            Map.Entry<ChunkPos, StorageIoWorker.Result> entry = iterator.next();
+            Map.Entry<ChunkPos, IOWorker.Result> entry = iterator.next();
             iterator.remove();
             this.write(entry.getKey(), entry.getValue());
         }

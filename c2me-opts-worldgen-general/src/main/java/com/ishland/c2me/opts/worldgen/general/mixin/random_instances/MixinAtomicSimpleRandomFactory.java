@@ -24,18 +24,18 @@
 
 package com.ishland.c2me.opts.worldgen.general.mixin.random_instances;
 
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.CheckedRandom;
-import net.minecraft.util.math.random.LocalRandom;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.util.math.random.RandomSplitter;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(CheckedRandom.Splitter.class)
-public abstract class MixinAtomicSimpleRandomFactory implements RandomSplitter {
+@Mixin(LegacyRandomSource.LegacyPositionalRandomFactory.class)
+public abstract class MixinAtomicSimpleRandomFactory implements PositionalRandomFactory {
 
     @Shadow @Final private long seed;
 
@@ -45,10 +45,10 @@ public abstract class MixinAtomicSimpleRandomFactory implements RandomSplitter {
      */
     @Overwrite
     @Override
-    public Random split(int x, int y, int z) { // TODO [VanillaCopy]
-        long l = MathHelper.hashCode(x, y, z);
+    public RandomSource at(int x, int y, int z) { // TODO [VanillaCopy]
+        long l = Mth.getSeed(x, y, z);
         long m = l ^ this.seed;
-        return new LocalRandom(m);
+        return new SingleThreadedRandomSource(m);
     }
 
     /**
@@ -57,9 +57,9 @@ public abstract class MixinAtomicSimpleRandomFactory implements RandomSplitter {
      */
     @Overwrite
     @Override
-    public Random split(String string) { // TODO [VanillaCopy]
+    public RandomSource fromHashOf(String string) { // TODO [VanillaCopy]
         int i = string.hashCode();
-        return new LocalRandom((long)i ^ this.seed);
+        return new SingleThreadedRandomSource((long)i ^ this.seed);
     }
 
 }

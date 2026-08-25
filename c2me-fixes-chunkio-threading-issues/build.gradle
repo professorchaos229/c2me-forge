@@ -1,4 +1,32 @@
-moduleDependencies(project, [
-        "c2me-base",
-])
+base {
+    archivesName = "${archives_base_name}-fixes-chunkio-threading-issues-mc${minecraft_version}"
+}
 
+mixin {
+    add sourceSets.main, "c2me-fixes-chunkio-threading-issues.refmap.json"
+    config "c2me-fixes-chunkio-threading-issues.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_fixes_chunkio_threading_issues",
+            mod_name            : "Concurrent Chunk Management Engine (Fixes/Chunk IO/Threading Issues)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Fixes threading issues related to chunk IO",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

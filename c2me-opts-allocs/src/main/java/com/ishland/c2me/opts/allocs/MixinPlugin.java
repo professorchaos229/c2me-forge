@@ -25,7 +25,7 @@
 package com.ishland.c2me.opts.allocs;
 
 import com.ishland.c2me.base.common.ModuleMixinPlugin;
-import net.fabricmc.loader.api.FabricLoader;
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -37,11 +37,11 @@ public class MixinPlugin extends ModuleMixinPlugin {
 
         if (mixinClassName.equals("com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound") ||
                 mixinClassName.equals("com.ishland.c2me.opts.allocs.mixin.MixinNbtCompound1"))
-            return !FabricLoader.getInstance().isModLoaded("lithium");
+            return !LoaderUtil.isModLoaded("lithium");
 
         if (mixinClassName.startsWith("com.ishland.c2me.opts.allocs.mixin.surfacebuilder.")) {
-            return !FabricLoader.getInstance().isModLoaded("quilted_fabric_api") &&
-                   !FabricLoader.getInstance().isModLoaded("frozenlib");
+            return !LoaderUtil.isModLoaded("quilted_fabric_api") &&
+                   !LoaderUtil.isModLoaded("frozenlib");
         }
 
         return true;

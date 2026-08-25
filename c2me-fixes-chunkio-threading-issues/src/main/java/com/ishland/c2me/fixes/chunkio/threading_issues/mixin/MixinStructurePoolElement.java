@@ -26,7 +26,7 @@ package com.ishland.c2me.fixes.chunkio.threading_issues.mixin;
 
 import com.ishland.c2me.fixes.chunkio.threading_issues.common.SynchronizedCodec;
 import com.mojang.serialization.Codec;
-import net.minecraft.structure.pool.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;

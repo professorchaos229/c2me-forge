@@ -1,4 +1,33 @@
-moduleDependencies(project, [
-        "c2me-base",
-])
+base {
+    archivesName = "${archives_base_name}-threading-lighting-mc${minecraft_version}"
+}
 
+mixin {
+    add sourceSets.main, "c2me-threading-lighting.refmap.json"
+    config "c2me-threading-lighting.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+    api project(':c2me-fixes-general-threading-issues')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_threading_lighting",
+            mod_name            : "Concurrent Chunk Management Engine (Threading/Lighting)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Makes lighting onto its dedicated thread",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

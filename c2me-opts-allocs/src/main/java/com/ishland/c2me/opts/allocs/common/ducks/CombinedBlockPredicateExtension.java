@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.opts.allocs.common.ducks;
 
-import net.minecraft.world.gen.blockpredicate.BlockPredicate;
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 
 public interface CombinedBlockPredicateExtension {
 

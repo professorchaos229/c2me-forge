@@ -25,17 +25,17 @@
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer;
 
 import com.ishland.c2me.opts.worldgen.general.common.random_instances.RandomUtils;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.util.math.random.RandomSplitter;
-import net.minecraft.world.biome.source.util.VanillaBiomeParameters;
-import net.minecraft.world.dimension.DimensionType;
-import net.minecraft.world.gen.chunk.AquiferSampler;
-import net.minecraft.world.gen.chunk.ChunkNoiseSampler;
-import net.minecraft.world.gen.densityfunction.DensityFunction;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraft.world.level.biome.OverworldBiomeBuilder;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.Aquifer;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -47,34 +47,34 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(AquiferSampler.Impl.class)
+@Mixin(Aquifer.NoiseBasedAquifer.class)
 public abstract class MixinAquiferSamplerImpl {
 
     @Shadow
     @Final
-    private int startX;
+    private int minGridX;
 
     @Shadow
     @Final
-    private int startY;
+    private int minGridY;
 
     @Shadow
     @Final
-    private int startZ;
+    private int minGridZ;
 
     @Shadow
     @Final
-    private int sizeZ;
+    private int gridSizeZ;
 
-    @Shadow @Final private int sizeX;
+    @Shadow @Final private int gridSizeX;
 
-    @Shadow @Final private long[] blockPositions;
+    @Shadow @Final private long[] aquiferLocationCache;
 
-    @Shadow @Final private RandomSplitter randomDeriver;
+    @Shadow @Final private PositionalRandomFactory positionalRandomFactory;
 
     @Shadow
     @Final
-    private AquiferSampler.FluidLevel[] waterLevels;
+    private Aquifer.FluidStatus[] aquiferCache;
 
     @Shadow
     @Final
@@ -82,7 +82,7 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Shadow
     @Final
-    private ChunkNoiseSampler chunkNoiseSampler;
+    private NoiseChunk chunkNoiseSampler;
 
     @Shadow
     @Final
@@ -109,22 +109,22 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Shadow
     @Final
-    private AquiferSampler.FluidLevelSampler fluidLevelSampler;
+    private Aquifer.FluidPicker globalFluidPicker;
 
-    @Shadow protected abstract int index(int x, int y, int z);
+    @Shadow protected abstract int getIndex(int x, int y, int z);
 
     @Shadow
-    protected static double maxDistance(int i, int a) {
+    protected static double similarity(int i, int a) {
         throw new AbstractMethodError();
     }
 
-    @Shadow protected abstract int getNoiseBasedFluidLevel(int blockX, int blockY, int blockZ, int surfaceHeightEstimate);
+    @Shadow protected abstract int computeRandomizedFluidSurfaceLevel(int blockX, int blockY, int blockZ, int surfaceHeightEstimate);
 
-    @Shadow protected abstract AquiferSampler.FluidLevel getFluidLevel(int blockX, int blockY, int blockZ);
+    @Shadow protected abstract Aquifer.FluidStatus computeFluid(int blockX, int blockY, int blockZ);
 
-    @Shadow @Final private DensityFunction erosionDensityFunction;
+    @Shadow @Final private DensityFunction erosion;
 
-    @Shadow @Final private DensityFunction depthDensityFunction;
+    @Shadow @Final private DensityFunction depth;
 
     @Unique
     private int c2me$packed1;
@@ -144,36 +144,36 @@ public abstract class MixinAquiferSamplerImpl {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
         // preload position cache
-        if (this.blockPositions.length % (this.sizeX * this.sizeZ) != 0) {
+        if (this.aquiferLocationCache.length % (this.gridSizeX * this.gridSizeZ) != 0) {
             throw new AssertionError("Array length");
         }
 
-        int sizeY = this.blockPositions.length / (this.sizeX * this.sizeZ);
+        int sizeY = this.aquiferLocationCache.length / (this.gridSizeX * this.gridSizeZ);
 
-        this.c2me$packedBlockPositions = new short[this.blockPositions.length];
+        this.c2me$packedBlockPositions = new short[this.aquiferLocationCache.length];
 
-        final Random random = RandomUtils.getRandom(this.randomDeriver);
+        final RandomSource random = RandomUtils.getRandom(this.positionalRandomFactory);
         // index: y, z, x
         for (int y = 0; y < sizeY; y++) {
-            for (int z = 0; z < this.sizeZ; z++) {
-                for (int x = 0; x < this.sizeX; x++) {
-                    final int x1 = x + this.startX;
-                    final int y1 = y + this.startY;
-                    final int z1 = z + this.startZ;
-                    RandomUtils.derive(this.randomDeriver, random, x1, y1, z1);
+            for (int z = 0; z < this.gridSizeZ; z++) {
+                for (int x = 0; x < this.gridSizeX; x++) {
+                    final int x1 = x + this.minGridX;
+                    final int y1 = y + this.minGridY;
+                    final int z1 = z + this.minGridZ;
+                    RandomUtils.derive(this.positionalRandomFactory, random, x1, y1, z1);
                     int r0 = random.nextInt(10);
                     int r1 = random.nextInt(9);
                     int r2 = random.nextInt(10);
                     int x2 = x1 * 16 + r0;
                     int y2 = y1 * 12 + r1;
                     int z2 = z1 * 16 + r2;
-                    int index = this.index(x1, y1, z1);
-                    this.blockPositions[index] = BlockPos.asLong(x2, y2, z2);
+                    int index = this.getIndex(x1, y1, z1);
+                    this.aquiferLocationCache[index] = BlockPos.asLong(x2, y2, z2);
                     this.c2me$packedBlockPositions[index] = (short) ((r0 << 8) | (r1 << 4) | r2);
                 }
             }
         }
-        for (long blockPosition : this.blockPositions) {
+        for (long blockPosition : this.aquiferLocationCache) {
             if (blockPosition == Long.MAX_VALUE) {
                 throw new AssertionError("Array initialization");
             }
@@ -209,7 +209,7 @@ public abstract class MixinAquiferSamplerImpl {
      * @reason make C2 happier by splitting method into many
      */
     @Overwrite
-    public BlockState apply(DensityFunction.NoisePos pos, double density) {
+    public BlockState computeSubstance(DensityFunction.FunctionContext pos, double density) {
         int i = pos.blockX();
         int j = pos.blockY();
         int k = pos.blockZ();
@@ -217,11 +217,11 @@ public abstract class MixinAquiferSamplerImpl {
             this.needsFluidTick = false;
             return null;
         } else {
-            AquiferSampler.FluidLevel fluidLevel = this.fluidLevelSampler.getFluidLevel(i, j, k);
+            Aquifer.FluidStatus fluidLevel = this.globalFluidPicker.computeFluid(i, j, k);
             // removed lowpass
-            if (fluidLevel.getBlockState(j).isOf(Blocks.LAVA)) {
+            if (fluidLevel.at(j).is(Blocks.LAVA)) {
                 this.needsFluidTick = false;
-                return Blocks.LAVA.getDefaultState();
+                return Blocks.LAVA.defaultBlockState();
             } else {
                 aquiferExtracted$refreshDistPosIdx(i, j, k);
                 return aquiferExtracted$applyPost(pos, density, j, i, k);
@@ -230,25 +230,25 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     @Unique
-    private @Nullable BlockState aquiferExtracted$applyPost(DensityFunction.NoisePos pos, double density, int j, int i, int k) {
-        AquiferSampler.FluidLevel fluidLevel2 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed1));
-        double d = maxDistance(c2me$unpackPackedDist(this.c2me$packed1), c2me$unpackPackedDist(this.c2me$packed2));
-        BlockState blockState = fluidLevel2.getBlockState(j);
+    private @Nullable BlockState aquiferExtracted$applyPost(DensityFunction.FunctionContext pos, double density, int j, int i, int k) {
+        Aquifer.FluidStatus fluidLevel2 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed1));
+        double d = similarity(c2me$unpackPackedDist(this.c2me$packed1), c2me$unpackPackedDist(this.c2me$packed2));
+        BlockState blockState = fluidLevel2.at(j);
         if (d <= 0.0) {
             if (d >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD) {
-                AquiferSampler.FluidLevel fluidLevel3 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed2));
+                Aquifer.FluidStatus fluidLevel3 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed2));
                 this.needsFluidTick = !fluidLevel2.equals(fluidLevel3);
             } else {
                 this.needsFluidTick = false;
             }
             return blockState;
-        } else if (blockState.isOf(Blocks.WATER) && this.fluidLevelSampler.getFluidLevel(i, j - 1, k).getBlockState(j - 1).isOf(Blocks.LAVA)) {
+        } else if (blockState.is(Blocks.WATER) && this.globalFluidPicker.computeFluid(i, j - 1, k).at(j - 1).is(Blocks.LAVA)) {
             this.needsFluidTick = true;
             return blockState;
         } else {
 //            MutableDouble mutableDouble = new MutableDouble(Double.NaN); // 234MB/s alloc rate at 480 cps
             this.c2me$mutableDoubleThingy = Double.NaN;
-            AquiferSampler.FluidLevel fluidLevel3 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed2));
+            Aquifer.FluidStatus fluidLevel3 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed2));
             double e = d * this.c2me$calculateDensityModified(pos, fluidLevel2, fluidLevel3);
             if (density + e > 0.0) {
                 this.needsFluidTick = false;
@@ -260,16 +260,16 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     @Unique
-    private BlockState aquiferExtracted$getFinalBlockState(DensityFunction.NoisePos pos, double density, double d, AquiferSampler.FluidLevel fluidLevel2, AquiferSampler.FluidLevel fluidLevel3, BlockState blockState) {
-        AquiferSampler.FluidLevel fluidLevel4 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed3));
+    private BlockState aquiferExtracted$getFinalBlockState(DensityFunction.FunctionContext pos, double density, double d, Aquifer.FluidStatus fluidLevel2, Aquifer.FluidStatus fluidLevel3, BlockState blockState) {
+        Aquifer.FluidStatus fluidLevel4 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed3));
         int dist1 = c2me$unpackPackedDist(this.c2me$packed1);
         int dist2 = c2me$unpackPackedDist(this.c2me$packed2);
         int dist3 = c2me$unpackPackedDist(this.c2me$packed3);
         int dist4 = c2me$unpackPackedDist(this.c2me$packed4);
-        double f = maxDistance(dist1, dist3);
+        double f = similarity(dist1, dist3);
         if (aquiferExtracted$extractedCheckFG(pos, density, d, fluidLevel2, f, fluidLevel4)) return null;
 
-        double h = maxDistance(dist2, dist3);
+        double h = similarity(dist2, dist3);
         if (aquiferExtracted$extractedCheckFG(pos, density, d, fluidLevel3, h, fluidLevel4)) return null;
 
 //        this.needsFluidTick = true;
@@ -278,7 +278,7 @@ public abstract class MixinAquiferSamplerImpl {
         boolean bl3 = f >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD && !fluidLevel2.equals(fluidLevel4);
         if (!bl && !bl2 && !bl3) {
             this.needsFluidTick = f >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD
-                    && maxDistance(dist1, dist4) >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD
+                    && similarity(dist1, dist4) >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD
                     && !fluidLevel2.equals(this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed4)));
         } else {
             this.needsFluidTick = true;
@@ -287,7 +287,7 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     @Unique
-    private boolean aquiferExtracted$extractedCheckFG(DensityFunction.NoisePos pos, double density, double d, AquiferSampler.FluidLevel fluidLevel2, double f, AquiferSampler.FluidLevel fluidLevel4) {
+    private boolean aquiferExtracted$extractedCheckFG(DensityFunction.FunctionContext pos, double density, double d, Aquifer.FluidStatus fluidLevel2, double f, Aquifer.FluidStatus fluidLevel4) {
         if (f > 0.0) {
             double g = d * f * this.c2me$calculateDensityModified(pos, fluidLevel2, fluidLevel4);
             if (density + g > 0.0) {
@@ -315,7 +315,7 @@ public abstract class MixinAquiferSamplerImpl {
                 int gzmul = (gz + offZ) << 4;
 
                 int index0 = index - 1;
-                int posIdx0 = this.index(gx, gy + offY, gz + offZ);
+                int posIdx0 = this.getIndex(gx, gy + offY, gz + offZ);
                 int position0 = this.c2me$packedBlockPositions[posIdx0];
                 int dx0 = (gx << 4) + c2me$unpackPackedX(position0) - x;
                 int dy0 = gymul + c2me$unpackPackedY(position0) - y;
@@ -365,9 +365,9 @@ public abstract class MixinAquiferSamplerImpl {
 //        this.c2me$dist1 = A >> 20;
 //        this.c2me$dist2 = B >> 20;
 //        this.c2me$dist3 = C >> 20;
-//        this.c2me$pos1 = this.blockPositions[A & 0xffff];
-//        this.c2me$pos2 = this.blockPositions[B & 0xffff];
-//        this.c2me$pos3 = this.blockPositions[C & 0xffff];
+//        this.c2me$pos1 = this.aquiferLocationCache[A & 0xffff];
+//        this.c2me$pos2 = this.aquiferLocationCache[B & 0xffff];
+//        this.c2me$pos3 = this.aquiferLocationCache[C & 0xffff];
         this.c2me$packed1 = A;
         this.c2me$packed2 = B;
         this.c2me$packed3 = C;
@@ -375,19 +375,19 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     @Unique
-    private AquiferSampler.FluidLevel c2me$getWaterLevelIndexed(int index) {
+    private Aquifer.FluidStatus c2me$getWaterLevelIndexed(int index) {
         return this.c2me$getWaterLevel1_21_9(index);
     }
 
     @Unique
-    private AquiferSampler.FluidLevel c2me$getWaterLevel1_21_9(final int index) {
-        AquiferSampler.FluidLevel oldStatus = this.waterLevels[index];
+    private Aquifer.FluidStatus c2me$getWaterLevel1_21_9(final int index) {
+        Aquifer.FluidStatus oldStatus = this.aquiferCache[index];
         if (oldStatus != null) {
             return oldStatus;
         } else {
-            long location = this.blockPositions[index];
-            AquiferSampler.FluidLevel status = this.getFluidLevel(BlockPos.unpackLongX(location), BlockPos.unpackLongY(location), BlockPos.unpackLongZ(location));
-            this.waterLevels[index] = status;
+            long location = this.aquiferLocationCache[index];
+            Aquifer.FluidStatus status = this.computeFluid(BlockPos.getX(location), BlockPos.getY(location), BlockPos.getZ(location));
+            this.aquiferCache[index] = status;
             return status;
         }
     }
@@ -397,28 +397,28 @@ public abstract class MixinAquiferSamplerImpl {
      * @reason optimize
      */
     @Overwrite
-    private int getFluidBlockY(int blockX, int blockY, int blockZ, AquiferSampler.FluidLevel defaultFluidLevel, int surfaceHeightEstimate, boolean bl) {
-        DensityFunction.UnblendedNoisePos unblendedNoisePos = new DensityFunction.UnblendedNoisePos(blockX, blockY, blockZ);
+    private int computeSurfaceLevel(int blockX, int blockY, int blockZ, Aquifer.FluidStatus defaultFluidLevel, int surfaceHeightEstimate, boolean bl) {
+        DensityFunction.SinglePointContext unblendedNoisePos = new DensityFunction.SinglePointContext(blockX, blockY, blockZ);
         double d;
         double e;
-        if (VanillaBiomeParameters.inDeepDarkParameters(this.erosionDensityFunction, this.depthDensityFunction, unblendedNoisePos)) {
+        if (OverworldBiomeBuilder.isDeepDarkRegion(this.erosion, this.depth, unblendedNoisePos)) {
             d = -1.0;
             e = -1.0;
         } else {
             int i = surfaceHeightEstimate + 8 - blockY;
-            double f = bl ? MathHelper.clampedLerp(1.0, 0.0, (double) i / 64.0) : 0.0; // inline
-            double g = MathHelper.clamp(this.fluidLevelFloodednessNoise.sample(unblendedNoisePos), -1.0, 1.0);
+            double f = bl ? Mth.clampedLerp(1.0, 0.0, (double) i / 64.0) : 0.0; // inline
+            double g = Mth.clamp(this.fluidLevelFloodednessNoise.compute(unblendedNoisePos), -1.0, 1.0);
             d = g + 0.8 + (f - 1.0) * 1.2; // inline
             e = g + 0.3 + (f - 1.0) * 1.1; // inline
         }
 
         int i;
         if (e > 0.0) {
-            i = defaultFluidLevel.y;
+            i = defaultFluidLevel.fluidLevel;
         } else if (d > 0.0) {
-            i = this.getNoiseBasedFluidLevel(blockX, blockY, blockZ, surfaceHeightEstimate);
+            i = this.computeRandomizedFluidSurfaceLevel(blockX, blockY, blockZ, surfaceHeightEstimate);
         } else {
-            i = DimensionType.field_35479;
+            i = DimensionType.WAY_BELOW_MIN_Y;
         }
 
         return i;
@@ -429,18 +429,18 @@ public abstract class MixinAquiferSamplerImpl {
      * @reason optimize, split method into many
      */
     @Overwrite
-    private double calculateDensity(
-            DensityFunction.NoisePos pos, MutableDouble mutableDouble, AquiferSampler.FluidLevel fluidLevel, AquiferSampler.FluidLevel fluidLevel2
+    private double calculatePressure(
+            DensityFunction.FunctionContext pos, MutableDouble mutableDouble, Aquifer.FluidStatus fluidLevel, Aquifer.FluidStatus fluidLevel2
     ) {
         int i = pos.blockY();
-        BlockState blockState = fluidLevel.getBlockState(i);
-        BlockState blockState2 = fluidLevel2.getBlockState(i);
-        if ((!blockState.isOf(Blocks.LAVA) || !blockState2.isOf(Blocks.WATER)) && (!blockState.isOf(Blocks.WATER) || !blockState2.isOf(Blocks.LAVA))) {
-            int j = Math.abs(fluidLevel.y - fluidLevel2.y);
+        BlockState blockState = fluidLevel.at(i);
+        BlockState blockState2 = fluidLevel2.at(i);
+        if ((!blockState.is(Blocks.LAVA) || !blockState2.is(Blocks.WATER)) && (!blockState.is(Blocks.WATER) || !blockState2.is(Blocks.LAVA))) {
+            int j = Math.abs(fluidLevel.fluidLevel - fluidLevel2.fluidLevel);
             if (j == 0) {
                 return 0.0;
             } else {
-                double d = 0.5 * (double)(fluidLevel.y + fluidLevel2.y);
+                double d = 0.5 * (double)(fluidLevel.fluidLevel + fluidLevel2.fluidLevel);
                 final double q = aquiferExtracted$getQ(i, d, j);
 
                 return aquiferExtracted$postCalculateDensity(pos, mutableDouble, q);
@@ -451,17 +451,17 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     private double c2me$calculateDensityModified(
-            DensityFunction.NoisePos pos, AquiferSampler.FluidLevel fluidLevel, AquiferSampler.FluidLevel fluidLevel2
+            DensityFunction.FunctionContext pos, Aquifer.FluidStatus fluidLevel, Aquifer.FluidStatus fluidLevel2
     ) {
         int i = pos.blockY();
-        BlockState blockState = fluidLevel.getBlockState(i);
-        BlockState blockState2 = fluidLevel2.getBlockState(i);
-        if ((!blockState.isOf(Blocks.LAVA) || !blockState2.isOf(Blocks.WATER)) && (!blockState.isOf(Blocks.WATER) || !blockState2.isOf(Blocks.LAVA))) {
-            int j = Math.abs(fluidLevel.y - fluidLevel2.y);
+        BlockState blockState = fluidLevel.at(i);
+        BlockState blockState2 = fluidLevel2.at(i);
+        if ((!blockState.is(Blocks.LAVA) || !blockState2.is(Blocks.WATER)) && (!blockState.is(Blocks.WATER) || !blockState2.is(Blocks.LAVA))) {
+            int j = Math.abs(fluidLevel.fluidLevel - fluidLevel2.fluidLevel);
             if (j == 0) {
                 return 0.0;
             } else {
-                double d = 0.5 * (double)(fluidLevel.y + fluidLevel2.y);
+                double d = 0.5 * (double)(fluidLevel.fluidLevel + fluidLevel2.fluidLevel);
                 final double q = aquiferExtracted$getQ(i, d, j);
 
                 return aquiferExtracted$postCalculateDensityModified(pos, q);
@@ -472,12 +472,12 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     @Unique
-    private double aquiferExtracted$postCalculateDensity(DensityFunction.NoisePos pos, MutableDouble mutableDouble, double q) {
+    private double aquiferExtracted$postCalculateDensity(DensityFunction.FunctionContext pos, MutableDouble mutableDouble, double q) {
         double r;
         if (!(q < -2.0) && !(q > 2.0)) {
             double s = mutableDouble.getValue();
             if (Double.isNaN(s)) {
-                double t = this.barrierNoise.sample(pos);
+                double t = this.barrierNoise.compute(pos);
                 mutableDouble.setValue(t);
                 r = t;
             } else {
@@ -491,12 +491,12 @@ public abstract class MixinAquiferSamplerImpl {
     }
 
     @Unique
-    private double aquiferExtracted$postCalculateDensityModified(DensityFunction.NoisePos pos, double q) {
+    private double aquiferExtracted$postCalculateDensityModified(DensityFunction.FunctionContext pos, double q) {
         double r;
         if (!(q < -2.0) && !(q > 2.0)) {
             double s = this.c2me$mutableDoubleThingy;
             if (Double.isNaN(s)) {
-                double t = this.barrierNoise.sample(pos);
+                double t = this.barrierNoise.compute(pos);
                 this.c2me$mutableDoubleThingy = t;
                 r = t;
             } else {
@@ -537,15 +537,15 @@ public abstract class MixinAquiferSamplerImpl {
      * @reason optimize
      */
     @Overwrite
-    private BlockState getFluidBlockState(int blockX, int blockY, int blockZ, AquiferSampler.FluidLevel defaultFluidLevel, int fluidLevel) {
-        BlockState blockState = defaultFluidLevel.state;
-        if (fluidLevel <= -10 && fluidLevel != DimensionType.field_35479 && defaultFluidLevel.state != Blocks.LAVA.getDefaultState()) {
+    private BlockState computeFluidType(int blockX, int blockY, int blockZ, Aquifer.FluidStatus defaultFluidLevel, int fluidLevel) {
+        BlockState blockState = defaultFluidLevel.fluidType;
+        if (fluidLevel <= -10 && fluidLevel != DimensionType.WAY_BELOW_MIN_Y && defaultFluidLevel.fluidType != Blocks.LAVA.defaultBlockState()) {
             int k = blockX >> 6; // floorDiv(blockX, 64)
             int l = Math.floorDiv(blockY, 40);
             int m = blockZ >> 6; // floorDiv(blockZ, 64)
-            double d = this.fluidTypeNoise.sample(new DensityFunction.UnblendedNoisePos(k, l, m));
+            double d = this.fluidTypeNoise.compute(new DensityFunction.SinglePointContext(k, l, m));
             if (Math.abs(d) > 0.3) {
-                blockState = Blocks.LAVA.getDefaultState();
+                blockState = Blocks.LAVA.defaultBlockState();
             }
         }
 

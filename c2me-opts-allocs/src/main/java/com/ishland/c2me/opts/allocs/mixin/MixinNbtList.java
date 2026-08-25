@@ -26,10 +26,10 @@ package com.ishland.c2me.opts.allocs.mixin;
 
 import com.google.common.collect.Iterables;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.nbt.AbstractNbtList;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtTypes;
+import net.minecraft.nbt.CollectionTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.TagTypes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -41,29 +41,29 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mixin(NbtList.class)
-public abstract class MixinNbtList extends AbstractNbtList<NbtElement> {
+@Mixin(ListTag.class)
+public abstract class MixinNbtList extends CollectionTag<Tag> {
 
     @Shadow private byte type;
 
-    @Shadow @Final private List<NbtElement> value;
+    @Shadow @Final private List<Tag> value;
 
-    @Shadow protected abstract boolean canAdd(NbtElement element);
+    @Shadow protected abstract boolean canAdd(Tag element);
 
     /**
      * @author ishland
      * @reason copy using fastutil list
      */
     @Overwrite
-    public NbtList copy() {
-        Iterable<NbtElement> iterable = NbtTypes.byId(this.type).isImmutable() ? this.value : Iterables.transform(this.value, NbtElement::copy);
-        List<NbtElement> list = new ObjectArrayList<>(this.value.size());
+    public ListTag copy() {
+        Iterable<Tag> iterable = TagTypes.byId(this.type).isImmutable() ? this.value : Iterables.transform(this.value, Tag::copy);
+        List<Tag> list = new ObjectArrayList<>(this.value.size());
         iterable.forEach(list::add);
-        return new NbtList(list, this.type);
+        return new ListTag(list, this.type);
     }
 
-    @ModifyArg(method = "<init>()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/NbtList;<init>(Ljava/util/List;B)V"), index = 0)
-    private static List<NbtElement> modifyList(List<NbtElement> list) {
+    @ModifyArg(method = "<init>()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/ListTag;<init>(Ljava/util/List;B)V"), index = 0)
+    private static List<Tag> modifyList(List<Tag> list) {
         return new ObjectArrayList<>();
     }
 
@@ -73,7 +73,7 @@ public abstract class MixinNbtList extends AbstractNbtList<NbtElement> {
     }
 
     @Override
-    public boolean add(NbtElement element) {
+    public boolean add(Tag element) {
         if (this.canAdd(element)) {
             this.value.add(element);
             return true;

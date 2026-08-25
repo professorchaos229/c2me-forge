@@ -25,7 +25,7 @@
 package com.ishland.c2me.opts.allocs.mixin;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.Tag;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;

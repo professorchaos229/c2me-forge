@@ -30,28 +30,28 @@ import com.ishland.c2me.notickvd.common.ChunkLevelManagerExtension;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.world.ChunkTicketManager;
-import net.minecraft.server.world.ServerChunkManager;
-import net.minecraft.text.Text;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.network.chat.Component;
 
 public class C2MECommands {
 
-    public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
-                CommandManager.literal("c2me")
+                Commands.literal("c2me")
                         .requires(source -> source.hasPermissionLevel(2))
                         .then(
-                                CommandManager.literal("notick")
+                                Commands.literal("notick")
                                         .requires(unused -> com.ishland.c2me.notickvd.ModuleEntryPoint.enabled)
                                         .executes(C2MECommands::noTickCommand)
                         )
                         .then(
-                                CommandManager.literal("debug")
+                                Commands.literal("debug")
                                         .requires(unused -> FabricLoader.getInstance().isDevelopmentEnvironment())
 //                                        .then(
-//                                                CommandManager.literal("mobcaps")
+//                                                Commands.literal("mobcaps")
 //                                                        .requires(unused -> com.ishland.c2me.notickvd.ModuleEntryPoint.enabled)
 //                                                        .executes(C2MECommands::mobcapsCommand)
 //                                        )
@@ -59,19 +59,19 @@ public class C2MECommands {
         );
     }
 
-    private static int noTickCommand(CommandContext<ServerCommandSource> ctx) {
-        final ServerChunkManager chunkManager = ctx.getSource().getWorld().toServerWorld().getChunkManager();
-        final ChunkTicketManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
+    private static int noTickCommand(CommandContext<CommandSourceStack> ctx) {
+        final ServerChunkCache chunkManager = ctx.getSource().getWorld().toServerWorld().getChunkManager();
+        final DistanceManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
         final long noTickPendingTicketUpdates = ((ChunkLevelManagerExtension) ticketManager).c2me$getPendingLoadsCount();
-        ctx.getSource().sendFeedback(() -> Text.of(String.format("No-tick chunk pending chunk loads: %d", noTickPendingTicketUpdates)), true);
+        ctx.getSource().sendFeedback(() -> Component.of(String.format("No-tick chunk pending chunk loads: %d", noTickPendingTicketUpdates)), true);
 
         return 0;
     }
 
-//    private static int mobcapsCommand(CommandContext<ServerCommandSource> ctx) {
+//    private static int mobcapsCommand(CommandContext<CommandSourceStack> ctx) {
 //        final ServerWorld serverWorld = ctx.getSource().getWorld().toServerWorld();
-//        final ServerChunkManager chunkManager = serverWorld.getChunkManager();
-//        final ChunkTicketManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
+//        final ServerChunkCache chunkManager = serverWorld.getChunkManager();
+//        final DistanceManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
 //        final LongSet noTickOnlyChunks = ((ChunkLevelManagerExtension) ticketManager).getNoTickOnlyChunks();
 //        final Iterable<Entity> iterable;
 //        if (noTickOnlyChunks == null) {
@@ -80,10 +80,10 @@ public class C2MECommands {
 //            iterable = new FilteringIterable<>(serverWorld.iterateEntities(), entity -> !noTickOnlyChunks.contains(entity.getChunkPos().toLong()));
 //        }
 //
-//        ctx.getSource().sendFeedback(Text.of("Mobcap details"), true);
+//        ctx.getSource().sendFeedback(Component.of("Mobcap details"), true);
 //        for (Entity entity : iterable) {
 //            if (entity instanceof MobEntity mobEntity) {
-//                ctx.getSource().sendFeedback(Text.of(String.format("%s: ", mobEntity.getType().getSpawnGroup().asString())).(mobEntity.getDisplayName()).append(String.format(" in %s", mobEntity.getChunkPos())), true);
+//                ctx.getSource().sendFeedback(Component.of(String.format("%s: ", mobEntity.getType().getSpawnGroup().asString())).(mobEntity.getDisplayName()).append(String.format(" in %s", mobEntity.getChunkPos())), true);
 //            }
 //        }
 //        return 0;

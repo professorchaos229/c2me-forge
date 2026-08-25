@@ -24,8 +24,8 @@
 
 package com.ishland.c2me.fixes.general.threading_issues.mixin.asynccatchers;
 
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.util.thread.ThreadExecutor;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.util.thread.BlockableEventLoop;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -35,14 +35,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ConcurrentModificationException;
 
-@Mixin(ServerChunkLoadingManager.class)
+@Mixin(ChunkMap.class)
 public class MixinThreadedAnvilChunkStorage {
 
-    @Shadow @Final private ThreadExecutor<Runnable> mainThreadExecutor;
+    @Shadow @Final private BlockableEventLoop<Runnable> mainThreadExecutor;
 
     @Inject(method = "loadEntity", at = @At("HEAD"))
     private void preventAsyncEntityLoad(CallbackInfo ci) {
-        if (!this.mainThreadExecutor.isOnThread()) {
+        if (!this.mainThreadExecutor.isSameThread()) {
             final ConcurrentModificationException e = new ConcurrentModificationException("Async entity load");
             e.printStackTrace();
             throw e;
@@ -51,7 +51,7 @@ public class MixinThreadedAnvilChunkStorage {
 
     @Inject(method = "unloadEntity", at = @At("HEAD"))
     private void preventAsyncEntityUnload(CallbackInfo ci) {
-        if (!this.mainThreadExecutor.isOnThread()) {
+        if (!this.mainThreadExecutor.isSameThread()) {
             final ConcurrentModificationException e = new ConcurrentModificationException("Async entity unload");
             e.printStackTrace();
             throw e;

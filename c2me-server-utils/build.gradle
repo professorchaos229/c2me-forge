@@ -1,5 +1,32 @@
-moduleDependencies(project, [
-        "c2me-base",
-        "c2me-notickvd",
-])
+base {
+    archivesName = "${archives_base_name}-server-utils-mc${minecraft_version}"
+}
 
+mixin {
+    add sourceSets.main, "c2me-server-utils.refmap.json"
+    config "c2me-server-utils.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_server_utils",
+            mod_name            : "Concurrent Chunk Management Engine (Server Utils)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Some server-side utilities",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

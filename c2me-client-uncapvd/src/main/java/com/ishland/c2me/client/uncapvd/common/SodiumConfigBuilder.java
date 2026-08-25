@@ -27,7 +27,7 @@ package com.ishland.c2me.client.uncapvd.common;
 import com.ishland.c2me.client.uncapvd.ModuleEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public class SodiumConfigBuilder implements ConfigEntryPoint {
     @Override
@@ -36,7 +36,7 @@ public class SodiumConfigBuilder implements ConfigEntryPoint {
             return;
         }
 
-        Identifier renderDistance = Identifier.of("sodium", "general.render_distance");
+        ResourceLocation renderDistance = ResourceLocation.of("sodium", "general.render_distance");
         builder.registerOwnModOptions()
                 .registerOptionOverlay(
                         renderDistance,

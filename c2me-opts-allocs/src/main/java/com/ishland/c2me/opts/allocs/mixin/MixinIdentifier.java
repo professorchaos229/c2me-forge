@@ -24,14 +24,14 @@
 
 package com.ishland.c2me.opts.allocs.mixin;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(Identifier.class)
+@Mixin(ResourceLocation.class)
 public class MixinIdentifier {
 
     @Shadow @Final protected String namespace;

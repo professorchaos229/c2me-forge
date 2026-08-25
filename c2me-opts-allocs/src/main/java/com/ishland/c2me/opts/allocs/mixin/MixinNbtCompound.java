@@ -26,8 +26,8 @@ package com.ishland.c2me.opts.allocs.mixin;
 
 import com.google.common.collect.Maps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -39,26 +39,26 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import java.util.HashMap;
 import java.util.Map;
 
-@Mixin(NbtCompound.class)
+@Mixin(CompoundTag.class)
 public class MixinNbtCompound {
 
-    @Shadow @Final private Map<String, NbtElement> entries;
+    @Shadow @Final private Map<String, Tag> entries;
 
     /**
      * @author ishland
      * @reason copy using fastutil map
      */
     @Overwrite
-    public NbtCompound copy() {
-        Map<String, NbtElement> map = new Object2ObjectOpenHashMap<>(Maps.transformValues(this.entries, NbtElement::copy));
-        return new NbtCompound(map);
+    public CompoundTag copy() {
+        Map<String, Tag> map = new Object2ObjectOpenHashMap<>(Maps.transformValues(this.entries, Tag::copy));
+        return new CompoundTag(map);
     }
 
     /**
      * copy using fastutil map
      */
-    @ModifyArg(method = "<init>()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/NbtCompound;<init>(Ljava/util/Map;)V"), index = 0)
-    private static Map<String, NbtElement> modifyMap(Map<String, NbtElement> map) {
+    @ModifyArg(method = "<init>()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;<init>(Ljava/util/Map;)V"), index = 0)
+    private static Map<String, Tag> modifyMap(Map<String, Tag> map) {
         return new Object2ObjectOpenHashMap<>();
     }
 

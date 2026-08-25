@@ -28,7 +28,7 @@ import com.ishland.c2me.base.common.network.ExtRenderDistance;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.S2CPlayChannelEvents;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,7 +39,7 @@ public class ClientExtNetworking {
     public static final Logger LOGGER = LoggerFactory.getLogger("C2ME ClientExtNetworking");
 
     public static void sendViewDistance(int viewDistance) {
-        if (!MinecraftClient.getInstance().isOnThread()) {
+        if (!Minecraft.getInstance().isOnThread()) {
             new IllegalStateException("Tried to send packet not on client thread!").printStackTrace();
             return;
         }
@@ -69,7 +69,7 @@ public class ClientExtNetworking {
             if (channels.contains(ExtRenderDistance.ID.id())) {
                 if (Config.enableExtRenderDistanceProtocol) {
                     LOGGER.info("Joined server with {} support", ExtRenderDistance.ID.id());
-                    MinecraftClient.getInstance().execute(() -> MinecraftClient.getInstance().options.sendClientSettings());
+                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.sendClientSettings());
                 } else {
                     LOGGER.info("Server supports {} but it is disabled in config", ExtRenderDistance.ID.id());
                 }

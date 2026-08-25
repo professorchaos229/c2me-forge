@@ -25,10 +25,10 @@
 package com.ishland.c2me.opts.worldgen.vanilla.mixin.tlcache;
 
 import it.unimi.dsi.fastutil.objects.Object2BooleanLinkedOpenHashMap;
-import net.minecraft.block.Block;
-import net.minecraft.util.function.BooleanBiFunction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Unique;
@@ -52,12 +52,12 @@ public class MixinBlock {
      * @reason use ThreadLocal cache
      */
     @Overwrite
-    public static boolean isShapeFullCube(VoxelShape shape) {
+    public static boolean isShapeFullBlock(VoxelShape shape) {
         Object2BooleanLinkedOpenHashMap<VoxelShape> map = c2me$full_cube_shape_cache_tl.get();
         if (map.containsKey(shape)) {
             return map.getAndMoveToFirst(shape);
         } else {
-            boolean uncached = !VoxelShapes.matchesAnywhere(VoxelShapes.fullCube(), shape, BooleanBiFunction.NOT_SAME);
+            boolean uncached = !Shapes.matchesAnywhere(Shapes.fullCube(), shape, BooleanOp.NOT_SAME);
             if (map.size() >= 256) {
                 map.removeLastBoolean();
             }
