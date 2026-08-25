@@ -13,9 +13,11 @@ __kernel void c2me_test_generated(
         __global const uchar* blendPerms,
         __global const uchar* blendMasks,
         __global const double* blendDoubles,
+        __global const int* simplexPerm,
         __global double* out) {
     int i = get_global_id(0);
     out[i] = c2me_generated(xs[i], ys[i], zs[i],
                             noiseDesc, noisePerms, noiseMasks, noiseDoubles,
-                            blendDesc, blendPerms, blendMasks, blendDoubles);
+                            blendDesc, blendPerms, blendMasks, blendDoubles,
+                            simplexPerm);
 }

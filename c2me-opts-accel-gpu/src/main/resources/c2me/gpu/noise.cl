@@ -393,3 +393,91 @@ static inline double c2me_blended_noise(int index,
     double lerped = blend < 0.0 ? a : (blend > 1.0 ? b : a + blend * (b - a));
     return lerped / 128.0;
 }
+
+// ---------------------------------------------------------------------------------------
+// SimplexNoise (2D) and the End islands density function.
+//
+// Used only by the End. Included for completeness: without it any End graph reports itself
+// unsupported and generates on the CPU.
+//
+// SimplexNoise keeps a 512-entry permutation table of ints (not the 256 bytes ImprovedNoise
+// uses), and indexes it with & 255. Its gradient table is the same one.
+// ---------------------------------------------------------------------------------------
+#define C2ME_F2 0.3660254037844386   // 0.5 * (sqrt(3) - 1)
+#define C2ME_G2 0.21132486540518713  // (3 - sqrt(3)) / 6
+
+static inline int c2me_simplex_perm(__global const int* p, int i) {
+    return p[i & 255];
+}
+
+static inline double c2me_corner_noise_3d(int hash, double x, double y, double z, double falloff) {
+    double d1 = falloff - x * x - y * y - z * z;
+    if (d1 < 0.0) return 0.0;
+    d1 *= d1;
+    return d1 * d1 * c2me_grad_dot(hash, x, y, z);
+}
+
+static inline double c2me_simplex_2d(__global const int* p, double x, double y) {
+    double d0 = (x + y) * C2ME_F2;
+    int i = c2me_floor(x + d0);
+    int j = c2me_floor(y + d0);
+    double d1 = (double)(i + j) * C2ME_G2;
+    double d2 = (double) i - d1;
+    double d3 = (double) j - d1;
+    double d4 = x - d2;
+    double d5 = y - d3;
+
+    int k, l;
+    if (d4 > d5) { k = 1; l = 0; } else { k = 0; l = 1; }
+
+    double d6 = d4 - (double) k + C2ME_G2;
+    double d7 = d5 - (double) l + C2ME_G2;
+    double d8 = d4 - 1.0 + 2.0 * C2ME_G2;
+    double d9 = d5 - 1.0 + 2.0 * C2ME_G2;
+
+    int i1 = i & 255;
+    int j1 = j & 255;
+    int k1 = c2me_simplex_perm(p, i1 + c2me_simplex_perm(p, j1)) % 12;
+    int l1 = c2me_simplex_perm(p, i1 + k + c2me_simplex_perm(p, j1 + l)) % 12;
+    int i2 = c2me_simplex_perm(p, i1 + 1 + c2me_simplex_perm(p, j1 + 1)) % 12;
+
+    double d10 = c2me_corner_noise_3d(k1, d4, d5, 0.0, 0.5);
+    double d11 = c2me_corner_noise_3d(l1, d6, d7, 0.0, 0.5);
+    double d12 = c2me_corner_noise_3d(i2, d8, d9, 0.0, 0.5);
+    return 70.0 * (d10 + d11 + d12);
+}
+
+// DensityFunctions.EndIslandDensityFunction.
+//
+// The 25x25 scan is vanilla's, not an approximation: island placement depends on every cell in
+// that window clearing the -0.9 threshold. Integer division and remainder are signed here and
+// must stay that way -- Java's / and % truncate toward zero, and so does OpenCL C's, so the
+// negative-coordinate behaviour matches without special handling.
+static inline double c2me_end_islands(__global const int* p, int blockX, int blockZ) {
+    int px = blockX / 8;
+    int pz = blockZ / 8;
+    int i = px / 2;
+    int j = pz / 2;
+    int k = px % 2;
+    int l = pz % 2;
+
+    float f = 100.0f - sqrt((float)(px * px + pz * pz)) * 8.0f;
+    f = clamp(f, -100.0f, 80.0f);
+
+    for (int i1 = -12; i1 <= 12; i1++) {
+        for (int j1 = -12; j1 <= 12; j1++) {
+            long k1 = (long)(i + i1);
+            long l1 = (long)(j + j1);
+            if (k1 * k1 + l1 * l1 > 4096L
+                    && c2me_simplex_2d(p, (double) k1, (double) l1) < (double) -0.9f) {
+                float f1 = fmod(fabs((float) k1) * 3439.0f + fabs((float) l1) * 147.0f, 13.0f) + 9.0f;
+                float f2 = (float)(k - i1 * 2);
+                float f3 = (float)(l - j1 * 2);
+                float f4 = 100.0f - sqrt(f2 * f2 + f3 * f3) * f1;
+                f4 = clamp(f4, -100.0f, 80.0f);
+                f = fmax(f, f4);
+            }
+        }
+    }
+    return ((double) f - 8.0) / 128.0;
+}

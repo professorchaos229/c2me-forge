@@ -39,7 +39,10 @@ import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantF32Node;
 import com.ishland.c2me.opts.dfc.common.ast.misc.InterpolatedNoiseSamplerNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.ConstantNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CoordinateNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.EndIslandsNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.Multi2SingleNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.RangeChoiceNode;
+import com.ishland.c2me.opts.dfc.common.ast.misc.RootNode;
 import com.ishland.c2me.opts.dfc.common.ast.misc.YClampedGradientNode;
 import com.ishland.c2me.opts.dfc.common.ast.noise.DFTWeirdScaledSamplerNode;
 import com.ishland.c2me.opts.dfc.common.ast.noise.GenericShiftedNoiseNode;
@@ -197,6 +200,18 @@ public class CLKernelGen {
             ctx.append("}");
             return out;
         });
+        // --- structural wrappers ---------------------------------------------------------------
+        // RootNode and Multi2SingleNode carry no arithmetic; they mark where the DFC switches
+        // between its single-value and array evaluation strategies. On the GPU every work item
+        // computes one position, so both are transparent.
+        register(RootNode.class, (node, ctx) -> emit(node.next, ctx));
+        register(Multi2SingleNode.class, (node, ctx) -> emit(node.next, ctx));
+
+        // DelegateNode is deliberately absent from this registry. The DFC wraps density
+        // functions it has no binding for in one, and it works by calling back into the
+        // original Java object -- which a kernel cannot do. Leaving it unregistered is what
+        // makes such a graph report itself unsupported instead of silently losing the node.
+
         // --- caches and delegates ------------------------------------------------------------
         // Cache wrappers do not change the value, only when it is recomputed. Each GPU work
         // item evaluates one position independently, so there is nothing to cache across and
@@ -206,6 +221,14 @@ public class CLKernelGen {
 
         // BlendedNoise: the main terrain shape function.
         register(InterpolatedNoiseSamplerNode.class, (node, ctx) -> ctx.sampleBlended(node.sampler));
+
+        // End islands. Only the End reaches this, but without it any End graph would report
+        // itself unsupported and generate on the CPU.
+        register(EndIslandsNode.class, (node, ctx) -> {
+            int[] perm = (int[]) CLNoiseTable.field(
+                    CLNoiseTable.field(node.endIslands, "islandNoise"), "p");
+            return ctx.sampleEndIslands(node.endIslands, perm);
+        });
 
         // --- splines -------------------------------------------------------------------------
         // CubicSpline.Multipoint.apply, transcribed. Evaluated in float throughout, because

@@ -52,7 +52,8 @@ public class CLGenContext {
                     + "__global const int* c2me_blend_desc, "
                     + "__global const uchar* c2me_blend_perms, "
                     + "__global const uchar* c2me_blend_masks, "
-                    + "__global const double* c2me_blend_doubles";
+                    + "__global const double* c2me_blend_doubles, "
+                    + "__global const int* c2me_simplex_perm";
 
     private final StringBuilder body = new StringBuilder();
 
@@ -73,6 +74,9 @@ public class CLGenContext {
     private final List<float[]> constantPool = new ObjectArrayList<>();
     private final CLNoiseTable noiseTable = new CLNoiseTable();
     private final CLBlendedTable blendedTable = new CLBlendedTable();
+    private final it.unimi.dsi.fastutil.ints.IntArrayList simplexPerms =
+            new it.unimi.dsi.fastutil.ints.IntArrayList();
+    private final java.util.Map<Object, Integer> simplexIndices = new java.util.IdentityHashMap<>();
     private int nextVar = 0;
 
     /** Noise state referenced by this graph, uploaded alongside the compiled kernel. */
@@ -82,6 +86,31 @@ public class CLGenContext {
 
     public CLBlendedTable blendedTable() {
         return this.blendedTable;
+    }
+
+    /** SimplexNoise permutation tables, 512 ints each, indexed by end-islands entry. */
+    public int[] simplexPermutations() {
+        return this.simplexPerms.toIntArray();
+    }
+
+    /**
+     * Emits an end-islands sample.
+     *
+     * <p>SimplexNoise keeps a 512-entry int permutation table, unlike ImprovedNoise's 256
+     * bytes, so it gets its own buffer rather than sharing one.
+     */
+    public String sampleEndIslands(Object endIslandsFunction, int[] permutation) {
+        Integer existing = this.simplexIndices.get(endIslandsFunction);
+        int index;
+        if (existing != null) {
+            index = existing;
+        } else {
+            index = this.simplexPerms.size() / 512;
+            for (int v : permutation) this.simplexPerms.add(v);
+            this.simplexIndices.put(endIslandsFunction, index);
+        }
+        return declare("endisl", "c2me_end_islands(c2me_simplex_perm + " + (index * 512)
+                + ", c2me_x, c2me_z)");
     }
 
     /** Emits a BlendedNoise sample at the current block position. */
