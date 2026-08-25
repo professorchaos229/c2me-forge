@@ -54,21 +54,48 @@ minecraft {
             property 'forge.logging.console.level', 'debug'
             // C2ME's own debug switches are read from system properties.
             property 'c2me.debug', 'true'
+            // Forward any c2me.* property given to Gradle into the game JVM, which is a
+            // separate process and does not otherwise inherit them.
+            System.properties.each { k, v ->
+                if (k.toString().startsWith('c2me.')) property k.toString(), v.toString()
+            }
 
             mods {
                 "${mod_id}" {
                     source sourceSets.main
                 }
             }
+            // Each module is a separate mod with its own mods.toml and mixin config, so a run
+            // that only carries the root project loads none of them -- the game boots, nothing
+            // is patched, and it looks like everything worked. The module sources are added in
+            // gradle.projectsEvaluated below, once the subprojects have their source sets.
         }
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Boot straight into a world when one is named. The main menu exercises none of
+            // this, so a run that stops there proves only that the jar loads.
+            if (project.hasProperty('quickPlayWorld')) {
+                args '--quickPlaySingleplayer', project.property('quickPlayWorld')
+            }
         }
 
         server {
             property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'
+        }
+    }
+}
+
+// Put every ported module on the run classpath as its own mod, matching the modId in its
+// mods.toml. Deferred until the subprojects exist, since their source sets do not yet.
+gradle.projectsEvaluated {
+    minecraft.runs.configureEach { run ->
+        moduleProjects.each { moduleName ->
+            Project module = project(moduleName)
+            run.mods.create(module.name.replace('-', '_')) { modConfig ->
+                modConfig.source module.sourceSets.main
+            }
         }
     }
 }
@@ -129,6 +156,34 @@ subprojects {
         accessTransformer = rootProject.file('c2me-base/src/main/resources/META-INF/accesstransformer.cfg')
     }
 
+    // Mixin configs have to be named in the mod container's manifest.
+    //
+    // Forge 1.20.1 has no [[mixins]] section in mods.toml -- that arrived in later versions --
+    // so the MixinConfigs manifest attribute is the only place Mixin looks. MixinGradle writes
+    // it into the built jar, but a development run loads each module from its exploded output
+    // directories, where there is no jar and therefore no manifest. Without this the game
+    // boots, loads every module, patches nothing, and looks entirely healthy.
+    //
+    // It goes into the processed resources rather than a directory of its own, because that is
+    // one of the two paths ForgeGradle hands to the game as this mod's location -- an extra
+    // output directory on the source set never reaches the MOD_CLASSES list and is invisible.
+    // The jar builds its own manifest, so this copy is dropped on the way in.
+    def mixinConfig = "${project.name}.mixins.json"
+    if (file("src/main/resources/${mixinConfig}").exists()) {
+        tasks.named('processResources', ProcessResources).configure {
+            doLast {
+                def out = new File(destinationDir, 'META-INF/MANIFEST.MF')
+                out.parentFile.mkdirs()
+                out.text = "Manifest-Version: 1.0\r\nMixinConfigs: ${mixinConfig}\r\n\r\n"
+            }
+        }
+        tasks.named('jar', Jar).configure {
+            // eachFile, not exclude: an exclude pattern would also drop the manifest the task
+            // generates for itself, which is where MixinGradle puts the same attribute.
+            eachFile { if (it.path == 'META-INF/MANIFEST.MF') it.exclude() }
+        }
+    }
+
     dependencies {
         minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
         annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
@@ -149,9 +204,31 @@ dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
 
+    // The OpenCL binding, for development runs only.
+    //
+    // In a built jar the GPU module carries it nested with JarJar, which FML extracts at
+    // startup. A development run has no jar to extract from, so without this the module loads,
+    // fails to find org.lwjgl.opencl.CL, reports no usable device and quietly generates
+    // everything on the CPU -- which looks exactly like a machine with no OpenCL at all.
+    runtimeOnly(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
+    runtimeOnly("org.lwjgl:lwjgl-opencl")
+
     // Shipped libraries, nested with JarJar so each module can resolve them at runtime.
+    //
+    // The modules declare these compileOnly, so nothing puts them on a classpath unless it
+    // happens here. Minecraft and Forge already provide night-config and caffeine; the rest
+    // have to be carried.
     implementation(jarJar("com.ibm.async:asyncutil:${async_util_version}")) {
         jarJar.ranged(it, "[${async_util_version},)")
+    }
+    implementation(jarJar("net.objecthunter:exp4j:${exp4j_version}")) {
+        jarJar.ranged(it, "[${exp4j_version},)")
+    }
+    implementation(jarJar("io.reactivex.rxjava3:rxjava:${rxjava_version}")) {
+        jarJar.ranged(it, "[${rxjava_version},)")
+    }
+    implementation(jarJar("org.jctools:jctools-core:${jctools_version}")) {
+        jarJar.ranged(it, "[${jctools_version},)")
     }
     implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
         jarJar.ranged(it, "[${mixinextras_version},)")
@@ -206,3 +283,4 @@ tasks.named('jar', Jar).configure {
     }
     finalizedBy 'reobfJar'
 }
+

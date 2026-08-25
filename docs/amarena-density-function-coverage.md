@@ -105,3 +105,48 @@ table, where a dispatch buys 5–20 M pos/s out of an available 173. So worldgen
 across chunks: 16–64 chunks per dispatch reaches 63–105 M pos/s. This is not a tuning knob to
 revisit later — per-chunk dispatch would leave most of the hardware unused, and is very likely
 why upstream hangs its GPU path off a region-level chunk status rather than a per-chunk hook.
+
+---
+
+# Where the work actually is, and where the GPU attaches
+
+The dispatch table above says a launch needs tens of thousands of positions. Vanilla never asks
+for that many at once, so the question is which of its requests can be merged into one that big.
+Counted for one chunk of a 384-block world at vanilla's 4x8 cell size:
+
+| what vanilla fills | positions per chunk | delivered as |
+|---|---:|---|
+| `interpolated` corner grid, per interpolator | 1,225 | 25 calls of 49 |
+| `flat_cache` grid, per flat cache | 25 | one call |
+| `cache_all_in_cell`, i.e. every block | 98,304 | 768 calls of 128 |
+
+The last row is by far the largest and by far the least worth sending. An `interpolated` density
+function evaluates its contents only at the eight corners of a cell and trilinearly blends
+between them, so every per-block value is cheap arithmetic over a blend that is already
+computed. All the noise is at the corners. Sending the per-block half to the device would move
+sixty times the data to do the cheap work -- and could not reproduce the blend anyway, because
+no single position produces it.
+
+So the GPU is attached to the corner grids: `NoiseChunk.initializeForFirstCellX` computes the
+whole chunk's 5 x 5 x 49 lattice for each interpolator in one request, and `fillSlice` copies
+columns out of it. One chunk is 1,225 positions, which is still far too few on its own -- that
+is what `BatchCoalescer` is for. Two dozen worldgen threads each holding a chunk's grid reach
+20,000-30,000 positions per dispatch, measured, which is the regime the table calls for.
+
+## The two wrappers that are not caches
+
+Emitting all five of vanilla's cache markers as pass-throughs is wrong, and wrong in a way that
+produces terrain rather than an error:
+
+- **`flat_cache`** samples at the quart-aligned corner with y forced to zero and gives that one
+  value to every block in the 4x4 column. It is emitted by evaluating its contents under
+  substituted coordinates.
+- **`interpolated`** returns a blend of eight corners. No position produces that value, so it
+  cannot be emitted at all -- and does not need to be, since the graph handed to the GPU is the
+  inside of an interpolator.
+
+`cache_2d`, `cache_once` and `cache_all_in_cell` really are caches and really are pass-through.
+
+Upstream's own `OptoPasses.PASSES_OCL` corroborates the reading: its `CacheElimination` pass
+keeps a `flat_cache` node while stripping the caches nested inside it, which only makes sense if
+the flat cache changes the sampled position and the inner ones do not.
