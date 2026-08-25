@@ -26,9 +26,11 @@ package com.ishland.c2me.opts.accel.gpu.common;
 
 import com.google.common.collect.MapMaker;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
+import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ast.opto.OptoPasses;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
 import com.ishland.c2me.opts.dfc.common.gen.CacheLikeAsts;
+import com.ishland.c2me.opts.dfc.common.gen.jvm.vif.EachApplierVanillaInterface;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.slf4j.Logger;
@@ -126,12 +128,19 @@ public final class InterpolatorGrids {
             if (graph == null) continue;
             GpuBackend.CoalescedProgram program = GpuBackend.programFor(graph, "interpolated density");
             if (program == null) continue;
+            if (SlowKernelGuard.isDisabled(program)) {
+                GpuBackend.countCpuFill();
+                continue;
+            }
 
             double[] grid = new double[count];
             if (program.coalescer().submit(xs, ys, zs, grid, count)) {
                 grids[i] = grid;
                 any = true;
                 GpuBackend.countGpuFill();
+                if (SlowKernelGuard.wantsSample(program)) {
+                    sampleCpu(program, array[i], xs, ys, zs, count);
+                }
             } else {
                 GpuBackend.countCpuFill();
             }
@@ -139,6 +148,35 @@ public final class InterpolatorGrids {
         if (!any) return null;
         return new InterpolatorGrids(array, grids, firstCellX, firstCellZ, cellCountXZ,
                 cellCountY, cellWidth);
+    }
+
+    /**
+     * Computes the same grid on the CPU and times it, so the two can be compared.
+     *
+     * <p>Only for the first few grids of each kernel: after that the verdict is in and this
+     * stops. {@code EvalType.NORMAL} rather than {@code INTERPOLATION} keeps vanilla's per-chunk
+     * caches out of the measurement, which is both the fair comparison to a kernel that has no
+     * caches and the safe one -- this runs before the interpolation loop has started, where
+     * asking those caches for a value is not a sensible question.
+     *
+     * <p>Any failure here costs the measurement, not the chunk: the GPU grid is already computed
+     * and the caller does not depend on this.
+     */
+    private static void sampleCpu(GpuBackend.CoalescedProgram program,
+                                  NoiseChunk.NoiseInterpolator interpolator,
+                                  int[] xs, int[] ys, int[] zs, int count) {
+        try {
+            DensityFunction cpu = ((IFastCacheLike) interpolator).c2me$getDelegate();
+            if (cpu == null) return;
+            double[] reference = new double[count];
+            long began = System.nanoTime();
+            cpu.fillArray(reference, new EachApplierVanillaInterface(xs, ys, zs, EvalType.NORMAL));
+            SlowKernelGuard.recordCpu(program, System.nanoTime() - began, count,
+                    "interpolated density");
+        } catch (Throwable t) {
+            warnOnce("could not time the CPU reference for a kernel; it will not be assessed: "
+                    + t);
+        }
     }
 
     /**

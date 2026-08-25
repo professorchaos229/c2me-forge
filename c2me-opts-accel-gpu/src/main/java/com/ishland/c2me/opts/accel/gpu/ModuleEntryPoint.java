@@ -25,6 +25,7 @@
 package com.ishland.c2me.opts.accel.gpu;
 
 import com.ishland.c2me.base.common.config.ConfigSystem;
+import com.ishland.c2me.opts.accel.gpu.common.Config;
 
 public class ModuleEntryPoint {
 
@@ -48,5 +49,9 @@ public class ModuleEntryPoint {
                     device was chosen and why any were passed over.
                     """)
             .getBoolean(true, false);
+
+    static {
+        Config.init();
+    }
 
 }

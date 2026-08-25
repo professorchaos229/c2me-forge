@@ -52,6 +52,17 @@ public final class GpuVerification {
     private static final AtomicLong mismatched = new AtomicLong();
     private static final AtomicLong reported = new AtomicLong();
 
+    /**
+     * Time the CPU spent producing the reference values, and how many it produced.
+     *
+     * <p>This is the comparison that decides whether any of this is worth doing, and it is only
+     * available while verifying, because that is the one time both paths compute the same
+     * positions. One worldgen thread's rate: multiplying by the thread count to get an aggregate
+     * assumes linear scaling, which is an extrapolation and should be labelled as one.
+     */
+    private static final AtomicLong cpuNanos = new AtomicLong();
+    private static final AtomicLong cpuValues = new AtomicLong();
+
     /** Stop flooding the log; the first handful of mismatches say everything the rest would. */
     private static final long REPORT_LIMIT = 16;
 
@@ -76,9 +87,18 @@ public final class GpuVerification {
         return new long[]{compared.get(), mismatched.get()};
     }
 
+    /** Records what the CPU reference cost, for the one comparison that decides the question. */
+    public static void recordCpu(long nanos, int values) {
+        cpuNanos.addAndGet(nanos);
+        cpuValues.addAndGet(values);
+    }
+
     public static String describe() {
         long[] c = counts();
         if (c[0] == 0) return "verification on, nothing compared yet";
-        return String.format("verification: %d values compared, %d differ", c[0], c[1]);
+        double seconds = cpuNanos.get() / 1e9;
+        return String.format("verification: %d values compared, %d differ; "
+                        + "CPU reference %.1f M pos/s on one thread",
+                c[0], c[1], seconds > 0 ? cpuValues.get() / seconds / 1e6 : 0.0);
     }
 }

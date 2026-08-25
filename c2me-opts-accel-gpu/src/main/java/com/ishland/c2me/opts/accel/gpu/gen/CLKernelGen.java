@@ -154,9 +154,9 @@ public class CLKernelGen {
         register(ConstantF32Node.class, (node, ctx) ->
                 ctx.declare("constf", literal(node.getValue())));
         register(CoordinateNode.class, (node, ctx) -> switch (node.axis) {
-            case X -> ctx.declare("cx", "(double)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")");
-            case Y -> ctx.declare("cy", "(double)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")");
-            case Z -> ctx.declare("cz", "(double)(" + ctx.coordinate(CLGenContext.AXIS_Z) + ")");
+            case X -> ctx.declare("cx", "(C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")");
+            case Y -> ctx.declare("cy", "(C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")");
+            case Z -> ctx.declare("cz", "(C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_Z) + ")");
         });
 
         // --- binary ------------------------------------------------------------------------
@@ -178,7 +178,7 @@ public class CLKernelGen {
         register(MinShortNode.class, (node, ctx) -> {
             String l = emit(node.left, ctx);
             String out = ctx.nextVar("minsh");
-            ctx.append("double " + out + " = " + l + ";");
+            ctx.append("C2ME_REAL " + out + " = " + l + ";");
             ctx.append("if (" + l + " >= " + literal(node.rightMin) + ") {");
             ctx.pushScope();
             String r = emit(node.right, ctx);
@@ -190,7 +190,7 @@ public class CLKernelGen {
         register(MaxShortNode.class, (node, ctx) -> {
             String l = emit(node.left, ctx);
             String out = ctx.nextVar("maxsh");
-            ctx.append("double " + out + " = " + l + ";");
+            ctx.append("C2ME_REAL " + out + " = " + l + ";");
             ctx.append("if (" + l + " <= " + literal(node.rightMax) + ") {");
             ctx.pushScope();
             String r = emit(node.right, ctx);
@@ -233,7 +233,7 @@ public class CLKernelGen {
         // the narrowing is made explicit so rounding matches the CPU path.
         register(ToF32Node.class, (node, ctx) -> {
             String v = emit(node.next, ctx);
-            return ctx.declare("tof32", "(double)(float)(" + v + ")");
+            return ctx.declare("tof32", "(C2ME_REAL)(float)(" + v + ")");
         });
         register(ToF64Node.class, (node, ctx) -> emit(node.next, ctx));
 
@@ -241,7 +241,7 @@ public class CLKernelGen {
         register(RangeChoiceNode.class, (node, ctx) -> {
             String in = emit(node.input, ctx);
             String out = ctx.nextVar("range");
-            ctx.append("double " + out + ";");
+            ctx.append("C2ME_REAL " + out + ";");
             ctx.append("if (" + in + " >= " + literal(node.minInclusive)
                     + " && " + in + " < " + literal(node.maxExclusive) + ") {");
             ctx.pushScope();
@@ -357,7 +357,7 @@ public class CLKernelGen {
             emitLinearExtend(ctx, out, coord, node, last);
             ctx.popScope();
             ctx.append("}");
-            return ctx.declare("splr", "(double) " + out);
+            return ctx.declare("splr", "(C2ME_REAL) " + out);
         });
 
         // --- noise ---------------------------------------------------------------------------
@@ -381,14 +381,14 @@ public class CLKernelGen {
             };
             String rarity = ctx.declare("rarity", rarityFn + "(" + in + ")");
             String sample = ctx.sampleNoise(requireNoise(node.noise),
-                    "((double)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")) / " + rarity,
-                    "((double)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")) / " + rarity,
-                    "((double)(" + ctx.coordinate(CLGenContext.AXIS_Z) + ")) / " + rarity);
+                    "((C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")) / " + rarity,
+                    "((C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")) / " + rarity,
+                    "((C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_Z) + ")) / " + rarity);
             return ctx.declare("weird", rarity + " * fabs(" + sample + ")");
         });
 
         register(YClampedGradientNode.class, (node, ctx) -> {
-            String t = ctx.declare("ygt", "clamp(((double)("
+            String t = ctx.declare("ygt", "clamp(((C2ME_REAL)("
                     + ctx.coordinate(CLGenContext.AXIS_Y) + ") - " + literal(node.fromY) + ") / ("
                     + literal(node.toY) + " - " + literal(node.fromY) + "), 0.0, 1.0)");
             return ctx.declare("yg", literal(node.fromValue) + " + " + t + " * ("
@@ -565,7 +565,7 @@ public class CLKernelGen {
     public static GeneratedKernel generate(AstNode root, String functionName) {
         CLGenContext ctx = new CLGenContext();
         String result = emit(root, ctx);
-        String source = "double " + functionName + "(" + CLGenContext.KERNEL_PARAMS + ") {\n"
+        String source = "C2ME_REAL " + functionName + "(" + CLGenContext.KERNEL_PARAMS + ") {\n"
                 + ctx.getBody()
                 + "    return " + result + ";\n"
                 + "}\n";

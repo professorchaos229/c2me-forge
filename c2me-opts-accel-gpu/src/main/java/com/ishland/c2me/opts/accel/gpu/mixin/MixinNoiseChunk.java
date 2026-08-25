@@ -107,7 +107,9 @@ public abstract class MixinNoiseChunk {
                 // against synthetic graphs on every build; this checks it against whatever the
                 // datapacks in the world actually loaded, which is the claim that matters.
                 double[] reference = new double[target.length];
+                long began = System.nanoTime();
                 original.call(interpolator, reference, provider);
+                GpuVerification.recordCpu(System.nanoTime() - began, reference.length);
                 GpuVerification.compare(target, reference,
                         this.cellStartBlockX, this.cellStartBlockZ);
             }

@@ -231,10 +231,10 @@ public class CLGenContext {
         this.scopes.remove(this.scopes.size() - 1);
     }
 
-    /** Declares a new double variable initialised to {@code expr} and returns its name. */
+    /** Declares a new scalar variable initialised to {@code expr} and returns its name. */
     public String declare(String prefix, String expr) {
         String var = nextVar(prefix);
-        this.body.append("    double ").append(var).append(" = ").append(expr).append(";\n");
+        this.body.append("    C2ME_REAL ").append(var).append(" = ").append(expr).append(";\n");
         return var;
     }
 
