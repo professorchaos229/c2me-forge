@@ -121,10 +121,38 @@ public final class GpuBackend {
         return device;
     }
 
+    /** Graphs a compile has been started for, so it is started exactly once. */
+    private static final Set<AstNode> COMPILING = ConcurrentHashMap.newKeySet();
+
     /**
-     * The program for {@code graph}, compiling it on first use.
+     * Where kernels are built.
      *
-     * @return null when this graph will not run on the GPU, now or later
+     * <p>One thread, and off the worldgen pool, both for the same measured reason. Compiling was
+     * originally done inline on whichever worldgen thread first needed the kernel, without a lock
+     * so that racing threads would not queue behind each other. At world load that is exactly
+     * backwards: eleven threads reach the same graph within milliseconds, all hand the driver the
+     * same megabyte of source at once, and a kernel that takes 739 ms on its own took 10,273 ms.
+     * The spawn area sat at 0% for thirteen seconds while every worker blocked on it.
+     *
+     * <p>Serialising the compiles removes the contention, and moving them off the pool removes
+     * the stall: chunks needing a kernel that is not ready yet generate on the CPU and pick it up
+     * once it lands. Nothing waits for a compiler.
+     */
+    private static final java.util.concurrent.ExecutorService COMPILER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                // Normal priority, not minimum: nothing waits on this thread any more, but
+                // every chunk generated before it finishes is one the device did not accelerate,
+                // so starving it behind eleven busy worldgen threads is its own kind of cost.
+                Thread thread = new Thread(runnable, "C2ME GPU kernel compiler");
+                thread.setDaemon(true);
+                return thread;
+            });
+
+    /**
+     * The program for {@code graph} if it is ready.
+     *
+     * @return null when this graph is not running on the GPU right now -- it may be uncompilable,
+     *         or the kernel may simply still be building. Either way the caller uses the CPU.
      */
     public static CoalescedProgram programFor(AstNode graph, String what) {
         CoalescedProgram existing = PROGRAMS.get(graph);
@@ -133,15 +161,19 @@ public final class GpuBackend {
         CLDevices.DeviceInfo dev = device();
         if (dev == null) return null;
 
-        // computeIfAbsent would hold the bin lock across a kernel compile, which takes long
-        // enough to matter. Racing threads may both compile; the loser's program is closed.
-        CoalescedProgram built = build(dev, graph, what);
-        CoalescedProgram raced = PROGRAMS.putIfAbsent(graph, built);
-        if (raced != null) {
-            if (built.usable()) built.coalescer().close();
-            return raced.usable() ? raced : null;
+        if (COMPILING.add(graph)) {
+            COMPILER.execute(() -> {
+                try {
+                    PROGRAMS.put(graph, build(dev, graph, what));
+                } catch (Throwable t) {
+                    LOGGER.warn("{} could not be built; staying on the CPU", what, t);
+                    PROGRAMS.put(graph, UNCOMPILABLE);
+                } finally {
+                    COMPILING.remove(graph);
+                }
+            });
         }
-        return built.usable() ? built : null;
+        return null;
     }
 
     /**

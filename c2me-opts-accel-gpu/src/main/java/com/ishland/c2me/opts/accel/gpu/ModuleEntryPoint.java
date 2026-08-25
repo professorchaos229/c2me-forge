@@ -47,8 +47,17 @@ public class ModuleEntryPoint {
                     Devices without 64-bit float support are skipped, as are AMD GCN parts
                     (gfx6-gfx9), whose compilers crash on these kernels. The log says which
                     device was chosen and why any were passed over.
+
+                    Default off, because measured it is currently a loss. Spawn-area generation
+                    on a Ryzen 9 5900X with an RX 7900 XT took 16 s with this on and 12 s with
+                    it off, repeatably. The kernels themselves are faster than the CPU -- the
+                    terrain function by about seven times -- but only one of the eight density
+                    functions in a vanilla world is expensive enough for that to outweigh the
+                    dispatch, and the other seven pay ~440 us a launch to save less. Turning it
+                    on today makes terrain slower; the log will still tell you the truth about
+                    what each kernel did.
                     """)
-            .getBoolean(true, false);
+            .getBoolean(false, false);
 
     static {
         Config.init();
