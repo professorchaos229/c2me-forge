@@ -42,7 +42,7 @@ import java.util.Arrays;
 public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike {
 
     @Mutable
-    @Shadow @Final private DensityFunction delegate;
+    @Shadow @Final private DensityFunction function;
     private double c2me$lastValue = Double.NaN;
     private int c2me$lastX = Integer.MIN_VALUE;
     private int c2me$lastY = Integer.MIN_VALUE;
@@ -71,7 +71,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
         if (!Double.isNaN(c2me$lastValue) && c2me$lastX == blockX && c2me$lastY == blockY && c2me$lastZ == blockZ) {
             return c2me$lastValue;
         }
-        double sample = this.delegate.compute(pos);
+        double sample = this.function.compute(pos);
         c2me$lastValue = sample;
         c2me$lastX = blockX;
         c2me$lastY = blockY;
@@ -89,7 +89,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
             if (c2me$lastValuea != null && Arrays.equals(ap.getY(), c2me$lastYa) && Arrays.equals(ap.getX(), c2me$lastXa) && Arrays.equals(ap.getZ(), c2me$lastZa)) {
                 System.arraycopy(c2me$lastValuea, 0, densities, 0, c2me$lastValuea.length);
             } else {
-                this.delegate.fillArray(densities, applier);
+                this.function.fillArray(densities, applier);
                 this.c2me$lastValuea = Arrays.copyOf(densities, densities.length);
                 this.c2me$lastXa = ap.getX();
                 this.c2me$lastYa = ap.getY();
@@ -97,7 +97,7 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
             }
             return;
         }
-        this.delegate.fillArray(densities, applier);
+        this.function.fillArray(densities, applier);
     }
 
     @Override
@@ -161,12 +161,12 @@ public abstract class MixinChunkNoiseSamplerCacheOnce implements IFastCacheLike 
 
     @Override
     public DensityFunction c2me$getDelegate() {
-        return this.delegate;
+        return this.function;
     }
 
     @Override
-    public DensityFunction c2me$withDelegate(DensityFunction delegate) {
-        this.delegate = delegate;
+    public DensityFunction c2me$withDelegate(DensityFunction function) {
+        this.function = function;
         return this;
     }
 }

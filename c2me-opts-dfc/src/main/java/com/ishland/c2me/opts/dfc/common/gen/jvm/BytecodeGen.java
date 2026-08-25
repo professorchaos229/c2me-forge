@@ -112,7 +112,10 @@ public class BytecodeGen {
     public static Context initContext() {
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
         String name = String.format("DfcCompiled_%d", ordinal.getAndIncrement());
-        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, name, null, Type.getInternalName(Object.class), new String[]{Type.getInternalName(CompiledEntry.class)});
+        // Java 17 bytecode, matching what the modules themselves are compiled to. V21 here
+        // compiles fine and then fails at class definition on a Java 17 client, which is what
+        // the pack this port targets still runs.
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, name, null, Type.getInternalName(Object.class), new String[]{Type.getInternalName(CompiledEntry.class)});
         return new Context(writer, name);
     }
 

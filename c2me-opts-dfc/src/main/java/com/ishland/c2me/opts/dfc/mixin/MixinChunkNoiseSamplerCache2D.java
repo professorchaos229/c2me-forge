@@ -37,18 +37,18 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(NoiseChunk.Cache2D.class)
 public abstract class MixinChunkNoiseSamplerCache2D implements IFastCacheLike {
 
-    @Shadow private long lastSamplingColumnPos;
+    @Shadow private long lastPos2D;
 
-    @Shadow private double lastSamplingResult;
+    @Shadow private double lastValue;
 
     @Mutable
-    @Shadow @Final private DensityFunction delegate;
+    @Shadow @Final private DensityFunction function;
 
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
         long l = ChunkPos.asLong(x, z);
-        if (this.lastSamplingColumnPos == l) {
-            return this.lastSamplingResult;
+        if (this.lastPos2D == l) {
+            return this.lastValue;
         } else {
             return Double.longBitsToDouble(CACHE_MISS_NAN_BITS);
         }
@@ -61,8 +61,8 @@ public abstract class MixinChunkNoiseSamplerCache2D implements IFastCacheLike {
 
     @Override
     public void c2me$cache(int x, int y, int z, EvalType evalType, double cached) {
-        this.lastSamplingColumnPos = ChunkPos.asLong(x, z);
-        this.lastSamplingResult = cached;
+        this.lastPos2D = ChunkPos.asLong(x, z);
+        this.lastValue = cached;
     }
 
     @Override
@@ -82,12 +82,12 @@ public abstract class MixinChunkNoiseSamplerCache2D implements IFastCacheLike {
 
     @Override
     public DensityFunction c2me$getDelegate() {
-        return this.delegate;
+        return this.function;
     }
 
     @Override
-    public DensityFunction c2me$withDelegate(DensityFunction delegate) {
-        this.delegate = delegate;
+    public DensityFunction c2me$withDelegate(DensityFunction function) {
+        this.function = function;
         return this;
     }
 }

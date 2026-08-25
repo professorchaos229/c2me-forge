@@ -37,32 +37,45 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NoiseChunk.NoiseInterpolator.class)
 public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFastCacheLike {
 
-    @Shadow @Final private NoiseChunk field_34622;
+    // The enclosing NoiseChunk. Upstream shadows the synthetic outer reference by its
+    // intermediary name; the annotation processor cannot build a signature for a synthetic
+    // this$0, so it is captured from the constructor instead -- the same value, supported route.
+    @Unique
+    private NoiseChunk c2me$outer;
 
-    @Shadow private double x0y0z0;
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void c2me$captureOuter(NoiseChunk outer, DensityFunction filler, CallbackInfo ci) {
+        this.c2me$outer = outer;
+    }
 
-    @Shadow private double x1y0z0;
+    @Shadow private double noise000;
 
-    @Shadow private double x0y1z0;
+    @Shadow private double noise100;
 
-    @Shadow private double x1y1z0;
+    @Shadow private double noise010;
 
-    @Shadow private double x0y0z1;
+    @Shadow private double noise110;
 
-    @Shadow private double x1y0z1;
+    @Shadow private double noise001;
 
-    @Shadow private double x0y1z1;
+    @Shadow private double noise101;
 
-    @Shadow private double x1y1z1;
+    @Shadow private double noise011;
 
-    @Shadow private double result;
+    @Shadow private double noise111;
+
+    @Shadow private double value;
 
     @Mutable
-    @Shadow @Final private DensityFunction delegate;
+    @Shadow @Final private DensityFunction noiseFiller;
 
     @WrapMethod(method = "compute")
     private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
@@ -70,16 +83,16 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
             return original.call(pos);
         }
         if (pos instanceof NoisePosVanillaInterface vif && vif.getType() == EvalType.INTERPOLATION) {
-            boolean interpolating = ((IChunkNoiseSampler) this.field_34622).getIsInInterpolationLoop();
-            boolean fillingCell = ((IChunkNoiseSampler) this.field_34622).getIsSamplingForCaches();
+            boolean interpolating = ((IChunkNoiseSampler) this.c2me$outer).getIsInInterpolationLoop();
+            boolean fillingCell = ((IChunkNoiseSampler) this.c2me$outer).getIsSamplingForCaches();
             if (!interpolating) {
                 return original.call(pos);
             }
-            int cellStartBlockX = ((IChunkNoiseSampler) this.field_34622).getStartBlockX();
-            int cellStartBlockY = ((IChunkNoiseSampler) this.field_34622).getStartBlockY();
-            int cellStartBlockZ = ((IChunkNoiseSampler) this.field_34622).getStartBlockZ();
-            int cellWidth = ((IChunkNoiseSampler) this.field_34622).getHorizontalCellBlockCount();
-            int cellHeight = ((IChunkNoiseSampler) this.field_34622).getVerticalCellBlockCount();
+            int cellStartBlockX = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockX();
+            int cellStartBlockY = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockY();
+            int cellStartBlockZ = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockZ();
+            int cellWidth = ((IChunkNoiseSampler) this.c2me$outer).getHorizontalCellBlockCount();
+            int cellHeight = ((IChunkNoiseSampler) this.c2me$outer).getVerticalCellBlockCount();
             int inCellX = pos.blockX() - cellStartBlockX;
             int inCellY = pos.blockY() - cellStartBlockY;
             int inCellZ = pos.blockZ() - cellStartBlockZ;
@@ -88,15 +101,15 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
                     (double)inCellX / (double)cellWidth,
                     (double)inCellY / (double)cellHeight,
                     (double)inCellZ / (double)cellWidth,
-                    this.x0y0z0,
-                    this.x1y0z0,
-                    this.x0y1z0,
-                    this.x1y1z0,
-                    this.x0y0z1,
-                    this.x1y0z1,
-                    this.x0y1z1,
-                    this.x1y1z1
-            ) : this.result;
+                    this.noise000,
+                    this.noise100,
+                    this.noise010,
+                    this.noise110,
+                    this.noise001,
+                    this.noise101,
+                    this.noise011,
+                    this.noise111
+            ) : this.value;
         }
         return original.call(pos);
     }
@@ -104,14 +117,14 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
         if (evalType == EvalType.INTERPOLATION) {
-            boolean interpolating = ((IChunkNoiseSampler) this.field_34622).getIsInInterpolationLoop();
+            boolean interpolating = ((IChunkNoiseSampler) this.c2me$outer).getIsInInterpolationLoop();
             if (interpolating) {
-                if (((IChunkNoiseSampler) this.field_34622).getIsSamplingForCaches()) {
-                    int cellStartBlockX = ((IChunkNoiseSampler) this.field_34622).getStartBlockX();
-                    int cellStartBlockY = ((IChunkNoiseSampler) this.field_34622).getStartBlockY();
-                    int cellStartBlockZ = ((IChunkNoiseSampler) this.field_34622).getStartBlockZ();
-                    int cellWidth = ((IChunkNoiseSampler) this.field_34622).getHorizontalCellBlockCount();
-                    int cellHeight = ((IChunkNoiseSampler) this.field_34622).getVerticalCellBlockCount();
+                if (((IChunkNoiseSampler) this.c2me$outer).getIsSamplingForCaches()) {
+                    int cellStartBlockX = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockX();
+                    int cellStartBlockY = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockY();
+                    int cellStartBlockZ = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockZ();
+                    int cellWidth = ((IChunkNoiseSampler) this.c2me$outer).getHorizontalCellBlockCount();
+                    int cellHeight = ((IChunkNoiseSampler) this.c2me$outer).getVerticalCellBlockCount();
                     int inCellX = x - cellStartBlockX;
                     int inCellY = y - cellStartBlockY;
                     int inCellZ = z - cellStartBlockZ;
@@ -119,17 +132,17 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
                             (double) inCellX / (double) cellWidth,
                             (double) inCellY / (double) cellHeight,
                             (double) inCellZ / (double) cellWidth,
-                            this.x0y0z0,
-                            this.x1y0z0,
-                            this.x0y1z0,
-                            this.x1y1z0,
-                            this.x0y0z1,
-                            this.x1y0z1,
-                            this.x0y1z1,
-                            this.x1y1z1
+                            this.noise000,
+                            this.noise100,
+                            this.noise010,
+                            this.noise110,
+                            this.noise001,
+                            this.noise101,
+                            this.noise011,
+                            this.noise111
                     );
                 } else {
-                    return this.result;
+                    return this.value;
                 }
             } else {
                 throw new IllegalStateException("Trying to sample interpolator outside the interpolation loop");
@@ -142,14 +155,14 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
     @Override
     public boolean c2me$getCached(double[] res, int[] x, int[] y, int[] z, EvalType evalType) {
         if (evalType == EvalType.INTERPOLATION) {
-            boolean interpolating = ((IChunkNoiseSampler) this.field_34622).getIsInInterpolationLoop();
+            boolean interpolating = ((IChunkNoiseSampler) this.c2me$outer).getIsInInterpolationLoop();
             if (interpolating) {
-                if (((IChunkNoiseSampler) this.field_34622).getIsSamplingForCaches()) {
-                    int cellStartBlockX = ((IChunkNoiseSampler) this.field_34622).getStartBlockX();
-                    int cellStartBlockY = ((IChunkNoiseSampler) this.field_34622).getStartBlockY();
-                    int cellStartBlockZ = ((IChunkNoiseSampler) this.field_34622).getStartBlockZ();
-                    double cellWidth = ((IChunkNoiseSampler) this.field_34622).getHorizontalCellBlockCount();
-                    double cellHeight = ((IChunkNoiseSampler) this.field_34622).getVerticalCellBlockCount();
+                if (((IChunkNoiseSampler) this.c2me$outer).getIsSamplingForCaches()) {
+                    int cellStartBlockX = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockX();
+                    int cellStartBlockY = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockY();
+                    int cellStartBlockZ = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockZ();
+                    double cellWidth = ((IChunkNoiseSampler) this.c2me$outer).getHorizontalCellBlockCount();
+                    double cellHeight = ((IChunkNoiseSampler) this.c2me$outer).getVerticalCellBlockCount();
                     for (int i = 0; i < res.length; i ++) {
                         int inCellX = x[i] - cellStartBlockX;
                         int inCellY = y[i] - cellStartBlockY;
@@ -158,14 +171,14 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
                                 (double)inCellX / cellWidth,
                                 (double)inCellY / cellHeight,
                                 (double)inCellZ / cellWidth,
-                                this.x0y0z0,
-                                this.x1y0z0,
-                                this.x0y1z0,
-                                this.x1y1z0,
-                                this.x0y0z1,
-                                this.x1y0z1,
-                                this.x0y1z1,
-                                this.x1y1z1
+                                this.noise000,
+                                this.noise100,
+                                this.noise010,
+                                this.noise110,
+                                this.noise001,
+                                this.noise101,
+                                this.noise011,
+                                this.noise111
                         );
                     }
                     return true;
@@ -200,12 +213,12 @@ public abstract class MixinChunkNoiseSamplerDensityInterpolator implements IFast
 
     @Override
     public DensityFunction c2me$getDelegate() {
-        return this.delegate;
+        return this.noiseFiller;
     }
 
     @Override
-    public DensityFunction c2me$withDelegate(DensityFunction delegate) {
-        this.delegate = delegate;
+    public DensityFunction c2me$withDelegate(DensityFunction noiseFiller) {
+        this.noiseFiller = noiseFiller;
         return this;
     }
 }

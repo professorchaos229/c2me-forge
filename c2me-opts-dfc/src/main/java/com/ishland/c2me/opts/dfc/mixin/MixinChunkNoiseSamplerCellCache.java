@@ -36,22 +36,33 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NoiseChunk.CacheAllInCell.class)
 public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike {
 
-    @Shadow
-    @Final
-    private NoiseChunk field_36602;
+    // The enclosing NoiseChunk. Upstream shadows the synthetic outer reference by its
+    // intermediary name; the annotation processor cannot build a signature for a synthetic
+    // this$0, so it is captured from the constructor instead -- the same value, supported route.
+    @Unique
+    private NoiseChunk c2me$outer;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void c2me$captureOuter(NoiseChunk outer, DensityFunction filler, CallbackInfo ci) {
+        this.c2me$outer = outer;
+    }
 
     @Shadow
     @Final
-    private double[] cache;
+    private double[] values;
 
     @Mutable
     @Shadow
     @Final
-    private DensityFunction delegate;
+    private DensityFunction noiseFiller;
 
     @WrapMethod(method = "compute")
     private double wrapSample(DensityFunction.FunctionContext pos, Operation<Double> original) {
@@ -59,15 +70,15 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
             return original.call(pos);
         }
         if (pos instanceof NoisePosVanillaInterface vif && vif.getType() == EvalType.INTERPOLATION) {
-            boolean interpolating = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
+            boolean interpolating = ((IChunkNoiseSampler) this.c2me$outer).getIsInInterpolationLoop();
             if (!interpolating) {
                 return original.call(pos);
             }
-            int cellStartBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
-            int cellStartBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
-            int cellStartBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
-            int cellWidth = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
-            int cellHeight = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
+            int cellStartBlockX = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockX();
+            int cellStartBlockY = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockY();
+            int cellStartBlockZ = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockZ();
+            int cellWidth = ((IChunkNoiseSampler) this.c2me$outer).getHorizontalCellBlockCount();
+            int cellHeight = ((IChunkNoiseSampler) this.c2me$outer).getVerticalCellBlockCount();
             int inCellX = pos.blockX() - cellStartBlockX;
             int inCellY = pos.blockY() - cellStartBlockY;
             int inCellZ = pos.blockZ() - cellStartBlockZ;
@@ -77,8 +88,8 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
                     && inCellX < cellWidth
                     && inCellY < cellHeight
                     && inCellZ < cellWidth
-                    ? this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ]
-                    : this.delegate.compute(pos);
+                    ? this.values[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ]
+                    : this.noiseFiller.compute(pos);
         }
         return original.call(pos);
     }
@@ -86,13 +97,13 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
     @Override
     public double c2me$getCached(int x, int y, int z, EvalType evalType) {
         if (evalType == EvalType.INTERPOLATION) {
-            boolean interpolating = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
+            boolean interpolating = ((IChunkNoiseSampler) this.c2me$outer).getIsInInterpolationLoop();
             if (interpolating) {
-                int cellStartBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
-                int cellStartBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
-                int cellStartBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
-                int cellWidth = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
-                int cellHeight = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
+                int cellStartBlockX = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockX();
+                int cellStartBlockY = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockY();
+                int cellStartBlockZ = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockZ();
+                int cellWidth = ((IChunkNoiseSampler) this.c2me$outer).getHorizontalCellBlockCount();
+                int cellHeight = ((IChunkNoiseSampler) this.c2me$outer).getVerticalCellBlockCount();
                 int inCellX = x - cellStartBlockX;
                 int inCellY = y - cellStartBlockY;
                 int inCellZ = z - cellStartBlockZ;
@@ -102,7 +113,7 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
                         inCellX < cellWidth &&
                         inCellY < cellHeight &&
                         inCellZ < cellWidth) {
-                    return this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX)
+                    return this.values[((cellHeight - 1 - inCellY) * cellWidth + inCellX)
                             * cellWidth
                             + inCellZ];
                 }
@@ -115,13 +126,13 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
     @Override
     public boolean c2me$getCached(double[] res, int[] x, int[] y, int[] z, EvalType evalType) {
         if (evalType == EvalType.INTERPOLATION) {
-            boolean interpolating = ((IChunkNoiseSampler) this.field_36602).getIsInInterpolationLoop();
+            boolean interpolating = ((IChunkNoiseSampler) this.c2me$outer).getIsInInterpolationLoop();
             if (interpolating) {
-                int cellStartBlockX = ((IChunkNoiseSampler) this.field_36602).getStartBlockX();
-                int cellStartBlockY = ((IChunkNoiseSampler) this.field_36602).getStartBlockY();
-                int cellStartBlockZ = ((IChunkNoiseSampler) this.field_36602).getStartBlockZ();
-                int cellWidth = ((IChunkNoiseSampler) this.field_36602).getHorizontalCellBlockCount();
-                int cellHeight = ((IChunkNoiseSampler) this.field_36602).getVerticalCellBlockCount();
+                int cellStartBlockX = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockX();
+                int cellStartBlockY = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockY();
+                int cellStartBlockZ = ((IChunkNoiseSampler) this.c2me$outer).getStartBlockZ();
+                int cellWidth = ((IChunkNoiseSampler) this.c2me$outer).getHorizontalCellBlockCount();
+                int cellHeight = ((IChunkNoiseSampler) this.c2me$outer).getVerticalCellBlockCount();
                 for (int i = 0; i < res.length; i++) {
                     int inCellX = x[i] - cellStartBlockX;
                     int inCellY = y[i] - cellStartBlockY;
@@ -132,9 +143,9 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
                             inCellX < cellWidth &&
                             inCellY < cellHeight &&
                             inCellZ < cellWidth) {
-                        res[i] = this.cache[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ];
+                        res[i] = this.values[((cellHeight - 1 - inCellY) * cellWidth + inCellX) * cellWidth + inCellZ];
                     } else {
-                        System.out.println("partial cell cache hit");
+                        System.out.println("partial cell values hit");
                         return false; // partial hit possible
                     }
                 }
@@ -166,12 +177,12 @@ public abstract class MixinChunkNoiseSamplerCellCache implements IFastCacheLike 
 
     @Override
     public DensityFunction c2me$getDelegate() {
-        return this.delegate;
+        return this.noiseFiller;
     }
 
     @Override
-    public DensityFunction c2me$withDelegate(DensityFunction delegate) {
-        this.delegate = delegate;
+    public DensityFunction c2me$withDelegate(DensityFunction noiseFiller) {
+        this.noiseFiller = noiseFiller;
         return this;
     }
 }

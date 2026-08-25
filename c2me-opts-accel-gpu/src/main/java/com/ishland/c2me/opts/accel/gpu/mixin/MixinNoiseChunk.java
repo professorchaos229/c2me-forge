@@ -40,6 +40,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Fills the chunk's interpolator corner grids on the GPU, once, before vanilla asks for them a
@@ -63,6 +64,10 @@ public abstract class MixinNoiseChunk {
     @Shadow @Final private int firstCellX;
     @Shadow @Final private int firstCellZ;
     @Shadow @Final private List<NoiseChunk.NoiseInterpolator> interpolators;
+
+    // Vanilla's marker-to-wrapper map, which is the only remaining route from an interpolator
+    // back to the density function it was built around.
+    @Shadow @Final private Map<DensityFunction, DensityFunction> wrapped;
     @Shadow private int cellStartBlockX;
     @Shadow private int cellStartBlockZ;
 
@@ -81,7 +86,7 @@ public abstract class MixinNoiseChunk {
     @Inject(method = "initializeForFirstCellX", at = @At("HEAD"))
     private void prepareGpuGrids(CallbackInfo ci) {
         if (this.getBlender() != Blender.empty()) return;
-        this.c2me$gpuGrids = InterpolatorGrids.prepare(this.interpolators,
+        this.c2me$gpuGrids = InterpolatorGrids.prepare(this.interpolators, this.wrapped,
                 this.firstCellX, this.firstCellZ, this.cellNoiseMinY,
                 this.cellCountXZ, this.cellCountY, this.cellWidth, this.cellHeight);
     }

@@ -28,9 +28,8 @@ import com.google.common.collect.MapMaker;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.McToAst;
 import com.ishland.c2me.opts.dfc.common.ast.opto.OptoPasses;
-import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
-import com.ishland.c2me.opts.dfc.common.gen.jvm.AbstractCompiledDensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -90,6 +89,7 @@ public final class InterpolatorGrids {
      *         not consult this again for the chunk
      */
     public static InterpolatorGrids prepare(List<NoiseChunk.NoiseInterpolator> interpolators,
+                                            Map<DensityFunction, DensityFunction> wrapped,
                                             int firstCellX, int firstCellZ, int cellNoiseMinY,
                                             int cellCountXZ, int cellCountY,
                                             int cellWidth, int cellHeight) {
@@ -122,7 +122,7 @@ public final class InterpolatorGrids {
         double[][] grids = new double[array.length][];
         boolean any = false;
         for (int i = 0; i < array.length; i++) {
-            AstNode graph = graphOf(array[i]);
+            AstNode graph = graphOf(array[i], wrapped);
             if (graph == null) continue;
             GpuBackend.CoalescedProgram program = GpuBackend.programFor(graph, "interpolated density");
             if (program == null) continue;
@@ -197,23 +197,31 @@ public final class InterpolatorGrids {
     /** Placeholder for "this one has no usable AST", since the map will not hold null. */
     private static final Object NO_GRAPH = new Object();
 
-    private static AstNode graphOf(NoiseChunk.NoiseInterpolator interpolator) {
-        DensityFunction delegate;
-        try {
-            delegate = ((IFastCacheLike) interpolator).c2me$getDelegate();
-            if (delegate == null) return null;
-            if (delegate instanceof AbstractCompiledDensityFunction compiled) {
-                // The compiled function is bytecode and has no AST to hand back. What it does
-                // keep is the density function it was compiled from -- held for the blending
-                // fallback path -- and that is an ordinary vanilla graph the frontend can read.
-                DensityFunction original = compiled.getFallback();
-                if (original == null) return null;
-                delegate = original;
+    /**
+     * The vanilla density function an interpolator interpolates.
+     *
+     * <p>Not the interpolator's own delegate: by this point that is the compiled function, which
+     * is bytecode and has no graph to give back. Its blending fallback is no use either -- when
+     * the chunk maps the router, the fallback is re-mapped through the chunk's own visitor, so
+     * it comes back holding this very interpolator.
+     *
+     * <p>What is untouched is the {@code interpolated} marker the interpolator was built from.
+     * NoiseChunk keeps the marker-to-wrapper map it used, so inverting that finds the marker,
+     * and the marker still holds the plain vanilla function it was written around. That is the
+     * graph, before compilation and before any per-chunk wrapping, which is exactly what a
+     * kernel can be generated from.
+     */
+    private static AstNode graphOf(NoiseChunk.NoiseInterpolator interpolator,
+                                   Map<DensityFunction, DensityFunction> wrapped) {
+        DensityFunction delegate = null;
+        for (Map.Entry<DensityFunction, DensityFunction> entry : wrapped.entrySet()) {
+            if (entry.getValue() == interpolator
+                    && entry.getKey() instanceof DensityFunctions.MarkerOrMarked marker) {
+                delegate = marker.wrapped();
+                break;
             }
-        } catch (Throwable t) {
-            LOGGER.warn("Could not read an interpolated density function; it stays on the CPU", t);
-            return null;
         }
+        if (delegate == null) return null;
 
         Object cached = AST_CACHE.get(delegate);
         if (cached != null) return cached == NO_GRAPH ? null : (AstNode) cached;

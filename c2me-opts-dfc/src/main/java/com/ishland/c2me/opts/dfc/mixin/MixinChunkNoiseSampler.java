@@ -179,10 +179,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         return c2me$getDelegatingBlendingAwareVisitor(visitor);
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;add(Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/level/levelgen/NoiseRouter;finalDensity()Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;INSTANCE:Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;")
     @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("cacheAllInCell(add(@(?.finalDensity()), BeardifierINSTANCE)).apply(?)")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
@@ -196,10 +196,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;add(Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/level/levelgen/NoiseRouter;finalDensity()Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;INSTANCE:Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;")
     @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("cacheAllInCell(@(add(?.finalDensity(), BeardifierINSTANCE))).apply(?)")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
@@ -211,10 +211,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;add(Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/level/levelgen/NoiseRouter;finalDensity()Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;INSTANCE:Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;")
     @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("@(cacheAllInCell(add(?.finalDensity(), BeardifierINSTANCE))).apply(?)")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))
@@ -226,10 +226,10 @@ public abstract class MixinChunkNoiseSampler implements IDfcObjectCacheCapable, 
         }
     }
 
-    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "add", method = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions;add(Lnet/minecraft/world/gen/densityfunction/DensityFunction;Lnet/minecraft/world/gen/densityfunction/DensityFunction;)Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/gen/noise/NoiseRouter;finalDensity()Lnet/minecraft/world/gen/densityfunction/DensityFunction;")
-    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;INSTANCE:Lnet/minecraft/world/gen/densityfunction/DensityFunctions$Beardifier;")
+    @Definition(id = "cacheAllInCell", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;cacheAllInCell(Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "add", method = "Lnet/minecraft/world/level/levelgen/DensityFunctions;add(Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "finalDensity", method = "Lnet/minecraft/world/level/levelgen/NoiseRouter;finalDensity()Lnet/minecraft/world/level/levelgen/DensityFunction;")
+    @Definition(id = "BeardifierINSTANCE", field = "Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;INSTANCE:Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierMarker;")
     @Definition(id = "apply", method = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;")
     @Expression("@(cacheAllInCell(add(?.finalDensity(), BeardifierINSTANCE)).apply(?))")
     @WrapOperation(method = "<init>", at = @At("MIXINEXTRAS:EXPRESSION"))

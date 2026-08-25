@@ -144,10 +144,22 @@ public final class GpuBackend {
         return built.usable() ? built : null;
     }
 
+    /**
+     * Reasons already reported.
+     *
+     * <p>The program cache keys on the graph, and a graph holding per-chunk objects is a
+     * different key every chunk, so without this the same sentence is logged thousands of times
+     * a second. Keyed by the reason rather than the graph: one line per distinct cause is what
+     * anyone reading the log needs, and it is the same line every time regardless.
+     */
+    private static final Set<String> reported = ConcurrentHashMap.newKeySet();
+
     private static CoalescedProgram build(CLDevices.DeviceInfo dev, AstNode graph, String what) {
         Set<String> unsupported = CLKernelGen.unsupportedTypes(graph);
         if (!unsupported.isEmpty()) {
-            LOGGER.info("{} stays on the CPU; no OpenCL emitter for: {}", what, unsupported);
+            if (reported.add(what + unsupported)) {
+                LOGGER.info("{} stays on the CPU; no OpenCL emitter for: {}", what, unsupported);
+            }
             return UNCOMPILABLE;
         }
         long began = System.nanoTime();

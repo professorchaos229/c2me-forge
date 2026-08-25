@@ -50,49 +50,49 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinNoiseConfig {
 
     @Mutable
-    @Shadow @Final private NoiseRouter noiseRouter;
+    @Shadow @Final private NoiseRouter router;
 
     @Mutable
-    @Shadow @Final private Climate.Sampler multiNoiseSampler;
+    @Shadow @Final private Climate.Sampler sampler;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void postCreate(NoiseGeneratorSettings chunkGeneratorSettings, HolderGetter<NormalNoise.NoiseParameters> noiseParametersLookup, long seed, CallbackInfo ci) {
         Stopwatch stopwatch = Stopwatch.createStarted();
         Reference2ReferenceMap<DensityFunction, OptoPasses.AstPair> optoCache = new Reference2ReferenceOpenHashMap<>();
         Reference2ReferenceMap<DensityFunction, DensityFunction> tempCache = new Reference2ReferenceOpenHashMap<>();
-        DensityFunction finalFinalDensity = DensityFunctions.add(this.noiseRouter.finalDensity(), DensityFunctions.BeardifierMarker.INSTANCE);
-        NoiseRouter original = this.noiseRouter;
+        DensityFunction finalFinalDensity = DensityFunctions.add(this.router.finalDensity(), DensityFunctions.BeardifierMarker.INSTANCE);
+        NoiseRouter original = this.router;
         ((NoiseRouterExtension) (Object) original).c2me$setFinalFinalDensity(finalFinalDensity);
         BytecodeGen.Context genContext = BytecodeGen.initContext();
-        this.noiseRouter = new NoiseRouter(
-                genContext.compileDelayed("barrier", this.noiseRouter.barrierNoise()),
-                genContext.compileDelayed("fluid_level_floodedness", this.noiseRouter.fluidLevelFloodednessNoise()),
-                genContext.compileDelayed("fluid_level_spread", this.noiseRouter.fluidLevelSpreadNoise()),
-                genContext.compileDelayed("lava", this.noiseRouter.lavaNoise()),
-                genContext.compileDelayed("temperature", this.noiseRouter.temperature()),
-                genContext.compileDelayed("vegetation", this.noiseRouter.vegetation()),
-                genContext.compileDelayed("continents", this.noiseRouter.continents()),
-                genContext.compileDelayed("erosion", this.noiseRouter.erosion()),
-                genContext.compileDelayed("depth", this.noiseRouter.depth()),
-                genContext.compileDelayed("ridges", this.noiseRouter.ridges()),
-                genContext.compileDelayed("initial_density_without_jaggedness", this.noiseRouter.initialDensityWithoutJaggedness()),
-                genContext.compileDelayed("final_density", this.noiseRouter.finalDensity()),
-                genContext.compileDelayed("vein_toggle", this.noiseRouter.veinToggle()),
-                genContext.compileDelayed("vein_ridged", this.noiseRouter.veinRidged()),
-                genContext.compileDelayed("vein_gap", this.noiseRouter.veinGap())
+        this.router = new NoiseRouter(
+                genContext.compileDelayed("barrier", this.router.barrierNoise()),
+                genContext.compileDelayed("fluid_level_floodedness", this.router.fluidLevelFloodednessNoise()),
+                genContext.compileDelayed("fluid_level_spread", this.router.fluidLevelSpreadNoise()),
+                genContext.compileDelayed("lava", this.router.lavaNoise()),
+                genContext.compileDelayed("temperature", this.router.temperature()),
+                genContext.compileDelayed("vegetation", this.router.vegetation()),
+                genContext.compileDelayed("continents", this.router.continents()),
+                genContext.compileDelayed("erosion", this.router.erosion()),
+                genContext.compileDelayed("depth", this.router.depth()),
+                genContext.compileDelayed("ridges", this.router.ridges()),
+                genContext.compileDelayed("initial_density_without_jaggedness", this.router.initialDensityWithoutJaggedness()),
+                genContext.compileDelayed("final_density", this.router.finalDensity()),
+                genContext.compileDelayed("vein_toggle", this.router.veinToggle()),
+                genContext.compileDelayed("vein_ridged", this.router.veinRidged()),
+                genContext.compileDelayed("vein_gap", this.router.veinGap())
         );
-        ((NoiseRouterExtension) (Object) this.noiseRouter).c2me$setFinalFinalDensity(
+        ((NoiseRouterExtension) (Object) this.router).c2me$setFinalFinalDensity(
                 genContext.compileDelayed("final_final_density", finalFinalDensity)
         );
-        ((NoiseRouterExtension) (Object) this.noiseRouter).c2me$setOriginalNoiseRouter(original);
-        this.multiNoiseSampler = new Climate.Sampler(
-                genContext.compileDelayed("multiNoiseSampler_temperature", this.multiNoiseSampler.temperature()),
-                genContext.compileDelayed("multiNoiseSampler_vegetation", this.multiNoiseSampler.humidity()),
-                genContext.compileDelayed("multiNoiseSampler_continents", this.multiNoiseSampler.continentalness()),
-                genContext.compileDelayed("multiNoiseSampler_erosion", this.multiNoiseSampler.erosion()),
-                genContext.compileDelayed("multiNoiseSampler_depth", this.multiNoiseSampler.depth()),
-                genContext.compileDelayed("multiNoiseSampler_ridges", this.multiNoiseSampler.weirdness()),
-                this.multiNoiseSampler.spawnTarget()
+        ((NoiseRouterExtension) (Object) this.router).c2me$setOriginalNoiseRouter(original);
+        this.sampler = new Climate.Sampler(
+                genContext.compileDelayed("multiNoiseSampler_temperature", this.sampler.temperature()),
+                genContext.compileDelayed("multiNoiseSampler_vegetation", this.sampler.humidity()),
+                genContext.compileDelayed("multiNoiseSampler_continents", this.sampler.continentalness()),
+                genContext.compileDelayed("multiNoiseSampler_erosion", this.sampler.erosion()),
+                genContext.compileDelayed("multiNoiseSampler_depth", this.sampler.depth()),
+                genContext.compileDelayed("multiNoiseSampler_ridges", this.sampler.weirdness()),
+                this.sampler.spawnTarget()
         );
         BytecodeGen.finalizeCompilation(genContext);
         stopwatch.stop();

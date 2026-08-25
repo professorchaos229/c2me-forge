@@ -95,6 +95,11 @@ gradle.projectsEvaluated {
             Project module = project(moduleName)
             run.mods.create(module.name.replace('-', '_')) { modConfig ->
                 modConfig.source module.sourceSets.main
+                // FlowSched is shaded into c2me-base for release, which a development run does
+                // not do, so its classes have to be handed over as part of the same mod.
+                if (moduleName == ':c2me-base') {
+                    modConfig.source project(':FlowSched').sourceSets.main
+                }
             }
         }
     }
@@ -199,19 +204,26 @@ subprojects {
     }
 }
 
+// Libraries a development run needs in the game layer but that ship nested in a module jar.
+configurations {
+    devLibrary
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
 
-    // The OpenCL binding, for development runs only.
+    // The OpenCL binding, staged for development runs alongside the nested libraries below.
     //
-    // In a built jar the GPU module carries it nested with JarJar, which FML extracts at
-    // startup. A development run has no jar to extract from, so without this the module loads,
-    // fails to find org.lwjgl.opencl.CL, reports no usable device and quietly generates
-    // everything on the CPU -- which looks exactly like a machine with no OpenCL at all.
-    runtimeOnly(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
-    runtimeOnly("org.lwjgl:lwjgl-opencl")
+    // In a built jar the GPU module carries it nested with JarJar and FML extracts it. A
+    // development run has no jar to extract from, and merely putting it on the class path is not
+    // enough: the transforming class loader reads the game layer, not the class path. Without
+    // it the module loads, cannot find org.lwjgl.opencl.CL, and reports no usable device --
+    // which reads exactly like a machine with no OpenCL driver.
+    // Not transitive: LWJGL core comes from Minecraft, and a second copy in the game layer is a
+    // known way to break the first.
+    devLibrary("org.lwjgl:lwjgl-opencl:${lwjgl_version}") { transitive = false }
 
     // Shipped libraries, nested with JarJar so each module can resolve them at runtime.
     //
@@ -249,6 +261,46 @@ dependencies {
 }
 
 jarJar.enable()
+
+// Stage the nested libraries for development runs.
+//
+// In a built jar these travel in META-INF/jarjar and FML extracts them during mod discovery,
+// which puts them in the game layer before any mixin config is prepared. A development run has
+// no jar: the libraries sit on the plain classpath, where the transforming class loader cannot
+// read them, and the first thing to notice is C2ME's own mixin plugin failing to load its
+// config because exp4j is not there. Every module is then silently skipped.
+//
+// Writing the same layout into the resources output makes the development run take the same
+// path production does. The module jars are deliberately left out -- they are reobfuscated to
+// SRG names and the development runtime is Mojang-named, so extracting them would load a second,
+// broken copy of every module.
+// It is written into the processed resources because that is one of the two paths ForgeGradle
+// hands the game as this mod's location; a separate output directory on the source set never
+// reaches MOD_CLASSES. The jar builds its own copy, so this one is kept out of it.
+tasks.named('processResources', ProcessResources).configure {
+    def staged = [configurations.jarJar, configurations.devLibrary]
+    inputs.files(staged)
+    doLast {
+        def dir = new File(destinationDir, 'META-INF/jarjar')
+        dir.deleteDir()
+        dir.mkdirs()
+        def entries = []
+        staged.collectMany { it.resolvedConfiguration.resolvedArtifacts }.each { artifact ->
+            def id = artifact.moduleVersion.id
+            if (id.group == project.group) return  // our own modules; see above
+            new File(dir, artifact.file.name).bytes = artifact.file.bytes
+            entries << """    {
+      "identifier": { "group": "${id.group}", "artifact": "${id.name}" },
+      "version": { "range": "[${id.version},)", "artifactVersion": "${id.version}" },
+      "path": "META-INF/jarjar/${artifact.file.name}",
+      "isObfuscated": false
+    }"""
+        }
+        new File(dir, 'metadata.json').text = "{\n  \"jars\": [\n" + entries.join(',\n') + "\n  ]\n}\n"
+    }
+}
+
+tasks.named('jar', Jar).configure { exclude 'META-INF/jarjar/**' }
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
