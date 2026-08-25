@@ -27,6 +27,7 @@ package com.ishland.c2me.opts.dfc.common.gen.jvm.emitters.misc;
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ast.misc.CacheLikeNode;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
+import com.ishland.c2me.opts.dfc.common.gen.CacheLikeAsts;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.BytecodeEmitter;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.BytecodeGen;
 import com.ishland.c2me.opts.dfc.common.gen.jvm.internalapi.IMultiMethod;
@@ -138,6 +139,11 @@ public class CacheLikeNodeBytecodeEmitter implements BytecodeEmitter<CacheLikeNo
     }
 
     private String registerCache(CacheLikeNode node, BytecodeGen.Context context) {
+        // Remember what this cache was compiled from. After this method the graph is gone:
+        // the delegate becomes two method handles and the marker is rebuilt around them. The
+        // OpenCL backend generates its kernel from the AST and has no other way back to it.
+        CacheLikeAsts.record(node.getCacheLike(), node.getDelegate());
+
         // put here to ensure init order
         String delegateSingle = context.newSingleMethodUnoptimized(node.getDelegate());
         String delegateMulti = context.newMultiMethodUnoptimized(node.getDelegate());

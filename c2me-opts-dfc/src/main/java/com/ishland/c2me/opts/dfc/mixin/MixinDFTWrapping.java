@@ -26,6 +26,7 @@ package com.ishland.c2me.opts.dfc.mixin;
 
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
+import com.ishland.c2me.opts.dfc.common.gen.CacheLikeAsts;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import org.spongepowered.asm.mixin.Final;
@@ -82,6 +83,10 @@ public abstract class MixinDFTWrapping implements IFastCacheLike, DensityFunctio
     @Override
     public DensityFunction c2me$withDelegate(DensityFunction delegate) {
         DensityFunctions.Marker wrapping = new DensityFunctions.Marker(this.type(), delegate);
+        // Markers are records, so this is a new object and every chunk that maps the router
+        // makes its own. The graph the compiler recorded has to come along, or it ends up
+        // attached to a marker nobody holds any more.
+        CacheLikeAsts.inherit(this, (IFastCacheLike) (Object) wrapping);
         return wrapping;
     }
 

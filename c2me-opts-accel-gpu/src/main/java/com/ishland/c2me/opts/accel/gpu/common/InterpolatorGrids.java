@@ -26,10 +26,10 @@ package com.ishland.c2me.opts.accel.gpu.common;
 
 import com.google.common.collect.MapMaker;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
-import com.ishland.c2me.opts.dfc.common.ast.McToAst;
 import com.ishland.c2me.opts.dfc.common.ast.opto.OptoPasses;
+import com.ishland.c2me.opts.dfc.common.ducks.IFastCacheLike;
+import com.ishland.c2me.opts.dfc.common.gen.CacheLikeAsts;
 import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -183,60 +183,80 @@ public final class InterpolatorGrids {
      * turn into generated code that does nothing.
      */
     /**
-     * ASTs already built, by the density function they came from.
+     * Graphs already optimised for OpenCL, by the recorded graph they were optimised from.
      *
-     * <p>Rebuilding the AST and running the optimiser to a fixpoint for every chunk would cost
-     * more than the kernel saves. Identity keys, because two graphs that are equal still have
-     * the same AST and this only needs to catch the common case of the same object coming back
-     * chunk after chunk; weak keys, so an unloaded dimension's density functions can be
-     * collected along with everything else they hold.
+     * <p>Keyed on the graph rather than on the marker holding it, and that is not a detail.
+     * Markers are records: mapping the router copies them, so every chunk brings a new marker
+     * object for the same density function. Keying on those would miss every time -- optimising
+     * again, producing an equal-but-distinct graph, and building a whole second program with its
+     * own device context and its own dispatch queue for it. The recorded graph, by contrast, is
+     * one object shared by every copy, so this hits from the second chunk onwards and every
+     * chunk of a dimension ends up feeding the same program.
      */
-    private static final Map<DensityFunction, Object> AST_CACHE =
-            new MapMaker().weakKeys().makeMap();
+    private static final Map<Object, Object> GRAPH_CACHE = new MapMaker().weakKeys().makeMap();
 
-    /** Placeholder for "this one has no usable AST", since the map will not hold null. */
+    /** Placeholder for "this one has no usable graph", since the map will not hold null. */
     private static final Object NO_GRAPH = new Object();
 
+    private static final java.util.Set<String> warned =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** One line per distinct reason. Every chunk hits the same one, and once is enough. */
+    private static void warnOnce(String message) {
+        if (warned.add(message)) LOGGER.warn("{}", message);
+    }
+
     /**
-     * The vanilla density function an interpolator interpolates.
+     * The graph an interpolator interpolates.
      *
-     * <p>Not the interpolator's own delegate: by this point that is the compiled function, which
-     * is bytecode and has no graph to give back. Its blending fallback is no use either -- when
-     * the chunk maps the router, the fallback is re-mapped through the chunk's own visitor, so
-     * it comes back holding this very interpolator.
+     * <p>Getting here is more roundabout than it looks like it should be, because by the time a
+     * chunk exists the graph has been compiled away. The interpolator's delegate is a compiled
+     * function -- two method handles -- and its blending fallback is the interpolator itself, so
+     * following either leads back where it started.
      *
-     * <p>What is untouched is the {@code interpolated} marker the interpolator was built from.
-     * NoiseChunk keeps the marker-to-wrapper map it used, so inverting that finds the marker,
-     * and the marker still holds the plain vanilla function it was written around. That is the
-     * graph, before compilation and before any per-chunk wrapping, which is exactly what a
-     * kernel can be generated from.
+     * <p>What survives is the {@code interpolated} marker. NoiseChunk keeps the map from marker
+     * to wrapper that it built, so inverting that finds the marker, and the compiler recorded
+     * each marker's graph on the way past. Two hops, both of them stable for the lifetime of the
+     * dimension.
      */
     private static AstNode graphOf(NoiseChunk.NoiseInterpolator interpolator,
                                    Map<DensityFunction, DensityFunction> wrapped) {
-        DensityFunction delegate = null;
+        IFastCacheLike marker = null;
         for (Map.Entry<DensityFunction, DensityFunction> entry : wrapped.entrySet()) {
-            if (entry.getValue() == interpolator
-                    && entry.getKey() instanceof DensityFunctions.MarkerOrMarked marker) {
-                delegate = marker.wrapped();
+            if (entry.getValue() == interpolator && entry.getKey() instanceof IFastCacheLike key) {
+                marker = key;
                 break;
             }
         }
-        if (delegate == null) return null;
+        if (marker == null) {
+            // Both halves of the route can fail, and they mean different things: this one says
+            // the chunk built the interpolator from something other than a marker the compiler
+            // knows, which is a structural surprise worth naming rather than a missing binding.
+            warnOnce("no marker maps to this interpolator; it stays on the CPU");
+            return null;
+        }
 
-        Object cached = AST_CACHE.get(delegate);
+        AstNode raw = CacheLikeAsts.get(marker);
+        if (raw == null) {
+            warnOnce("the density function compiler recorded no graph for "
+                    + marker.getClass().getName() + "; it stays on the CPU");
+            return null;
+        }
+
+        Object cached = GRAPH_CACHE.get(raw);
         if (cached != null) return cached == NO_GRAPH ? null : (AstNode) cached;
 
         AstNode graph;
         try {
-            // The OpenCL pass set matters here: it strips caches nested inside a flat cache,
-            // which are redundant once the position has been quantised and would otherwise turn
-            // into generated code that does nothing.
-            graph = OptoPasses.optimizeOCL(McToAst.toAst(delegate)).optimized();
+            // The OpenCL pass set matters: it strips caches nested inside a flat cache, which
+            // are redundant once the position has been quantised and would otherwise turn into
+            // generated code that does nothing.
+            graph = OptoPasses.optimizeOCL(raw).optimized();
         } catch (Throwable t) {
             LOGGER.warn("Could not read an interpolated density function; it stays on the CPU", t);
             graph = null;
         }
-        AST_CACHE.put(delegate, graph == null ? NO_GRAPH : graph);
+        GRAPH_CACHE.put(raw, graph == null ? NO_GRAPH : graph);
         return graph;
     }
 }

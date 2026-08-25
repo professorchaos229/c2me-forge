@@ -150,3 +150,34 @@ produces terrain rather than an error:
 Upstream's own `OptoPasses.PASSES_OCL` corroborates the reading: its `CacheElimination` pass
 keeps a `flat_cache` node while stripping the caches nested inside it, which only makes sense if
 the flat cache changes the sampled position and the inner ones do not.
+
+---
+
+# What the first in-game run showed
+
+Vanilla overworld, nether and end, freshly generated, on gfx1100.
+
+**Bit-exact.** With `-Dc2me.gpu.verify=true` every GPU column is recomputed on the CPU and
+compared bit for bit: **1,234,065 values, 0 differ**, across the whole spawn area of all three
+dimensions. That is against whatever the world actually loaded, not against a graph written for
+a test.
+
+**Eight programs, one per interpolated function per dimension.** After the first (739 ms, cold
+driver) each kernel builds in 77-93 ms and is reused for every chunk of that dimension.
+
+**About a quarter of grids reach the device.** 512 on GPU against 1,404 on CPU. The rest are
+declined because the batch was still under the minimum when the leader's wait ran out.
+Dispatches that do go carry 11,000-13,000 positions from 9-11 chunks, which is the regime the
+dispatch table calls for.
+
+The declines are a property of the workload rather than a defect: worldgen threads spend most of
+their time on stages other than noise, so at any instant only a handful are asking for a grid.
+Two things follow, and both are worth stating plainly:
+
+- **Aggregate CPU throughput is the real competition.** Twenty-four worker threads running the
+  compiled bytecode add up to a few hundred million positions a second, and the card saturates
+  around 170-320 M. The GPU is not obviously faster than the whole CPU at this; what it buys is
+  those cores back for structures, features and lighting.
+- **A region-level hook would dispatch far more per launch**, which is presumably why upstream
+  puts theirs there. That needs the chunk-system rewrite. The seam used here needs none of it,
+  and gets a quarter of the work onto the device today.
