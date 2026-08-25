@@ -25,7 +25,7 @@
 package com.ishland.c2me.rewrites.chunksystem.mixin;
 
 import com.ishland.c2me.base.common.util.InvokingExecutorService;
-import net.minecraft.world.gen.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;

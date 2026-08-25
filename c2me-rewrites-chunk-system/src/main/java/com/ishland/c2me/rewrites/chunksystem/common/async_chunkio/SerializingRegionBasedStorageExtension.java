@@ -24,11 +24,11 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.async_chunkio;
 
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.ChunkPos;
 
 public interface SerializingRegionBasedStorageExtension {
 
-    void update(ChunkPos pos, NbtCompound tag);
+    void update(ChunkPos pos, CompoundTag tag);
 
 }

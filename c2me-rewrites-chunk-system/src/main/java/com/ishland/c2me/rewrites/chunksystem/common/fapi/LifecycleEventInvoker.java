@@ -26,9 +26,9 @@ package com.ishland.c2me.rewrites.chunksystem.common.fapi;
 
 import com.ishland.c2me.base.mixin.access.fapi.IArrayBackedEvent;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import net.minecraft.server.world.ChunkLevelType;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,7 +36,7 @@ public class LifecycleEventInvoker {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LifecycleEventInvoker.class);
 
-    public static void invokeChunkLoaded(ServerWorld world, WorldChunk chunk, boolean newChunk) {
+    public static void invokeChunkLoaded(ServerLevel world, LevelChunk chunk, boolean newChunk) {
         try {
             ServerChunkEvents.CHUNK_LOAD.invoker().onChunkLoad(world, chunk);
             if (newChunk) {
@@ -47,7 +47,7 @@ public class LifecycleEventInvoker {
         }
     }
 
-    public static void invokeChunkUnload(ServerWorld world, WorldChunk chunk) {
+    public static void invokeChunkUnload(ServerLevel world, LevelChunk chunk) {
         try {
             ServerChunkEvents.CHUNK_UNLOAD.invoker().onChunkUnload(world, chunk);
         } catch (Throwable t) {
@@ -79,7 +79,7 @@ public class LifecycleEventInvoker {
         }
     }
 
-    public static void invokeChunkLevelTypeChange(ServerWorld world, WorldChunk chunk, ChunkLevelType oldLevelType, ChunkLevelType newLevelType) {
+    public static void invokeChunkLevelTypeChange(ServerLevel world, LevelChunk chunk, FullChunkStatus oldLevelType, FullChunkStatus newLevelType) {
         try {
             ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE.invoker().onChunkLevelTypeChange(world, chunk, oldLevelType, newLevelType);
         } catch (Throwable t) {

@@ -42,15 +42,15 @@ import com.ishland.flowsched.scheduler.Cancellable;
 import com.ishland.flowsched.util.Assertions;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
-import net.minecraft.entity.EntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ChunkLevelType;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.ProtoChunk;
-import net.minecraft.world.chunk.WorldChunk;
-import net.minecraft.world.chunk.WrapperProtoChunk;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -66,36 +66,36 @@ public class ServerAccessible extends NewChunkStatus {
 
     @Override
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
-        final Chunk chunk = context.holder().getItem().get().chunk();
-        Preconditions.checkState(chunk instanceof ProtoChunk, "Chunk must be a proto chunk");
+        final ChunkAccess chunk = context.holder().getItem().get().chunk();
+        Preconditions.checkState(chunk instanceof ProtoChunk, "ChunkAccess must be a proto chunk");
         ProtoChunk protoChunk = (ProtoChunk) chunk;
 
         if (Config.asyncSerialization) {
-            ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
-            final WorldChunk worldChunk = toFullChunk(protoChunk, serverWorld);
-            final WrapperProtoChunk wrapperProtoChunk = new WrapperProtoChunk(worldChunk, false);
+            ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+            final LevelChunk worldChunk = toFullChunk(protoChunk, serverWorld);
+            final ImposterProtoChunk wrapperProtoChunk = new ImposterProtoChunk(worldChunk, false);
             return Completable
                     .fromRunnable(() -> upgrade0(context, protoChunk, worldChunk, wrapperProtoChunk))
                     .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()));
         } else {
             return Completable
                     .fromRunnable(() -> {
-                        ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
-                        final WorldChunk worldChunk = toFullChunk(protoChunk, serverWorld);
-                        final WrapperProtoChunk wrapperProtoChunk = new WrapperProtoChunk(worldChunk, false);
+                        ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+                        final LevelChunk worldChunk = toFullChunk(protoChunk, serverWorld);
+                        final ImposterProtoChunk wrapperProtoChunk = new ImposterProtoChunk(worldChunk, false);
                         upgrade0(context, protoChunk, worldChunk, wrapperProtoChunk);
                     })
                     .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()));
         }
     }
 
-    private void upgrade0(ChunkLoadingContext context, ProtoChunk protoChunk, WorldChunk worldChunk, WrapperProtoChunk newProtoChunk) {
+    private void upgrade0(ChunkLoadingContext context, ProtoChunk protoChunk, LevelChunk worldChunk, ImposterProtoChunk newProtoChunk) {
         Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
 
         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
             worldChunk.setLevelTypeProvider(context.holder().getUserData().get()::getLevelType);
             ((WorldChunkExtension) worldChunk).c2me$setBlockTicking(false);
-            boolean wasFullChunk = protoChunk instanceof WrapperProtoChunk;
+            boolean wasFullChunk = protoChunk instanceof ImposterProtoChunk;
 
             context.holder().getItem().set(new ChunkState(worldChunk, newProtoChunk, ChunkStatus.FULL, wasFullChunk));
             if (!Config.delayFullChunkEvents) {
@@ -111,13 +111,13 @@ public class ServerAccessible extends NewChunkStatus {
         return Completable.fromRunnable(() -> {
             Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
             ChunkState chunkState = context.holder().getItem().get();
-            WorldChunk worldChunk = (WorldChunk) chunkState.chunk();
+            LevelChunk worldChunk = (LevelChunk) chunkState.chunk();
             invokeFullChunkEvents(context, worldChunk, chunkState.wasFullChunk());
         });
     }
 
-    private static void invokeFullChunkEvents(ChunkLoadingContext context, WorldChunk worldChunk, boolean wasFullChunk) {
-        ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+    private static void invokeFullChunkEvents(ChunkLoadingContext context, LevelChunk worldChunk, boolean wasFullChunk) {
+        ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
         if (!((IWorldChunk) worldChunk).isLoadedToWorld()) {
             worldChunk.loadEntities();
             worldChunk.setLoadedToWorld(true);
@@ -129,20 +129,20 @@ public class ServerAccessible extends NewChunkStatus {
         }
 
         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE) {
-            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, worldChunk, ChunkLevelType.INACCESSIBLE, ChunkLevelType.FULL);
+            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, worldChunk, FullChunkStatus.INACCESSIBLE, FullChunkStatus.FULL);
         }
 
         ((IThreadedAnvilChunkStorage) context.tacs()).getCurrentChunkHolders().put(context.holder().getKey().toLong(), context.holder().getUserData().get());
         ((IThreadedAnvilChunkStorage) context.tacs()).setChunkHolderListDirty(true);
     }
 
-    private static WorldChunk toFullChunk(ProtoChunk protoChunk, ServerWorld serverWorld) {
-        WorldChunk worldChunk;
-        if (protoChunk instanceof WrapperProtoChunk) {
-            worldChunk = ((WrapperProtoChunk) protoChunk).getWrappedChunk();
+    private static LevelChunk toFullChunk(ProtoChunk protoChunk, ServerLevel serverWorld) {
+        LevelChunk worldChunk;
+        if (protoChunk instanceof ImposterProtoChunk) {
+            worldChunk = ((ImposterProtoChunk) protoChunk).getWrappedChunk();
         } else {
-            worldChunk = new WorldChunk(serverWorld, protoChunk, worldChunkx -> {
-                final List<NbtCompound> entities = protoChunk.getEntities();
+            worldChunk = new LevelChunk(serverWorld, protoChunk, worldChunkx -> {
+                final List<CompoundTag> entities = protoChunk.getEntities();
                 if (!entities.isEmpty()) {
                     serverWorld.addEntities(EntityType.streamFromNbt(entities, serverWorld));
                 }
@@ -159,8 +159,8 @@ public class ServerAccessible extends NewChunkStatus {
     @Override
     public Completable downgradeFromThis(ChunkLoadingContext context, Cancellable cancellable) {
         ChunkState state = context.holder().getItem().get();
-        final Chunk chunk = state.chunk();
-        Preconditions.checkState(chunk instanceof WorldChunk, "Chunk must be a full chunk");
+        final ChunkAccess chunk = state.chunk();
+        Preconditions.checkState(chunk instanceof LevelChunk, "ChunkAccess must be a full chunk");
         return Completable
                 .fromRunnable(() -> {
                     Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
@@ -168,11 +168,11 @@ public class ServerAccessible extends NewChunkStatus {
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                         ((IThreadedAnvilChunkStorage) context.tacs()).getCurrentChunkHolders().remove(context.holder().getKey().toLong());
                         ((IThreadedAnvilChunkStorage) context.tacs()).setChunkHolderListDirty(true);
-                        final WorldChunk worldChunk = (WorldChunk) chunk;
-                        ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+                        final LevelChunk worldChunk = (LevelChunk) chunk;
+                        ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
 
                         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE) {
-                            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, worldChunk, ChunkLevelType.FULL, ChunkLevelType.INACCESSIBLE);
+                            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, worldChunk, FullChunkStatus.FULL, FullChunkStatus.INACCESSIBLE);
                         }
                         LithiumChunkStatusTrackerInvoker.invokeOnChunkInaccessible(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), context.holder().getKey());
 

@@ -46,20 +46,20 @@ import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import it.unimi.dsi.fastutil.shorts.ShortList;
 import it.unimi.dsi.fastutil.shorts.ShortListIterator;
-import net.minecraft.block.BlockState;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.server.world.ChunkLevelType;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.collection.BoundedRegionArray;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.ChunkRegion;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.chunk.AbstractChunkHolder;
 import net.minecraft.world.chunk.ChunkGenerationSteps;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.ProtoChunk;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -99,15 +99,15 @@ public class ServerBlockTicking extends NewChunkStatus {
                     Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
 
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
-                        final WorldChunk chunk = (WorldChunk) context.holder().getItem().get().chunk();
-                        ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+                        final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
+                        ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
                         chunk.runPostProcessing();
                         serverWorld.disableTickSchedulers(chunk);
                         sendChunkToPlayer(context);
                         ((WorldChunkExtension) chunk).c2me$setBlockTicking(true);
                         ((IThreadedAnvilChunkStorage) context.tacs()).getTotalChunksLoadedCount().incrementAndGet(); // never decremented in vanilla
                         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE) {
-                            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, chunk, ChunkLevelType.FULL, ChunkLevelType.BLOCK_TICKING);
+                            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, chunk, FullChunkStatus.FULL, FullChunkStatus.BLOCK_TICKING);
                         }
                     }
                 })
@@ -115,11 +115,11 @@ public class ServerBlockTicking extends NewChunkStatus {
     }
 
     private static void filterFluidTicks(ChunkLoadingContext context) {
-        final WorldChunk chunk = (WorldChunk) context.holder().getItem().get().chunk();
+        final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
         ChunkPos pos = context.holder().getKey();
 
         BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x, pos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
-        Supplier<ChunkRegion> chunkRegionSupplier = Suppliers.memoize(() -> new ChunkRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.LIGHT), chunk));
+        Supplier<WorldGenRegion> chunkRegionSupplier = Suppliers.memoize(() -> new WorldGenRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.LIGHT), chunk));
 
         int total = 0;
         int eliminated = 0;
@@ -131,7 +131,7 @@ public class ServerBlockTicking extends NewChunkStatus {
                     BlockPos blockPos = ProtoChunk.joinBlockPos(short_, chunk.sectionIndexToCoord(i), chunk.getPos());
                     BlockState blockState = chunk.getBlockState(blockPos);
                     FluidState fluidState = blockState.getFluidState();
-                    if (!fluidState.isEmpty() && fluidState.getFluid() instanceof FlowableFluid) {
+                    if (!fluidState.isEmpty() && fluidState.getFluid() instanceof FlowingFluid) {
                         total ++;
                         if (!FlowableFluidUtils.needsPostProcessing(chunkRegionSupplier.get(), blockPos, blockState, fluidState)) {
                             iterator.remove();
@@ -148,7 +148,7 @@ public class ServerBlockTicking extends NewChunkStatus {
     }
 
     private static void sendChunkToPlayer(ChunkLoadingContext context) {
-        final WorldChunk chunk = (WorldChunk) context.holder().getItem().get().chunk();
+        final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
         NewChunkHolderVanillaInterface holderVanillaInterface = context.holder().getUserData().get();
         CompletableFuture<?> completableFuturexx = holderVanillaInterface.getPostProcessingFuture();
         if (completableFuturexx.isDone()) {
@@ -170,8 +170,8 @@ public class ServerBlockTicking extends NewChunkStatus {
 
     @Override
     public Completable downgradeFromThis(ChunkLoadingContext context, Cancellable cancellable) {
-        ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
-        final WorldChunk chunk = (WorldChunk) context.holder().getItem().get().chunk();
+        ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+        final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
         ((WorldChunkExtension) chunk).c2me$setBlockTicking(false);
         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE && LifecycleEventInvoker.needsInvokeChunkLevelTypeChange()) {
             return Completable
@@ -179,7 +179,7 @@ public class ServerBlockTicking extends NewChunkStatus {
                         Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
 
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
-                            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, chunk, ChunkLevelType.BLOCK_TICKING, ChunkLevelType.FULL);
+                            LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, chunk, FullChunkStatus.BLOCK_TICKING, FullChunkStatus.FULL);
                         }
                     })
                     .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()));

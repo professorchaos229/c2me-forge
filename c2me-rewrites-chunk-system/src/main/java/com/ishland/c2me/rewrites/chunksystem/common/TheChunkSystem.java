@@ -40,11 +40,11 @@ import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMaps;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.WorldGenerationProgressListener;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.server.world.ServerChunkLoadingManager;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
 import net.minecraft.util.collection.BoundedRegionArray;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,9 +56,9 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
 
     private final Long2IntMap managedTickets = Long2IntMaps.synchronize(new Long2IntOpenHashMap());
     private final SchedulingManager schedulingManager;
-    private final ServerChunkLoadingManager tacs;
+    private final ChunkMap tacs;
 
-    public TheChunkSystem(ServerChunkLoadingManager tacs) {
+    public TheChunkSystem(ChunkMap tacs) {
         super(TheSpeedyObjectFactory.INSTANCE);
         this.tacs = tacs;
         this.schedulingManager =  ((IVanillaChunkManager) tacs).c2me$getSchedulingManager();
@@ -124,7 +124,7 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         super.onItemUpgrade(holder, statusReached);
         final NewChunkStatus statusReached1 = (NewChunkStatus) statusReached;
         final NewChunkStatus prevStatus = (NewChunkStatus) statusReached.getPrev();
-        final WorldGenerationProgressListener listener = ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenerationProgressListener();
+        final ChunkProgressListener listener = ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenerationProgressListener();
         if (listener != null && prevStatus.getEffectiveVanillaStatus() != statusReached1.getEffectiveVanillaStatus()) {
             listener.setChunkStatus(holder.getKey(), statusReached1.getEffectiveVanillaStatus());
         }
@@ -139,7 +139,7 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         super.onItemDowngrade(holder, statusReached);
         final NewChunkStatus statusReached1 = (NewChunkStatus) statusReached;
         final NewChunkStatus prevStatus = (NewChunkStatus) statusReached.getNext();
-        final WorldGenerationProgressListener listener = ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenerationProgressListener();
+        final ChunkProgressListener listener = ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenerationProgressListener();
         if (listener != null && prevStatus.getEffectiveVanillaStatus() != statusReached1.getEffectiveVanillaStatus()) {
             listener.setChunkStatus(holder.getKey(), statusReached1.getEffectiveVanillaStatus());
         }

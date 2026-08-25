@@ -30,10 +30,10 @@ import com.ishland.c2me.rewrites.chunksystem.common.ducks.TicketDistanceLevelPro
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.server.world.ChunkTaskPrioritySystem;
-import net.minecraft.server.world.ChunkTicketManager;
-import net.minecraft.server.world.ServerChunkLoadingManager;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ChunkMap;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Dynamic;
@@ -48,7 +48,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 import java.util.concurrent.Executor;
 
-@Mixin(value = ChunkTicketManager.class, priority = 1051)
+@Mixin(value = DistanceManager.class, priority = 1051)
 public abstract class MixinChunkTicketManager {
 
     @Shadow
@@ -56,7 +56,7 @@ public abstract class MixinChunkTicketManager {
 
     @Shadow
     @Final
-    private ChunkTicketManager.TicketDistanceLevelPropagator distanceFromTicketTracker;
+    private DistanceManager.TicketDistanceLevelPropagator distanceFromTicketTracker;
 
     @Dynamic
     @TargetHandler(
@@ -73,8 +73,8 @@ public abstract class MixinChunkTicketManager {
             mixin = "com.ishland.vmp.mixins.ticketsystem.ticketpropagator.MixinChunkTicketManager",
             name = "tickTickets"
     )
-    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkTicketManager;getChunkHolder(J)Lnet/minecraft/server/world/ChunkHolder;"), require = 0)
-    private ChunkHolder fakeLevel(ChunkTicketManager instance, long l) {
+    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager;getChunkHolder(J)Lnet/minecraft/server/world/ChunkHolder;"), require = 0)
+    private ChunkHolder fakeLevel(DistanceManager instance, long l) {
         return null;
     }
 
@@ -88,8 +88,8 @@ public abstract class MixinChunkTicketManager {
         return Integer.MAX_VALUE - 1;
     }
 
-    @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Ljava/util/List;Ljava/util/concurrent/Executor;I)Lnet/minecraft/server/world/ChunkTaskPrioritySystem;"))
-    private ChunkTaskPrioritySystem syncPlayerTickets(List actors, Executor executor, int maxQueues, Operation<ChunkTaskPrioritySystem> original) {
+    @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Ljava/util/List;Ljava/util/concurrent/Executor;I)Lnet/minecraft/server/world/ChunkTaskPriorityQueueSorter;"))
+    private ChunkTaskPriorityQueueSorter syncPlayerTickets(List actors, Executor executor, int maxQueues, Operation<ChunkTaskPriorityQueueSorter> original) {
         if (Config.syncPlayerTickets) {
             return original.call(actors, (Executor) Runnable::run, maxQueues); // improve player ticket consistency
         } else {
@@ -97,8 +97,8 @@ public abstract class MixinChunkTicketManager {
         }
     }
 
-    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkTicketManager$TicketDistanceLevelPropagator;update(I)I", shift = At.Shift.AFTER))
-    private void postTicketPropagator(ServerChunkLoadingManager chunkLoadingManager, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager$TicketDistanceLevelPropagator;update(I)I", shift = At.Shift.AFTER))
+    private void postTicketPropagator(ChunkMap chunkLoadingManager, CallbackInfoReturnable<Boolean> cir) {
         if (this.distanceFromTicketTracker != null) { // ignore if replaced
             Long2IntLinkedOpenHashMap updates = ((TicketDistanceLevelPropagatorExtension) this.distanceFromTicketTracker).c2me$getTicketLevelUpdates();
             while (!updates.isEmpty()) {

@@ -28,7 +28,7 @@ import com.ishland.c2me.rewrites.chunksystem.common.ducks.TicketDistanceLevelPro
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import net.minecraft.server.world.ChunkTicketManager;
+import net.minecraft.server.level.DistanceManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -38,12 +38,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ChunkTicketManager.TicketDistanceLevelPropagator.class)
+@Mixin(DistanceManager.TicketDistanceLevelPropagator.class)
 public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements TicketDistanceLevelPropagatorExtension {
 
     @Shadow @Final private static int UNLOADED;
 
-    @Shadow @Final private ChunkTicketManager field_18255;
+    @Shadow @Final private DistanceManager field_18255;
 
     @Unique
     private Long2IntMap c2me$levels;

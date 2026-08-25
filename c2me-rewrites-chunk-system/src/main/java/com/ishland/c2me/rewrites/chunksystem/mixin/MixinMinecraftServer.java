@@ -30,7 +30,7 @@ import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalLongRef;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -44,7 +44,7 @@ import java.util.Map;
 @Mixin(MinecraftServer.class)
 public abstract class MixinMinecraftServer {
 
-    @Shadow public abstract Iterable<ServerWorld> getWorlds();
+    @Shadow public abstract Iterable<ServerLevel> getWorlds();
 
     @Shadow @Final private static Logger LOGGER;
 
@@ -71,7 +71,7 @@ public abstract class MixinMinecraftServer {
                 }
             }
 
-            for (ServerWorld world : this.getWorlds()) {
+            for (ServerLevel world : this.getWorlds()) {
                 final int itemCount = ((IChunkSystemAccess) world.getChunkManager().chunkLoadingManager).c2me$getTheChunkSystem().itemCount();
                 if (itemCount > 0) {
                     LOGGER.info("{}/{}: waiting for {} chunks to unload", world, world.getRegistryKey().getValue(), itemCount);

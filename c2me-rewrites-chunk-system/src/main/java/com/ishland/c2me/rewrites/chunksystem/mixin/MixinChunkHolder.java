@@ -26,9 +26,9 @@ package com.ishland.c2me.rewrites.chunksystem.mixin;
 
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkHolderVanillaInterface;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import net.minecraft.server.world.ChunkHolder;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.world.OptionalChunk;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,11 +40,11 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(ChunkHolder.class)
 public class MixinChunkHolder {
 
-    @Shadow private volatile CompletableFuture<OptionalChunk<WorldChunk>> accessibleFuture;
+    @Shadow private volatile CompletableFuture<OptionalChunk<LevelChunk>> accessibleFuture;
 
-    @Shadow private volatile CompletableFuture<OptionalChunk<WorldChunk>> tickingFuture;
+    @Shadow private volatile CompletableFuture<OptionalChunk<LevelChunk>> tickingFuture;
 
-    @Shadow private volatile CompletableFuture<OptionalChunk<WorldChunk>> entityTickingFuture;
+    @Shadow private volatile CompletableFuture<OptionalChunk<LevelChunk>> entityTickingFuture;
 
     @Shadow private CompletableFuture<?> levelIncreaseFuture;
 

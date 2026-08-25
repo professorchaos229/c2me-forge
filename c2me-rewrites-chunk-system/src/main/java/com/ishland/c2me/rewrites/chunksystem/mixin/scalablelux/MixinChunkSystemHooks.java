@@ -30,9 +30,9 @@ import com.ishland.c2me.rewrites.chunksystem.common.TicketTypeExtension;
 import com.ishland.c2me.rewrites.chunksystem.common.async_chunkio.AsyncSerializationUtil;
 import com.ishland.c2me.rewrites.chunksystem.common.ducks.IChunkSystemAccess;
 import com.ishland.flowsched.scheduler.StatusAdvancingScheduler;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
@@ -71,7 +71,7 @@ public class MixinChunkSystemHooks {
      * @reason implementation
      */
     @Overwrite
-    public static void addLightTicket(ServerWorld world, ChunkPos pos) {
+    public static void addLightTicket(ServerLevel world, ChunkPos pos) {
         TheChunkSystem theChunkSystem = ((IChunkSystemAccess) world.getChunkManager().chunkLoadingManager).c2me$getTheChunkSystem();
         theChunkSystem.addTicket(pos, TicketTypeExtension.LIGHT_TICKET, pos, NewChunkStatus.fromVanillaStatus(ChunkStatus.LIGHT), null);
     }
@@ -81,7 +81,7 @@ public class MixinChunkSystemHooks {
      * @reason implementation
      */
     @Overwrite
-    public static void removeLightTicket(ServerWorld world, ChunkPos pos) {
+    public static void removeLightTicket(ServerLevel world, ChunkPos pos) {
         TheChunkSystem theChunkSystem = ((IChunkSystemAccess) world.getChunkManager().chunkLoadingManager).c2me$getTheChunkSystem();
         theChunkSystem.removeTicket(pos, TicketTypeExtension.LIGHT_TICKET, pos, NewChunkStatus.fromVanillaStatus(ChunkStatus.LIGHT));
     }

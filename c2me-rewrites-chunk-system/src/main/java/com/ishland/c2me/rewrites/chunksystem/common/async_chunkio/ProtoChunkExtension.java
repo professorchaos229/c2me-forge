@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.async_chunkio;
 
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.BitSet;
 import java.util.List;

@@ -27,8 +27,8 @@ package com.ishland.c2me.rewrites.chunksystem.common.async_chunkio;
 import com.ibm.asyncutil.util.Combinators;
 import com.ishland.c2me.base.mixin.access.IBlender;
 import com.ishland.c2me.base.mixin.access.IStorageIoWorker;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 
 public class BlendingInfoUtil {
 
-    public static CompletionStage<List<BitSet>> getBlendingInfos(StorageIoWorker worker, ChunkPos pos) {
+    public static CompletionStage<List<BitSet>> getBlendingInfos(IOWorker worker, ChunkPos pos) {
         final int radius = IBlender.getBLENDING_CHUNK_DISTANCE_THRESHOLD();
         List<CompletableFuture<BitSet>> futures = new ArrayList<>((radius * 2 + 1) * (radius * 2 + 1));
         ChunkPos chunkPos2 = new ChunkPos(pos.x - radius, pos.z - radius);

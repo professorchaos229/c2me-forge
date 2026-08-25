@@ -41,16 +41,16 @@ import io.reactivex.rxjava3.core.Completable;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.util.collection.BoundedRegionArray;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.chunk.AbstractChunkHolder;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.chunk.ChunkGenerationContext;
 import net.minecraft.world.chunk.ChunkGenerationStep;
 import net.minecraft.world.chunk.ChunkGenerationSteps;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.chunk.GenerationDependencies;
-import net.minecraft.world.chunk.ProtoChunk;
-import net.minecraft.world.chunk.WrapperProtoChunk;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -150,7 +150,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
             return Completable.complete();
         }
         final ChunkGenerationContext chunkGenerationContext = ((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext();
-        Chunk chunk = state.chunk();
+        ChunkAccess chunk = state.chunk();
         if (chunk.getStatus().isAtLeast(status)) {
             BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x, chunk.getPos().z, this.loadDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
             try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
@@ -159,7 +159,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
                                 .run(((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext(), boundedRegionArray, chunk)
                                 .whenComplete((chunk1, throwable) -> {
                                     if (chunk1 != null) {
-                                        context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof WrapperProtoChunk));
+                                        context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));
                                     }
                                 })
                 ));
@@ -176,7 +176,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
                             return step.run(chunkGenerationContext, boundedRegionArray, chunk)
                                     .whenComplete((chunk1, throwable) -> {
                                         if (chunk1 != null) {
-                                            context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof WrapperProtoChunk));
+                                            context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));
                                         }
                                     }).thenAccept(__ -> {
                                     });
@@ -203,7 +203,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
 
     @Override
     public KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] getDependencies(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
-        final Chunk chunk = holder.getItem().get().chunk();
+        final ChunkAccess chunk = holder.getItem().get().chunk();
         if (chunk == null) return genDeps;
         if (chunk.getStatus().isAtLeast(status)) {
             return relativeToAbsoluteDependencies(holder, loadDeps);
@@ -218,7 +218,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         int curDepLen = getCurDepLen(holder);
         if (curDepLen == this.loadDeps.length) return EMPTY_DEPENDENCIES;
         if (curDepLen == this.genDeps.length) {
-            final Chunk chunk = holder.getItem().get().chunk();
+            final ChunkAccess chunk = holder.getItem().get().chunk();
             if (chunk == null) return EMPTY_DEPENDENCIES;
             if (!chunk.getStatus().isAtLeast(status)) return EMPTY_DEPENDENCIES;
             return relativeToAbsoluteDependencies(holder, toRemove);
@@ -233,7 +233,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         int curDepLen = getCurDepLen(holder);
         if (curDepLen == this.loadDeps.length) return EMPTY_DEPENDENCIES;
         if (curDepLen == this.genDeps.length) {
-            final Chunk chunk = holder.getItem().get().chunk();
+            final ChunkAccess chunk = holder.getItem().get().chunk();
             if (chunk == null) return EMPTY_DEPENDENCIES;
             if (!chunk.getStatus().isAtLeast(status)) return EMPTY_DEPENDENCIES;
             return relativeToAbsoluteDependencies(holder, toAdd);

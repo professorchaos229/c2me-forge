@@ -25,14 +25,14 @@
 package com.ishland.c2me.rewrites.chunksystem.mixin.async_serialization;
 
 import com.ishland.c2me.rewrites.chunksystem.common.async_chunkio.ChunkIoThreadingExecutorUtils;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtInt;
-import net.minecraft.nbt.scanner.NbtScanQuery;
-import net.minecraft.nbt.scanner.NbtScanner;
-import net.minecraft.nbt.scanner.SelectiveNbtCollector;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.visitors.FieldSelector;
+import net.minecraft.nbt.StreamTagVisitor;
+import net.minecraft.nbt.visitors.CollectFields;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -52,14 +52,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.locks.LockSupport;
 
-@Mixin(StorageIoWorker.class)
+@Mixin(IOWorker.class)
 public abstract class MixinStorageIoWorker {
 
-    @Shadow public abstract CompletableFuture<Optional<NbtCompound>> readChunkData(ChunkPos pos);
+    @Shadow public abstract CompletableFuture<Optional<CompoundTag>> readChunkData(ChunkPos pos);
 
-    @Shadow protected abstract boolean needsBlending(NbtCompound nbt);
+    @Shadow protected abstract boolean needsBlending(CompoundTag nbt);
 
-    @Shadow public abstract CompletableFuture<Void> scanChunk(ChunkPos pos, NbtScanner scanner);
+    @Shadow public abstract CompletableFuture<Void> scanChunk(ChunkPos pos, StreamTagVisitor scanner);
 
     @Shadow @Final private static Logger LOGGER;
     private ExecutorService threadExecutor;
@@ -88,12 +88,12 @@ public abstract class MixinStorageIoWorker {
         BitSet bitSet = new BitSet();
         final CompletableFuture[] futures = ChunkPos.stream(chunkPos, chunkPos2)
                 .map(chunkPosx -> {
-                    SelectiveNbtCollector selectiveNbtCollector = new SelectiveNbtCollector(new NbtScanQuery(NbtInt.TYPE, "DataVersion"), new NbtScanQuery(NbtCompound.TYPE, "blending_data"));
+                    CollectFields selectiveNbtCollector = new CollectFields(new FieldSelector(IntTag.TYPE, "DataVersion"), new FieldSelector(CompoundTag.TYPE, "blending_data"));
 
                     return this.scanChunk(chunkPosx, selectiveNbtCollector)
                             .thenRun(() -> {
-                                NbtElement nbtElement = selectiveNbtCollector.getRoot();
-                                if (nbtElement instanceof NbtCompound nbtCompound) {
+                                Tag nbtElement = selectiveNbtCollector.getRoot();
+                                if (nbtElement instanceof CompoundTag nbtCompound) {
                                     if (this.needsBlending(nbtCompound)) {
                                         int i = chunkPosx.getRegionRelativeZ() * 32 + chunkPosx.getRegionRelativeX();
                                         synchronized (bitSet) {

@@ -25,11 +25,11 @@
 package com.ishland.c2me.rewrites.chunksystem.common.async_chunkio;
 
 import it.unimi.dsi.fastutil.objects.Object2ReferenceLinkedOpenHashMap;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -67,15 +67,15 @@ public class AsyncSerializationManager {
 
     public static class Scope {
         public final ChunkPos pos;
-        public final Map<BlockPos, NbtCompound> blockEntities;
+        public final Map<BlockPos, CompoundTag> blockEntities;
         private final AtomicBoolean isOpen = new AtomicBoolean(false);
 
         @SuppressWarnings("unchecked")
-        public Scope(Chunk chunk, ServerWorld world) {
+        public Scope(ChunkAccess chunk, ServerLevel world) {
             this.pos = chunk.getPos();
-            Map<BlockPos, NbtCompound> blockEntities = new Object2ReferenceLinkedOpenHashMap<>();
+            Map<BlockPos, CompoundTag> blockEntities = new Object2ReferenceLinkedOpenHashMap<>();
             for (BlockPos blockPos : chunk.getBlockEntityPositions()) {
-                final NbtCompound nbt = chunk.getPackedBlockEntityNbt(blockPos, world.getRegistryManager());
+                final CompoundTag nbt = chunk.getPackedBlockEntityNbt(blockPos, world.getRegistryManager());
                 if (nbt == null) {
                     LOGGER.debug("Block entity at {} for block {} in chunk {} is missing", blockPos, chunk.getBlockState(blockPos), chunk.getPos());
                 }

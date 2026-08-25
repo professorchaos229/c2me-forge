@@ -25,27 +25,27 @@
 package com.ishland.c2me.rewrites.chunksystem.common.quirks;
 
 import com.ishland.c2me.base.mixin.access.IFlowableFluid;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.FluidFillable;
-import net.minecraft.fluid.FlowableFluid;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.WorldView;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 
 public class FlowableFluidUtils {
 
     public static final ThreadLocal<Boolean> shouldntFlow = new ThreadLocal<>();
     public static final ThreadLocal<Boolean> hadFlown = new ThreadLocal<>();
 
-    public static boolean needsPostProcessing(WorldView world, BlockPos pos, BlockState blockState, FluidState fluidState) {
+    public static boolean needsPostProcessing(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
         if (!fluidState.isStill()) {
             return true;
         }
@@ -55,18 +55,18 @@ public class FlowableFluidUtils {
         return canFormBubbleColumn(world, pos, blockState, fluidState) || canFlowNormally(world, pos, blockState, fluidState);
     }
 
-    private static boolean canFormBubbleColumn(WorldView world, BlockPos pos, BlockState blockState, FluidState fluidState) {
+    private static boolean canFormBubbleColumn(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
         // not needed for 1.21.11 and below
         return false;
     }
 
-    private static boolean canFlowNormally(WorldView world, BlockPos pos, BlockState blockState, FluidState fluidState) {
+    private static boolean canFlowNormally(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
         BlockPos belowPos = pos.down();
         BlockState belowBlockState = world.getBlockState(belowPos);
         FluidState belowFluidState = world.getFluidState(belowPos);
         // very rough filtering
-        if (canFlowThrough1_21_5((FlowableFluid) fluidState.getFluid(), world, pos, blockState, Direction.DOWN, belowPos, belowBlockState, belowFluidState)) {
-            FluidState fluidState3 = getUpdatedState(((FlowableFluid) fluidState.getFluid()), world, belowPos, belowBlockState);
+        if (canFlowThrough1_21_5((FlowingFluid) fluidState.getFluid(), world, pos, blockState, Direction.DOWN, belowPos, belowBlockState, belowFluidState)) {
+            FluidState fluidState3 = getUpdatedState(((FlowingFluid) fluidState.getFluid()), world, belowPos, belowBlockState);
             if (fluidState3 == null) {
                 return true; // shortcut
             }
@@ -82,9 +82,9 @@ public class FlowableFluidUtils {
         return false;
     }
 
-    private static boolean canSpreadToSidesNormally(WorldView world, BlockPos pos, BlockState blockState, FluidState fluidState) {
+    private static boolean canSpreadToSidesNormally(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
         int nextFluidLevel = fluidState.getLevel() - ((IFlowableFluid) fluidState.getFluid()).invokeGetLevelDecreasePerBlock(world);
-        if (fluidState.get(FlowableFluid.FALLING)) {
+        if (fluidState.get(FlowingFluid.FALLING)) {
             nextFluidLevel = 7;
         }
         if (nextFluidLevel > 0) {
@@ -97,8 +97,8 @@ public class FlowableFluidUtils {
                 BlockPos offsetPos = pos.offset(direction);
                 BlockState offsetBlockState = world.getBlockState(offsetPos);
                 FluidState offsetFluidState = offsetBlockState.getFluidState();
-                if (canFlowThrough1_21_5((FlowableFluid) fluidState.getFluid(), world, pos, blockState, direction, offsetPos, offsetBlockState, offsetFluidState)) {
-//                    FluidState fluidState2 = getUpdatedState((FlowableFluid) fluidState.getFluid(), world, offsetPos, offsetBlockState);
+                if (canFlowThrough1_21_5((FlowingFluid) fluidState.getFluid(), world, pos, blockState, direction, offsetPos, offsetBlockState, offsetFluidState)) {
+//                    FluidState fluidState2 = getUpdatedState((FlowingFluid) fluidState.getFluid(), world, offsetPos, offsetBlockState);
 //                    if (fluidState2 == null) {
 //                        return true; // shortcut
 //                    }
@@ -113,21 +113,21 @@ public class FlowableFluidUtils {
         return false;
     }
 
-    private static boolean canFlowThrough1_21_5(FlowableFluid receiver, BlockView world, BlockPos pos, BlockState state, Direction face, BlockPos fromPos, BlockState fromState, FluidState fluidState) {
+    private static boolean canFlowThrough1_21_5(FlowingFluid receiver, BlockGetter world, BlockPos pos, BlockState state, Direction face, BlockPos fromPos, BlockState fromState, FluidState fluidState) {
         return !((IFlowableFluid) receiver).invokeIsMatchingAndStill(fluidState) &&
                 canFillShort(fromState) &&
                 ((IFlowableFluid) receiver).invokeReceivesFlow(face, world, pos, state, fromPos, fromState);
     }
 
-    private static boolean canFill(BlockView world, BlockPos pos, BlockState state, Fluid fluid) {
+    private static boolean canFill(BlockGetter world, BlockPos pos, BlockState state, Fluid fluid) {
         return canFillShort(state) && canFillWithFluid1_21_5(world, pos, state, fluid);
     }
 
-    private static boolean canFillWithFluid1_21_5(BlockView world, BlockPos pos, BlockState state, Fluid fluid) {
-        return state.getBlock() instanceof FluidFillable fluidFillable ? fluidFillable.canFillWithFluid(null, world, pos, state, fluid) : true;
+    private static boolean canFillWithFluid1_21_5(BlockGetter world, BlockPos pos, BlockState state, Fluid fluid) {
+        return state.getBlock() instanceof LiquidBlockContainer fluidFillable ? fluidFillable.canFillWithFluid(null, world, pos, state, fluid) : true;
     }
 
-    private static boolean canFlowDownTo(FlowableFluid receiver, BlockView world, BlockPos pos, BlockState state, BlockPos fromPos, BlockState fromState) {
+    private static boolean canFlowDownTo(FlowingFluid receiver, BlockGetter world, BlockPos pos, BlockState state, BlockPos fromPos, BlockState fromState) {
         if (!((IFlowableFluid) receiver).invokeReceivesFlow(Direction.DOWN, world, pos, state, fromPos, fromState)) {
             return false;
         } else {
@@ -137,7 +137,7 @@ public class FlowableFluidUtils {
 
     private static boolean canFillShort(BlockState state) {
         Block block = state.getBlock();
-        if (block instanceof FluidFillable) {
+        if (block instanceof LiquidBlockContainer) {
             return true; // shortcut
         } else if (!(block instanceof DoorBlock)
                 && !state.isIn(BlockTags.SIGNS)
@@ -155,7 +155,7 @@ public class FlowableFluidUtils {
         }
     }
 
-    private static FluidState getUpdatedState(FlowableFluid receiver, WorldView world, BlockPos pos, BlockState state) {
+    private static FluidState getUpdatedState(FlowingFluid receiver, LevelReader world, BlockPos pos, BlockState state) {
         int i = 0;
         int j = 0;
         BlockPos.Mutable mutable = new BlockPos.Mutable();

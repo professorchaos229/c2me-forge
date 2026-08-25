@@ -24,9 +24,9 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common;
 
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ProtoChunk;
 
-public record ChunkState(Chunk chunk, ProtoChunk protoChunk, ChunkStatus reachedStatus, boolean wasFullChunk) {
+public record ChunkState(ChunkAccess chunk, ProtoChunk protoChunk, ChunkStatus reachedStatus, boolean wasFullChunk) {
 }
