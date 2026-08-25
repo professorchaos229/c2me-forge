@@ -37,8 +37,12 @@ public abstract class MixinServerLightingProvider {
 
     @Shadow public abstract void runUpdate();
 
+    // The lambda inside addTask that queues a light task and, past a thousand of them, drains
+    // the queue. Upstream names it by its intermediary name; the Mojang-mapped build compiles it
+    // to this synthetic one. Injecting into the enclosing method instead would look tidier and be
+    // wrong -- the lambda runs on the sorter thread, and the caller is a different thread.
     @Dynamic
-    @Inject(method = "method_19505", at = @At("RETURN"))
+    @Inject(method = "lambda$addTask$15", at = @At("RETURN"), require = 0, expect = 0)
     private void onPostRunTask(CallbackInfo info) {
         this.runUpdate(); // Run more tasks
     }

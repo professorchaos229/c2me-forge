@@ -74,7 +74,10 @@ for module in "${modules[@]}"; do
         ' "$file" | sort -u)
 
         for name in $names; do
-            if ! grep -qE "[^A-Za-z0-9_\$]${name}[^A-Za-z0-9_\$]" "$path"; then
+            # Anchored to something that looks like a declaration or a call: a bare substring
+            # search matches the name in a comment or an unrelated parameter and reports a pass
+            # that is not one -- ChunkMap.world got through exactly that way.
+            if ! grep -qE "[^A-Za-z0-9_\$]${name}[ \t]*[;=(),]" "$path"; then
                 echo "$module/${file#$dir/}: @Shadow '$name' not in $import"
                 problems=$((problems + 1))
             fi

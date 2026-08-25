@@ -40,7 +40,7 @@ public class MixinThreadedAnvilChunkStorage {
 
     @Shadow @Final private BlockableEventLoop<Runnable> mainThreadExecutor;
 
-    @Inject(method = "loadEntity", at = @At("HEAD"))
+    @Inject(method = "addEntity", at = @At("HEAD"))
     private void preventAsyncEntityLoad(CallbackInfo ci) {
         if (!this.mainThreadExecutor.isSameThread()) {
             final ConcurrentModificationException e = new ConcurrentModificationException("Async entity load");
@@ -49,7 +49,7 @@ public class MixinThreadedAnvilChunkStorage {
         }
     }
 
-    @Inject(method = "unloadEntity", at = @At("HEAD"))
+    @Inject(method = "removeEntity", at = @At("HEAD"))
     private void preventAsyncEntityUnload(CallbackInfo ci) {
         if (!this.mainThreadExecutor.isSameThread()) {
             final ConcurrentModificationException e = new ConcurrentModificationException("Async entity unload");

@@ -39,12 +39,12 @@ public class MixinMinecraftServer {
     @Unique
     private boolean c2me$finishedSaving = false;
 
-    @WrapOperation(method = "shouldExecuteAsync", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;isStopped()Z"))
+    @WrapOperation(method = "scheduleExecutables", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;isStopped()Z"))
     private boolean modifyShouldExecuteAsync(MinecraftServer instance, Operation<Boolean> original) {
         return original.call(instance) && this.c2me$finishedSaving;
     }
 
-    @Inject(method = "shutdown", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;save(ZZZ)Z"))
+    @Inject(method = "stopServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;saveAllChunks(ZZZ)Z"))
     private void onFinishedSaving(CallbackInfo ci) {
         this.c2me$finishedSaving = true;
     }

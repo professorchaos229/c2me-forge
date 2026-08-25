@@ -48,7 +48,7 @@ public class MixinThreadedAnvilChunkStorage {
 
     @Shadow
     @Final
-    private ServerLevel world;
+    private ServerLevel level;
     private ExecutorService lightThread = null;
 
     @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ProcessorMailbox;create(Ljava/util/concurrent/Executor;Ljava/lang/String;)Lnet/minecraft/util/thread/ProcessorMailbox;"))
@@ -58,7 +58,7 @@ public class MixinThreadedAnvilChunkStorage {
                 1, 1,
                 0, TimeUnit.SECONDS,
                 new LinkedBlockingQueue<>(),
-                new ThreadFactoryBuilder().setPriority(Thread.NORM_PRIORITY - 1).setDaemon(true).setNameFormat(String.format("%s - Light", world.dimension().location().toDebugFileName())).build()
+                new ThreadFactoryBuilder().setPriority(Thread.NORM_PRIORITY - 1).setDaemon(true).setNameFormat(String.format("%s - Light", level.dimension().location().toDebugFileName())).build()
         );
         return original.call(lightThread, name);
     }

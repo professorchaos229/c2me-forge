@@ -42,7 +42,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 })
 public class MixinRedirectAtomicSimpleRandom {
 
-    @Redirect(method = "*", at = @At(value = "NEW", target = "net/minecraft/util/math/random/LegacyRandomSource"))
+    @Redirect(method = "*", at = @At(value = "NEW", target = "net/minecraft/world/level/levelgen/LegacyRandomSource"))
     private LegacyRandomSource redirectAtomicSimpleRandom(long l) {
         return new SimplifiedAtomicSimpleRandom(l);
     }
