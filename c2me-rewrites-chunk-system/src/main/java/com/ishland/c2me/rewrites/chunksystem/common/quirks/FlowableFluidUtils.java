@@ -46,7 +46,7 @@ public class FlowableFluidUtils {
     public static final ThreadLocal<Boolean> hadFlown = new ThreadLocal<>();
 
     public static boolean needsPostProcessing(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
-        if (!fluidState.isStill()) {
+        if (!fluidState.isSource()) {
             return true;
         }
         if (fluidState.isEmpty()) {
@@ -61,16 +61,16 @@ public class FlowableFluidUtils {
     }
 
     private static boolean canFlowNormally(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
-        BlockPos belowPos = pos.down();
+        BlockPos belowPos = pos.below();
         BlockState belowBlockState = world.getBlockState(belowPos);
         FluidState belowFluidState = world.getFluidState(belowPos);
         // very rough filtering
-        if (canFlowThrough1_21_5((FlowingFluid) fluidState.getFluid(), world, pos, blockState, Direction.DOWN, belowPos, belowBlockState, belowFluidState)) {
-            FluidState fluidState3 = getUpdatedState(((FlowingFluid) fluidState.getFluid()), world, belowPos, belowBlockState);
+        if (canFlowThrough1_21_5((FlowingFluid) fluidState.getType(), world, pos, blockState, Direction.DOWN, belowPos, belowBlockState, belowFluidState)) {
+            FluidState fluidState3 = getUpdatedState(((FlowingFluid) fluidState.getType()), world, belowPos, belowBlockState);
             if (fluidState3 == null) {
                 return true; // shortcut
             }
-            Fluid fluid = fluidState3.getFluid();
+            Fluid fluid = fluidState3.getType();
             if (belowFluidState.canBeReplacedWith(world, belowPos, fluid, Direction.DOWN) && canFillWithFluid1_21_5(world, belowPos, belowBlockState, fluid)) {
                 return true;
             }
@@ -83,7 +83,7 @@ public class FlowableFluidUtils {
     }
 
     private static boolean canSpreadToSidesNormally(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
-        int nextFluidLevel = fluidState.getLevel() - ((IFlowableFluid) fluidState.getFluid()).invokeGetLevelDecreasePerBlock(world);
+        int nextFluidLevel = fluidState.getLevel() - ((IFlowableFluid) fluidState.getType()).invokeGetLevelDecreasePerBlock(world);
         if (fluidState.get(FlowingFluid.FALLING)) {
             nextFluidLevel = 7;
         }
@@ -97,12 +97,12 @@ public class FlowableFluidUtils {
                 BlockPos offsetPos = pos.offset(direction);
                 BlockState offsetBlockState = world.getBlockState(offsetPos);
                 FluidState offsetFluidState = offsetBlockState.getFluidState();
-                if (canFlowThrough1_21_5((FlowingFluid) fluidState.getFluid(), world, pos, blockState, direction, offsetPos, offsetBlockState, offsetFluidState)) {
-//                    FluidState fluidState2 = getUpdatedState((FlowingFluid) fluidState.getFluid(), world, offsetPos, offsetBlockState);
+                if (canFlowThrough1_21_5((FlowingFluid) fluidState.getType(), world, pos, blockState, direction, offsetPos, offsetBlockState, offsetFluidState)) {
+//                    FluidState fluidState2 = getUpdatedState((FlowingFluid) fluidState.getType(), world, offsetPos, offsetBlockState);
 //                    if (fluidState2 == null) {
 //                        return true; // shortcut
 //                    }
-//                    if (canFillWithFluid1_21_5(world, offsetPos, offsetBlockState, fluidState2.getFluid())) {
+//                    if (canFillWithFluid1_21_5(world, offsetPos, offsetBlockState, fluidState2.getType())) {
 //                        return true; // shortcut
 //                    }
                     return true;
@@ -131,7 +131,7 @@ public class FlowableFluidUtils {
         if (!((IFlowableFluid) receiver).invokeReceivesFlow(Direction.DOWN, world, pos, state, fromPos, fromState)) {
             return false;
         } else {
-            return fromState.getFluidState().getFluid().matchesType(receiver) ? true : canFill(world, fromPos, fromState, receiver.getFlowing());
+            return fromState.getFluidState().getType().matchesType(receiver) ? true : canFill(world, fromPos, fromState, receiver.getFlowing());
         }
     }
 
@@ -141,13 +141,13 @@ public class FlowableFluidUtils {
             return true; // shortcut
         } else if (!(block instanceof DoorBlock)
                 && !state.isIn(BlockTags.SIGNS)
-                && !state.isOf(Blocks.LADDER)
-                && !state.isOf(Blocks.SUGAR_CANE)
-                && !state.isOf(Blocks.BUBBLE_COLUMN)) {
-            return !state.isOf(Blocks.NETHER_PORTAL) &&
-                    !state.isOf(Blocks.END_PORTAL) &&
-                    !state.isOf(Blocks.END_GATEWAY) &&
-                    !state.isOf(Blocks.STRUCTURE_VOID)
+                && !state.is(Blocks.LADDER)
+                && !state.is(Blocks.SUGAR_CANE)
+                && !state.is(Blocks.BUBBLE_COLUMN)) {
+            return !state.is(Blocks.NETHER_PORTAL) &&
+                    !state.is(Blocks.END_PORTAL) &&
+                    !state.is(Blocks.END_GATEWAY) &&
+                    !state.is(Blocks.STRUCTURE_VOID)
                     ? !state.blocksMovement()
                     : false;
         } else {
@@ -164,8 +164,8 @@ public class FlowableFluidUtils {
             BlockPos blockPos = mutable.set(pos, direction);
             BlockState blockState = world.getBlockState(blockPos);
             FluidState fluidState = blockState.getFluidState();
-            if (fluidState.getFluid().matchesType(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(direction, world, pos, state, blockPos, blockState)) {
-                if (fluidState.isStill()) {
+            if (fluidState.getType().matchesType(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(direction, world, pos, state, blockPos, blockState)) {
+                if (fluidState.isSource()) {
                     j++;
                 }
 
@@ -180,11 +180,11 @@ public class FlowableFluidUtils {
         BlockPos blockPos2 = mutable.set(pos, Direction.UP);
         BlockState blockState3 = world.getBlockState(blockPos2);
         FluidState fluidState3 = blockState3.getFluidState();
-        if (!fluidState3.isEmpty() && fluidState3.getFluid().matchesType(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(Direction.UP, world, pos, state, blockPos2, blockState3)) {
+        if (!fluidState3.isEmpty() && fluidState3.getType().matchesType(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(Direction.UP, world, pos, state, blockPos2, blockState3)) {
             return receiver.getFlowing(8, true);
         } else {
             int k = i - ((IFlowableFluid) receiver).invokeGetLevelDecreasePerBlock(world);
-            return k <= 0 ? Fluids.EMPTY.getDefaultState() : receiver.getFlowing(k, false);
+            return k <= 0 ? Fluids.EMPTY.defaultBlockState() : receiver.getFlowing(k, false);
         }
     }
 

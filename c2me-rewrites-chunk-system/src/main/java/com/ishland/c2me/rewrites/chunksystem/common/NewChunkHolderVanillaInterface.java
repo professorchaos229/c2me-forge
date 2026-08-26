@@ -58,7 +58,7 @@ import java.util.concurrent.Executor;
 
 public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFastChunkHolder {
 
-    private static final List<ChunkStatus> CHUNK_STATUSES = ChunkStatus.createOrderedList();
+    private static final List<ChunkStatus> CHUNK_STATUSES = ChunkStatus.getStatusList();
     private static final CompletableFuture<Void> COMPLETED_VOID_FUTURE = CompletableFuture.completedFuture(null);
 
     private final TheChunkSystem chunkSystem;
@@ -67,7 +67,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private NewChunkStatus loadedDeferredStatus = null;
 
     public NewChunkHolderVanillaInterface(TheChunkSystem chunkSystem, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder, LevelHeightAccessor world, LevelLightEngine lightingProvider, ChunkHolder.PlayerProvider playersWatchingChunkProvider) {
-        super(newHolder.getKey(), ChunkLevel.INACCESSIBLE, world, lightingProvider, (pos1, levelGetter, targetLevel, levelSetter) -> {}, playersWatchingChunkProvider);
+        super(newHolder.getKey(), ChunkLevel.MAX_LEVEL + 1, world, lightingProvider, (pos1, levelGetter, targetLevel, levelSetter) -> {}, playersWatchingChunkProvider);
         this.chunkSystem = chunkSystem;
         this.newHolder = newHolder;
     }
@@ -75,12 +75,12 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> wrapOptionalChunkFuture(CompletableFuture<?> future) {
         if (future.isDone()) {
             if (future.isCompletedExceptionally()) {
-                Throwable throwable = future.exceptionNow();
+                Throwable throwable = future.handle((ignored, thrown) -> thrown).getNow(null);
                 while (throwable instanceof CompletionException) {
                     throwable = throwable.getCause();
                 }
                 if (throwable == ItemHolder.UNLOADED_EXCEPTION) {
-                    return ChunkHolder.UNLOADED_FUTURE;
+                    return ChunkHolder.UNLOADED_CHUNK_FUTURE;
                 } else {
                     return (CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>) future; // it's fine to cast here
                 }
@@ -93,7 +93,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
                 throwable = throwable.getCause();
             }
             if (throwable == ItemHolder.UNLOADED_EXCEPTION) {
-                return ChunkHolder.UNLOADED;
+                return ChunkHolder.UNLOADED_CHUNK;
             } else if (throwable != null) {
                 SneakyThrow.sneaky(throwable);
                 return null;
@@ -106,12 +106,12 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> wrapOptionalChunkProtoFuture(CompletableFuture<?> future) {
         if (future.isDone()) {
             if (future.isCompletedExceptionally()) {
-                Throwable throwable = future.exceptionNow();
+                Throwable throwable = future.handle((ignored, thrown) -> thrown).getNow(null);
                 while (throwable instanceof CompletionException) {
                     throwable = throwable.getCause();
                 }
                 if (throwable == ItemHolder.UNLOADED_EXCEPTION) {
-                    return ChunkHolder.UNLOADED_FUTURE;
+                    return ChunkHolder.UNLOADED_CHUNK_FUTURE;
                 } else {
                     return (CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>) future; // it's fine to cast here
                 }
@@ -124,7 +124,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
                 throwable = throwable.getCause();
             }
             if (throwable == ItemHolder.UNLOADED_EXCEPTION) {
-                return ChunkHolder.UNLOADED;
+                return ChunkHolder.UNLOADED_CHUNK;
             } else if (throwable != null) {
                 SneakyThrow.sneaky(throwable);
                 return null;
@@ -137,12 +137,12 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> wrapOptionalWorldChunkFuture(CompletableFuture<?> future) {
         if (future.isDone()) {
             if (future.isCompletedExceptionally()) {
-                Throwable throwable = future.exceptionNow();
+                Throwable throwable = future.handle((ignored, thrown) -> thrown).getNow(null);
                 while (throwable instanceof CompletionException) {
                     throwable = throwable.getCause();
                 }
                 if (throwable == ItemHolder.UNLOADED_EXCEPTION) {
-                    return ChunkHolder.UNLOADED_WORLD_CHUNK_FUTURE;
+                    return CompletableFuture.completedFuture(ChunkHolder.UNLOADED_LEVEL_CHUNK);
                 } else {
                     return (CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>) future; // it's fine to cast here
                 }
@@ -151,7 +151,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
                 if (chunk instanceof LevelChunk worldChunk) {
                     return CompletableFuture.completedFuture(Either.left(worldChunk));
                 } else {
-                    return ChunkHolder.UNLOADED_WORLD_CHUNK_FUTURE; // might have unloaded at this point
+                    return CompletableFuture.completedFuture(ChunkHolder.UNLOADED_LEVEL_CHUNK); // might have unloaded at this point
                 }
             }
         }
@@ -160,7 +160,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
                 throwable = throwable.getCause();
             }
             if (throwable == ItemHolder.UNLOADED_EXCEPTION) {
-                return ChunkHolder.UNLOADED_WORLD_CHUNK;
+                return ChunkHolder.UNLOADED_LEVEL_CHUNK;
             } else if (throwable != null) {
                 SneakyThrow.sneaky(throwable);
                 return null;
@@ -169,7 +169,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
                 if (chunk instanceof LevelChunk worldChunk) {
                     return Either.left(worldChunk);
                 } else {
-                    return ChunkHolder.UNLOADED_WORLD_CHUNK; // might have unloaded at this point
+                    return ChunkHolder.UNLOADED_LEVEL_CHUNK; // might have unloaded at this point
                 }
             }
         });
@@ -248,7 +248,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     }
 
     @Override
-    public CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> load(ChunkStatus requestedStatus, ChunkMap chunkLoadingManager) {
+    public CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getOrScheduleFuture(ChunkStatus requestedStatus, ChunkMap chunkLoadingManager) {
         NewChunkStatus status = NewChunkStatus.fromVanillaStatus(requestedStatus);
         triggerDeferredLoad(status);
         final CompletableFuture<Void> futureForStatus = this.newHolder.getFutureForStatus0(status);
@@ -256,21 +256,21 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     }
 
     @Override
-    public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getTickingFuture() {
+    public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getTickingChunkFuture() {
         synchronized (this.newHolder) {
             return wrapOptionalWorldChunkFuture(this.newHolder.getFutureForStatus0(NewChunkStatus.BLOCK_TICKING));
         }
     }
 
     @Override
-    public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getEntityTickingFuture() {
+    public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getEntityTickingChunkFuture() {
         synchronized (this.newHolder) {
             return wrapOptionalWorldChunkFuture(this.newHolder.getFutureForStatus0(NewChunkStatus.ENTITY_TICKING));
         }
     }
 
     @Override
-    public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getAccessibleFuture() {
+    public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getFullChunkFuture() {
         synchronized (this.newHolder) {
             return wrapOptionalWorldChunkFuture(this.newHolder.getFutureForStatus0(NewChunkStatus.SERVER_ACCESSIBLE));
         }
@@ -278,55 +278,48 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
 
     @Nullable
     @Override
-    public LevelChunk getWorldChunk() {
-        return this.getTickingFuture().getNow(UNLOADED_WORLD_CHUNK).orElse(null); // TODO
+    public LevelChunk getTickingChunk() {
+        return this.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null); // TODO
     }
 
-    @Override
+    /**
+     * The gate that must close before a chunk is sent to players.
+     *
+     * <p>1.21 has a post-processing stage with a future of its own, which is what upstream waits
+     * on here. 1.20.1 has no such future because it has no such stage: post-processing runs
+     * inside the proto-to-full transition, so the full-chunk future is the same guarantee -- when
+     * it completes, the chunk has been post-processed. Not an @Override for that reason; the
+     * method exists so the call site reads as upstream wrote it.
+     */
     public CompletableFuture<?> getPostProcessingFuture() {
-        return super.getPostProcessingFuture(); // use vanilla impl
+        return this.getFullChunkFuture();
     }
 
     @Nullable
-    @Override
     public LevelChunk getPostProcessedChunk() {
-        return super.getPostProcessedChunk(); // use vanilla impl
+        return this.getFullChunk();
+    }
+
+
+    @Override
+    public void blockChanged(BlockPos pos) {
+        super.blockChanged(pos); // use vanilla impl
     }
 
     @Override
-    public CompletableFuture<?> getSavingFuture() {
-        synchronized (this.newHolder) {
-            if (this.newHolder.isOpen()) {
-                return this.newHolder.getOpFuture(); // already safe to use as the implementation creates a new future
-            } else {
-                return COMPLETED_VOID_FUTURE;
-            }
-        }
+    public void sectionLightChanged(LightLayer lightType, int y) {
+        super.sectionLightChanged(lightType, y); // use vanilla impl
     }
 
     @Override
-    public void markForBlockUpdate(BlockPos pos) {
-        super.markForBlockUpdate(pos); // use vanilla impl
+    public void broadcastChanges(LevelChunk chunk) {
+        super.broadcastChanges(chunk); // use vanilla impl
     }
 
-    @Override
-    public void markForLightUpdate(LightLayer lightType, int y) {
-        super.markForLightUpdate(lightType, y); // use vanilla impl
-    }
 
     @Override
-    public void flushUpdates(LevelChunk chunk) {
-        super.flushUpdates(chunk); // use vanilla impl
-    }
-
-    @Override
-    public void combinePostProcessingFuture(CompletableFuture<?> postProcessingFuture) {
-        super.combinePostProcessingFuture(postProcessingFuture); // use vanilla impl
-    }
-
-    @Override
-    public FullChunkStatus getLevelType() {
-        return ChunkLevel.getType(this.getLevel());
+    public FullChunkStatus getFullStatus() {
+        return ChunkLevel.fullStatus(this.getTicketLevel());
     }
 
     @Override
@@ -335,17 +328,17 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     }
 
     @Override
-    public int getLevel() {
+    public int getTicketLevel() {
         return ((NewChunkStatus) this.newHolder.getTargetStatus()).toVanillaLevel();
     }
 
     @Override
-    public int getCompletedLevel() {
+    public int getQueueLevel() {
         return ((NewChunkStatus) this.newHolder.getStatus()).toVanillaLevel();
     }
 
     @Override
-    public void setLevel(int level) {
+    public void setTicketLevel(int level) {
         throw new UnsupportedOperationException();
     }
 
@@ -355,32 +348,24 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     }
 
     @Override
-    public boolean isAccessible() {
+    public boolean wasAccessibleSinceLastSave() {
         return this.newHolder.getStatus().ordinal() >= NewChunkStatus.SERVER_ACCESSIBLE.ordinal();
     }
 
-    @Override
-    public boolean isSavable() {
-        return this.getRefCount() == 0 && this.getSavingFuture().isDone();
-    }
 
     @Override
-    public void updateAccessibleStatus() {
+    public void refreshAccessibility() {
+        // no-op
+    }
+
+
+    @Override
+    public void replaceProtoChunk(ImposterProtoChunk chunk) {
         // no-op
     }
 
     @Override
-    protected void updateStatus(ChunkMap chunkLoadingManager) {
-        // no-op
-    }
-
-    @Override
-    public void replaceWith(ImposterProtoChunk chunk) {
-        // no-op
-    }
-
-    @Override
-    public List<Pair<ChunkStatus, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>>> enumerateFutures() {
+    public List<Pair<ChunkStatus, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>>> getAllFutures() {
         List<Pair<ChunkStatus, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>>> list = new ArrayList<>();
 
         for (final ChunkStatus status : CHUNK_STATUSES) {
@@ -391,30 +376,16 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
         return list;
     }
 
-    @Override
-    public void incrementRefCount() {
-        super.incrementRefCount(); // use vanilla impl
-    }
 
-    @Override
-    public void decrementRefCount() {
-        super.decrementRefCount(); // use vanilla impl
-    }
 
-    @Override
-    public int getRefCount() {
-        return super.getRefCount(); // use vanilla impl
-    }
 
     @Nullable
-    @Override
     public ChunkAccess getUncheckedOrNull(ChunkStatus requestedStatus) {
         return this.newHolder.getStatus().ordinal() >= NewChunkStatus.fromVanillaStatus(requestedStatus).ordinal()
                 ? this.newHolder.getItem().get().chunk() : null;
     }
 
     @Nullable
-    @Override
     public ChunkAccess getOrNull(ChunkStatus requestedStatus) {
         return this.newHolder.getTargetStatus().ordinal() >= NewChunkStatus.fromVanillaStatus(requestedStatus).ordinal()
                 ? this.getUncheckedOrNull(requestedStatus) : null;
@@ -422,78 +393,46 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
 
     @Nullable
     @Override
-    public ChunkAccess getLatest() {
+    public ChunkAccess getLastAvailable() {
         return this.newHolder.getItem().get().chunk();
     }
 
     @Nullable
-    @Override
     public ChunkStatus getActualStatus() {
-        final ChunkAccess chunk = this.getLatest();
+        final ChunkAccess chunk = this.getLastAvailable();
         return chunk != null ? chunk.getStatus() : null;
     }
 
     @Nullable
     @Override
-    public ChunkStatus getLatestStatus() {
+    public ChunkStatus getLastAvailableStatus() {
         return ((NewChunkStatus) this.newHolder.getStatus()).getEffectiveVanillaStatus();
     }
 
-    @Override
     protected void combineSavingFuture(CompletableFuture<?> completableFuture) {
         this.newHolder.submitOp(completableFuture.thenAccept(o -> {}));
     }
 
-    @Override
-    protected void setCompletedLevel(int level) {
-        throw new UnsupportedOperationException();
-    }
 
-    @Override
-    protected CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> generate(ChunkGenerationStep step, ChunkMap chunkLoadingManager, BoundedRegionArray<ChunkHolder> chunks) {
-        throw new UnsupportedOperationException();
-    }
 
 
 
     @Override
-    protected CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getOrCreateFuture(ChunkStatus status) {
+    public CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> getFutureIfPresentUnchecked(ChunkStatus status) {
         NewChunkStatus status1 = NewChunkStatus.fromVanillaStatus(status);
         triggerDeferredLoad(status1);
         final CompletableFuture<Void> futureForStatus = this.newHolder.getFutureForStatus0(status1);
         return status == ChunkStatus.FULL ? this.wrapOptionalChunkFuture(futureForStatus) : this.wrapOptionalChunkProtoFuture(futureForStatus);
     }
 
-    @Override
-    protected void unload(@Nullable ChunkStatus from, ChunkStatus to) {
-        throw new UnsupportedOperationException();
-    }
 
-    @Override
-    protected void unload(int statusIndex, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> previousFuture) {
-        throw new UnsupportedOperationException();
-    }
 
-    @Override
-    protected void completeChunkFuture(ChunkStatus status, ChunkAccess chunk) {
-        throw new UnsupportedOperationException();
-    }
 
-    @Nullable
-    @Override
-    protected ChunkStatus getMaxPendingStatus(@Nullable ChunkStatus checkUpperBound) {
-        throw new UnsupportedOperationException(); // TODO
-    }
 
-    @Override
-    protected boolean progressStatus(ChunkStatus nextStatus) {
-        throw new UnsupportedOperationException();
-    }
 
-    @Override
     protected boolean cannotBeLoaded(ChunkStatus status) {
         ChunkStatus chunkStatus = ((NewChunkStatus) this.newHolder.getTargetStatus()).getEffectiveVanillaStatus();
-        return chunkStatus == null || status.isLaterThan(chunkStatus);
+        return chunkStatus == null || status.getIndex() > chunkStatus.getIndex();
     }
 
     @Override

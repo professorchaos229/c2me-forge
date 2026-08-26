@@ -32,7 +32,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.DistanceManager;
-import net.minecraft.server.world.OptionalChunk;
+import com.mojang.datafixers.util.Either;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.world.level.ChunkPos;
@@ -74,9 +75,9 @@ public abstract class MixinServerChunkManager {
         if (Thread.currentThread() != this.serverThread) {
             final ChunkHolder holder = this.getChunkHolder(ChunkPos.toLong(x, z));
             if (holder != null) {
-                final CompletableFuture<OptionalChunk<ChunkAccess>> future = holder.load(leastStatus, this.chunkLoadingManager); // thread-safe in new system
+                final CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future = holder.load(leastStatus, this.chunkLoadingManager); // thread-safe in new system
                 ChunkAccess chunk = future.getNow(ChunkHolder.UNLOADED).orElse(null);
-                if (chunk instanceof ImposterProtoChunk readOnlyChunk) chunk = readOnlyChunk.getWrappedChunk();
+                if (chunk instanceof ImposterProtoChunk readOnlyChunk) chunk = readOnlyChunk.getWrapped();
                 if (chunk != null) {
                     cir.setReturnValue(chunk); // also cancels
                     return;
@@ -109,7 +110,7 @@ public abstract class MixinServerChunkManager {
      * @reason add debug string
      */
     @Overwrite
-    public String getDebugString() {
+    public String gatherStats() {
         return Integer.toString(((IChunkSystemAccess) this.chunkLoadingManager).c2me$getTheChunkSystem().itemCount()) + ", " + Integer.toString(this.getLoadedChunkCount());
     }
 

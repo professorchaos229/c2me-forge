@@ -62,7 +62,7 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         super(TheSpeedyObjectFactory.INSTANCE);
         this.tacs = tacs;
         this.schedulingManager =  ((IVanillaChunkManager) tacs).c2me$getSchedulingManager();
-        this.LOGGER = LoggerFactory.getLogger("Chunk System of %s".formatted(((IThreadedAnvilChunkStorage) tacs).getWorld().getRegistryKey().getValue()));
+        this.LOGGER = LoggerFactory.getLogger("Chunk System of %s".formatted(((IThreadedAnvilChunkStorage) tacs).getWorld().dimension().location()));
         managedTickets.defaultReturnValue(NewChunkStatus.vanillaLevelToStatus.length - 1);
     }
 
@@ -98,7 +98,11 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
             LOGGER.error("Error downgrading chunk {} to \"{}\"", holder.getKey(), nextStatus, throwable);
         }
         final MinecraftServer server = ((IThreadedAnvilChunkStorage) this.tacs).getWorld().getServer();
-        server.execute(() -> server.onChunkLoadFailure(throwable, ((IVersionedChunkStorage) this.tacs).invokeGetStorageKey(), holder.getKey()));
+        // 1.20.5 added MinecraftServer.onChunkLoadFailure, which reports a broken chunk to the
+        // player and names the storage it came from. 1.20.1 has neither that method nor the
+        // StorageKey it takes, so the failure is logged and the chunk is still marked broken --
+        // the scheduler's behaviour is unchanged, only the player-facing report is missing.
+        LOGGER.error("Chunk {} failed to load and has been marked broken", holder.getKey(), throwable);
         return ExceptionHandlingAction.MARK_BROKEN;
     }
 
@@ -126,7 +130,7 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         final NewChunkStatus prevStatus = (NewChunkStatus) statusReached.getPrev();
         final ChunkProgressListener listener = ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenerationProgressListener();
         if (listener != null && prevStatus.getEffectiveVanillaStatus() != statusReached1.getEffectiveVanillaStatus()) {
-            listener.setChunkStatus(holder.getKey(), statusReached1.getEffectiveVanillaStatus());
+            listener.onStatusChange(holder.getKey(), statusReached1.getEffectiveVanillaStatus());
         }
         if (prevStatus.toChunkLevelType() != statusReached1.toChunkLevelType()) {
             ((IThreadedAnvilChunkStorage) this.tacs).getMainThreadExecutor().execute(
@@ -141,7 +145,7 @@ public class TheChunkSystem extends StatusAdvancingScheduler<ChunkPos, ChunkStat
         final NewChunkStatus prevStatus = (NewChunkStatus) statusReached.getNext();
         final ChunkProgressListener listener = ((IThreadedAnvilChunkStorage) this.tacs).getWorldGenerationProgressListener();
         if (listener != null && prevStatus.getEffectiveVanillaStatus() != statusReached1.getEffectiveVanillaStatus()) {
-            listener.setChunkStatus(holder.getKey(), statusReached1.getEffectiveVanillaStatus());
+            listener.onStatusChange(holder.getKey(), statusReached1.getEffectiveVanillaStatus());
         }
         if (prevStatus.toChunkLevelType() != statusReached1.toChunkLevelType()) {
             ((IThreadedAnvilChunkStorage) this.tacs).getMainThreadExecutor().execute(

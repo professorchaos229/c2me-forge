@@ -76,7 +76,7 @@ public class MixinWorldChunk implements WorldChunkExtension {
     }
 
     @ModifyVariable(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$EntityLoader;)V", at = @At("HEAD"), argsOnly = true)
-    private static LevelChunk.EntityLoader injectEntityLoaderFromProtoChunk(final LevelChunk.EntityLoader entityLoader, final ServerLevel world, final ProtoChunk protoChunk, final LevelChunk.EntityLoader unused) {
+    private static LevelChunk.PostLoadProcessor injectEntityLoaderFromProtoChunk(final LevelChunk.PostLoadProcessor entityLoader, final ServerLevel world, final ProtoChunk protoChunk, final LevelChunk.PostLoadProcessor unused) {
         List<BlockEntity> blockEntities = new ArrayList<>(protoChunk.getBlockEntities().values());
         return chunk -> {
             if (entityLoader != null) {

@@ -56,7 +56,7 @@ public abstract class MixinChunkTicketManager {
 
     @Shadow
     @Final
-    private DistanceManager.TicketDistanceLevelPropagator distanceFromTicketTracker;
+    private DistanceManager.ChunkTicketTracker distanceFromTicketTracker;
 
     @Dynamic
     @TargetHandler(

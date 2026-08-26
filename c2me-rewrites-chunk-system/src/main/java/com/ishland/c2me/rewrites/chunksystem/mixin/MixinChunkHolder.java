@@ -27,7 +27,8 @@ package com.ishland.c2me.rewrites.chunksystem.mixin;
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkHolderVanillaInterface;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.world.OptionalChunk;
+import com.mojang.datafixers.util.Either;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -40,11 +41,11 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(ChunkHolder.class)
 public class MixinChunkHolder {
 
-    @Shadow private volatile CompletableFuture<OptionalChunk<LevelChunk>> accessibleFuture;
+    @Shadow private volatile CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> fullChunkFuture;
 
-    @Shadow private volatile CompletableFuture<OptionalChunk<LevelChunk>> tickingFuture;
+    @Shadow private volatile CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> tickingChunkFuture;
 
-    @Shadow private volatile CompletableFuture<OptionalChunk<LevelChunk>> entityTickingFuture;
+    @Shadow private volatile CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> entityTickingChunkFuture;
 
     @Shadow private CompletableFuture<?> levelIncreaseFuture;
 
@@ -60,9 +61,9 @@ public class MixinChunkHolder {
     private void failFastIncompatibility(CallbackInfo ci) {
         //noinspection ConstantValue
         if (((Object) this instanceof NewChunkHolderVanillaInterface)) {
-            this.accessibleFuture = null;
-            this.tickingFuture = null;
-            this.entityTickingFuture = null;
+            this.fullChunkFuture = null;
+            this.tickingChunkFuture = null;
+            this.entityTickingChunkFuture = null;
             this.levelIncreaseFuture = null;
             this.savingFuture = null;
         }

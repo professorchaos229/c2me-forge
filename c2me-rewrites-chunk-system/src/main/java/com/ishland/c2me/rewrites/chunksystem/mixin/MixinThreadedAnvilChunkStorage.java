@@ -72,7 +72,7 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
      */
     @Overwrite
     @Nullable
-    public ChunkHolder setLevel(long pos, int level, @Nullable ChunkHolder holder, int i) {
+    public ChunkHolder updateChunkScheduling(long pos, int level, @Nullable ChunkHolder holder, int i) {
         return this.newSystem.vanillaIf$setLevel(pos, level);
     }
 
@@ -82,7 +82,7 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
      */
     @Overwrite
     @Nullable
-    public ChunkHolder getCurrentChunkHolder(long pos) {
+    public ChunkHolder getUpdatingChunkIfPresent(long pos) {
         final ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder = this.newSystem.getHolder(new ChunkPos(pos));
         if (holder != null) {
             synchronized (holder) {
@@ -103,7 +103,7 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
      */
     @Overwrite
     @Nullable
-    public ChunkHolder getChunkHolder(long pos) {
+    public ChunkHolder getVisibleChunkIfPresent(long pos) {
         return this.getCurrentChunkHolder(pos);
     }
 

@@ -134,7 +134,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                         ProtoChunk protoChunk = pair.right();
                         // blending
                         final ChunkPos pos = context.holder().getKey();
-                        protoChunk = protoChunk != null ? protoChunk : new ProtoChunk(pos, UpgradeData.NO_UPGRADE_DATA, world, world.getRegistryManager().get(Registries.BIOME), null);
+                        protoChunk = protoChunk != null ? protoChunk : new ProtoChunk(pos, UpgradeData.NO_UPGRADE_DATA, world, world.registryAccess().get(Registries.BIOME), null);
                         if (protoChunk.getBelowZeroRetrogen() != null || protoChunk.getStatus().getChunkType() == ChunkStatus.ChunkType.PROTOCHUNK) {
                             ProtoChunk finalProtoChunk = protoChunk;
                             return Single.defer(() -> Single.fromCompletionStage(BlendingInfoUtil.getBlendingInfos(((IVersionedChunkStorage) context.tacs()).getWorker(), pos)))
@@ -171,21 +171,21 @@ public class ReadFromDiskAsync extends ReadFromDisk {
         final AtomicBoolean loadedToWorld = new AtomicBoolean(false);
         return Completable
                 .defer(() -> {
-                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                         final ChunkState chunkState = context.holder().getItem().get();
                         ChunkAccess chunk = chunkState.chunk();
-                        if (chunk instanceof ImposterProtoChunk protoChunk) chunk = protoChunk.getWrappedChunk();
+                        if (chunk instanceof ImposterProtoChunk protoChunk) chunk = protoChunk.getWrapped();
 
                         if (chunk instanceof LevelChunk worldChunk) {
                             loadedToWorld.set(((IWorldChunk) worldChunk).isLoadedToWorld());
-                            worldChunk.setLoadedToWorld(false);
+                            worldChunk.setLoaded(false);
                         }
 
                         if ((context.holder().getFlags() & ItemHolder.FLAG_BROKEN) != 0 && chunk instanceof ProtoChunk) { // do not save broken ProtoChunks
                             LOGGER.warn("Not saving partially generated broken chunk {}", context.holder().getKey());
                             return Completable.complete();
-                        } else if (chunk instanceof LevelChunk && !chunkState.reachedStatus().isAtLeast(ChunkStatus.FULL)) {
+                        } else if (chunk instanceof LevelChunk && !chunkState.reachedStatus().isOrAfter(ChunkStatus.FULL)) {
                             // do not save WorldChunks that doesn't reach full status: Vanilla behavior
                             // If saved, block entities will be lost
                             return Completable.complete();
@@ -196,14 +196,14 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                 })
                 .observeOn(Schedulers.from(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor()))
                 .doOnComplete(() -> {
-                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                         ChunkAccess chunk = context.holder().getItem().get().chunk();
-                        if (chunk instanceof ImposterProtoChunk protoChunk) chunk = protoChunk.getWrappedChunk();
+                        if (chunk instanceof ImposterProtoChunk protoChunk) chunk = protoChunk.getWrapped();
 
                         if (context.holder().getTargetStatus().ordinal() >= this.ordinal()) { // saving cancelled late
                             if (chunk instanceof LevelChunk worldChunk) {
-                                worldChunk.setLoadedToWorld(loadedToWorld.get());
+                                worldChunk.setLoaded(loadedToWorld.get());
                             }
                             cancellable.cancel();
                             throw new CancellationException();
@@ -244,7 +244,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
         if (!chunk.needsSaving()) {
             return Completable.complete();
         } else {
-            chunk.setNeedsSaving(false);
+            chunk.setUnsaved(false);
             ChunkPos chunkPos = chunk.getPos();
 
             AsyncSerializationManager.Scope scope = new AsyncSerializationManager.Scope(chunk, ((IThreadedAnvilChunkStorage) tacs).getWorld());
@@ -274,7 +274,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                         LOGGER.error("Failed to save chunk {},{} asynchronously, falling back to sync saving", chunkPos.x, chunkPos.z, throwable);
                         return Completable
                                 .fromRunnable(() -> {
-                                    chunk.setNeedsSaving(true);
+                                    chunk.setUnsaved(true);
                                     ((IThreadedAnvilChunkStorage) tacs).invokeSave(chunk);
                                 })
                                 .subscribeOn(Schedulers.from(((IThreadedAnvilChunkStorage) tacs).getMainThreadExecutor()));

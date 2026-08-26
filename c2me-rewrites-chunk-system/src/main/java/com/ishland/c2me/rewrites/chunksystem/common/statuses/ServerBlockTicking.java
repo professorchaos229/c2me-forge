@@ -96,12 +96,12 @@ public class ServerBlockTicking extends NewChunkStatus {
         }
         return Completable
                 .fromRunnable(() -> {
-                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
 
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                         final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
                         ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
-                        chunk.runPostProcessing();
+                        chunk.postProcessGeneration();
                         serverWorld.disableTickSchedulers(chunk);
                         sendChunkToPlayer(context);
                         ((WorldChunkExtension) chunk).c2me$setBlockTicking(true);
@@ -131,7 +131,7 @@ public class ServerBlockTicking extends NewChunkStatus {
                     BlockPos blockPos = ProtoChunk.joinBlockPos(short_, chunk.sectionIndexToCoord(i), chunk.getPos());
                     BlockState blockState = chunk.getBlockState(blockPos);
                     FluidState fluidState = blockState.getFluidState();
-                    if (!fluidState.isEmpty() && fluidState.getFluid() instanceof FlowingFluid) {
+                    if (!fluidState.isEmpty() && fluidState.getType() instanceof FlowingFluid) {
                         total ++;
                         if (!FlowableFluidUtils.needsPostProcessing(chunkRegionSupplier.get(), blockPos, blockState, fluidState)) {
                             iterator.remove();
@@ -176,7 +176,7 @@ public class ServerBlockTicking extends NewChunkStatus {
         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE && LifecycleEventInvoker.needsInvokeChunkLevelTypeChange()) {
             return Completable
                     .fromRunnable(() -> {
-                        Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                        Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
 
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                             LifecycleEventInvoker.invokeChunkLevelTypeChange(serverWorld, chunk, FullChunkStatus.BLOCK_TICKING, FullChunkStatus.FULL);

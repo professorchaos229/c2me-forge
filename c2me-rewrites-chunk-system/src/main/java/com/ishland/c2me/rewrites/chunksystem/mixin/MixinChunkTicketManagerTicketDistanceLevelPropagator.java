@@ -38,7 +38,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(DistanceManager.TicketDistanceLevelPropagator.class)
+@Mixin(DistanceManager.ChunkTicketTracker.class)
 public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements TicketDistanceLevelPropagatorExtension {
 
     @Shadow @Final private static int UNLOADED;

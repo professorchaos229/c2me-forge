@@ -91,7 +91,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
 
             @Override
             public int toVanillaLevel() {
-                return ChunkLevel.INACCESSIBLE + 1;
+                return (ChunkLevel.MAX_LEVEL + 1) + 1;
             }
 
             @Override
@@ -105,7 +105,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
         DISK = Config.asyncSerialization ? new ReadFromDiskAsync(statuses.size()) : new ReadFromDisk(statuses.size());
         statuses.add(DISK);
         VANILLA_WORLDGEN_PIPELINE = new NewChunkStatus[ChunkStatus.FULL.getIndex() + 1];
-        for (ChunkStatus status : ChunkStatus.createOrderedList()) {
+        for (ChunkStatus status : ChunkStatus.getStatusList()) {
             if (status == ChunkStatus.EMPTY) {
                 VANILLA_WORLDGEN_PIPELINE[status.getIndex()] = DISK;
                 continue;
@@ -128,17 +128,17 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
         ENTITY_TICKING = new ServerEntityTicking(statuses.size());
         statuses.add(ENTITY_TICKING);
 
-        vanillaLevelToStatus = IntStream.range(0, ChunkLevel.INACCESSIBLE + 2)
+        vanillaLevelToStatus = IntStream.range(0, (ChunkLevel.MAX_LEVEL + 1) + 2)
                 .mapToObj(NewChunkStatus::fromVanillaStatus0).toArray(NewChunkStatus[]::new);
         ALL_STATUSES = statuses.toArray(NewChunkStatus[]::new);
     }
 
     private static NewChunkStatus fromVanillaStatus0(int level) {
-        return switch (ChunkLevel.getType(level)) {
+        return switch (ChunkLevel.fullStatus(level)) {
             case INACCESSIBLE -> {
-                final ChunkStatus vanillaStatus = ChunkLevel.getStatus(level);
+                final ChunkStatus vanillaStatus = ChunkLevel.generationStatus(level);
                 if (vanillaStatus == null || vanillaStatus == ChunkStatus.EMPTY) {
-                    if (level > ChunkLevel.INACCESSIBLE) {
+                    if (level > (ChunkLevel.MAX_LEVEL + 1)) {
                         yield NEW;
                     } else {
                         yield DISK;
@@ -201,7 +201,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
     public int toVanillaLevel() {
         final FullChunkStatus chunkLevelType = this.toChunkLevelType();
         if (chunkLevelType == FullChunkStatus.INACCESSIBLE) {
-            return ChunkLevel.getLevelFromStatus(this.getEffectiveVanillaStatus());
+            return ChunkLevel.byStatus(this.getEffectiveVanillaStatus());
         } else {
             return ChunkLevel.getLevelFromType(chunkLevelType);
         }

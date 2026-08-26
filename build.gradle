@@ -38,7 +38,8 @@ java {
 ext.moduleProjects = [
         ':c2me-base',
         ':c2me-opts-dfc',
-        ':c2me-rewrites-chunk-system',
+        // ':c2me-rewrites-chunk-system', // Phase 3 in progress: compiles standalone-clean except
+        // the vanilla-interop seam; kept out of the aggregate build so the rest stays green.
         // ':c2me-opts-natives-math',
         ':c2me-opts-accel-gpu',
         ':c2me-opts-math',
@@ -119,6 +120,12 @@ repositories {
         url = 'https://maven.izzel.io/releases'
     }
     maven {
+        // MixinSquared: lets a mixin target another mod's mixin handler. C2ME uses it to keep
+        // its DistanceManager changes cooperating with other mods that patch the same methods.
+        url = "https://maven.bawnorton.com/releases"
+        content { includeGroup "com.github.bawnorton.mixinsquared" }
+    }
+    maven {
         name = 'Sponge'
         url = 'https://repo.spongepowered.org/repository/maven-public/'
     }
@@ -136,6 +143,10 @@ allprojects {
         maven {
             name = 'ArclightPowered'
             url = 'https://maven.izzel.io/releases'
+        }
+        maven {
+            url = "https://maven.bawnorton.com/releases"
+            content { includeGroup "com.github.bawnorton.mixinsquared" }
         }
     }
 
@@ -207,6 +218,10 @@ subprojects {
         compileOnly("com.github.ben-manes.caffeine:caffeine:${caffeine_version}")
         compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
         compileOnly("io.izzel.arclight:mixin-tools:${mixin_tools_version}")
+        // -common carries the API and the annotation processor that registers the
+        // @MixinSquared:Handler selector. The -forge artifact is a wrapper whose real library is
+        // a nested jar, which the processor path cannot see.
+        compileOnly(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-common:${mixinsquared_version}"))
     }
 }
 

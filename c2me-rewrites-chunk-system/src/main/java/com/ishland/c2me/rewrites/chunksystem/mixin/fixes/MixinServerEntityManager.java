@@ -54,7 +54,7 @@ public abstract class MixinServerEntityManager {
      * @reason use alternative method for unloading
      */
     @Overwrite
-    private void unloadChunks() {
+    private void processUnloads() {
         LongSet pendingUnloads = this.pendingUnloads;
         if (!(pendingUnloads instanceof LongLinkedOpenHashSet)) {
             // set is replaced by someone else, replace it again

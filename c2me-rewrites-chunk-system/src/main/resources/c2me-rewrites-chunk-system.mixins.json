@@ -23,7 +23,6 @@
     "async_serialization.MixinStorageIoWorker",
     "async_serialization.MixinThreadedAnvilChunkStorage",
     "fixes.MixinServerEntityManager",
-    "fluid_postprocessing.MixinWorldChunk",
-    "scalablelux.MixinChunkSystemHooks"
+    "fluid_postprocessing.MixinWorldChunk"
   ]
 }

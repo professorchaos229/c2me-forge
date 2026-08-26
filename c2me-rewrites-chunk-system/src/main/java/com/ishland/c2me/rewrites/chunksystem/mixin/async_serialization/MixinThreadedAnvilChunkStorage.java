@@ -33,7 +33,6 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.storage.StorageKey;
 import net.minecraft.world.level.chunk.storage.ChunkStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -44,10 +43,10 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 @Mixin(ChunkMap.class)
-public abstract class MixinThreadedAnvilChunkStorage extends ChunkStorage implements ChunkHolder.PlayersWatchingChunkProvider {
+public abstract class MixinThreadedAnvilChunkStorage extends ChunkStorage implements ChunkHolder.PlayerProvider {
 
-    public MixinThreadedAnvilChunkStorage(StorageKey arg, Path path, DataFixer dataFixer, boolean bl) {
-        super(arg, path, dataFixer, bl);
+    public MixinThreadedAnvilChunkStorage(Path path, DataFixer dataFixer, boolean bl) {
+        super(path, dataFixer, bl);
     }
 
     @Shadow protected abstract CompoundTag updateChunkNbt(CompoundTag nbt);
@@ -57,7 +56,7 @@ public abstract class MixinThreadedAnvilChunkStorage extends ChunkStorage implem
      * @reason skip datafixer if possible
      */
     @Overwrite
-    private CompletableFuture<Optional<CompoundTag>> getUpdatedChunkNbt(ChunkPos chunkPos) {
+    private CompletableFuture<Optional<CompoundTag>> readChunk(ChunkPos chunkPos) {
 //        return this.getNbt(chunkPos).thenApplyAsync(nbt -> nbt.map(this::updateChunkNbt), Util.getMainWorkerExecutor());
         return this.getNbt(chunkPos).thenCompose(nbt -> {
             if (nbt.isPresent()) {

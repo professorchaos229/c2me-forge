@@ -74,8 +74,8 @@ public class AsyncSerializationManager {
         public Scope(ChunkAccess chunk, ServerLevel world) {
             this.pos = chunk.getPos();
             Map<BlockPos, CompoundTag> blockEntities = new Object2ReferenceLinkedOpenHashMap<>();
-            for (BlockPos blockPos : chunk.getBlockEntityPositions()) {
-                final CompoundTag nbt = chunk.getPackedBlockEntityNbt(blockPos, world.getRegistryManager());
+            for (BlockPos blockPos : chunk.getBlockEntitiesPos()) {
+                final CompoundTag nbt = chunk.getBlockEntityNbtForSaving(blockPos);
                 if (nbt == null) {
                     LOGGER.debug("Block entity at {} for block {} in chunk {} is missing", blockPos, chunk.getBlockState(blockPos), chunk.getPos());
                 }

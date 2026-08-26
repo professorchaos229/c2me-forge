@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.compat.lithium;
 
-import net.fabricmc.loader.api.FabricLoader;
+import com.ishland.c2me.base.common.compat.LoaderUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
@@ -46,7 +46,7 @@ public class LithiumChunkStatusTrackerInvoker {
         try {
             clazzChunkStatusTracker = Class.forName("net.caffeinemc.mods.lithium.common.world.chunk.ChunkStatusTracker");
         } catch (ClassNotFoundException e) {
-            if (FabricLoader.getInstance().isModLoaded("lithium")) {
+            if (LoaderUtil.isModLoaded("lithium")) {
                 LOGGER.warn("Couldn't find net.caffeinemc.mods.lithium.common.world.chunk.ChunkStatusTracker, yet fabric claims lithium is there. Curious");
             }
             clazzChunkStatusTracker = null;

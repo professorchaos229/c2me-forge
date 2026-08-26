@@ -1,0 +1,43 @@
+# Yarn -> Mojmap member renames, one per line: <yarn> <mojmap>
+#
+# The class map handles types. These are the method and field names that also changed, and they
+# are the second-largest source of edits in the port. Every entry has been checked against the
+# 1.20.1 Mojmap sources -- none is a guess, because a wrong member name either fails to compile
+# (fine) or resolves to a different method that exists (not fine).
+#
+# Applied with tools/rename_members.py, which rewrites method CALLS only -- ".name(" becomes
+# ".newname(". That restriction is what makes entries like down -> below or getFluid -> getType
+# safe to list at all: as bare identifiers they would hit locals, fields and unrelated methods
+# across the whole tree. Declarations are left alone deliberately; an @Overwrite that needs
+# renaming is a decision, not a substitution.
+
+# Threading
+isOnThread isSameThread
+
+# Fluids
+isStill isSource
+getFluid getType
+
+# Chunk status
+isAtLeast isOrAfter
+isLaterThan isAfter
+
+# Chunks
+setLoadedToWorld setLoaded
+getWrappedChunk getWrapped
+setNeedsSaving setUnsaved
+runPostProcessing postProcessGeneration
+getBlockEntityPositions getBlockEntitiesPos
+createOrderedList getStatusList
+
+# Positions
+down below
+up above
+toImmutable immutable
+
+# Block state / block
+isOf is
+getDefaultState defaultBlockState
+
+# Registry
+getRegistryManager registryAccess

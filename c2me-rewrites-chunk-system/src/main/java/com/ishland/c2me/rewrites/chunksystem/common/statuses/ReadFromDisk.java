@@ -139,7 +139,7 @@ public class ReadFromDisk extends NewChunkStatus {
 
     protected static @NotNull ProtoChunk createEmptyProtoChunk(ChunkLoadingContext context) {
         final ServerLevel world = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
-        return new ProtoChunk(context.holder().getKey(), UpgradeData.NO_UPGRADE_DATA, world, world.getRegistryManager().get(Registries.BIOME), null);
+        return new ProtoChunk(context.holder().getKey(), UpgradeData.NO_UPGRADE_DATA, world, world.registryAccess().get(Registries.BIOME), null);
     }
 
     @Override
@@ -164,16 +164,16 @@ public class ReadFromDisk extends NewChunkStatus {
     @Override
     public Completable downgradeFromThis(ChunkLoadingContext context, Cancellable cancellable) {
         return Completable.defer(() -> {
-                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                         final ChunkState chunkState = context.holder().getItem().get();
                         ChunkAccess chunk = chunkState.chunk();
-                        if (chunk instanceof ImposterProtoChunk protoChunk) chunk = protoChunk.getWrappedChunk();
+                        if (chunk instanceof ImposterProtoChunk protoChunk) chunk = protoChunk.getWrapped();
 
                         final boolean loadedToWorld;
                         if (chunk instanceof LevelChunk worldChunk) {
                             loadedToWorld = ((IWorldChunk) worldChunk).isLoadedToWorld();
-                            worldChunk.setLoadedToWorld(false);
+                            worldChunk.setLoaded(false);
                         } else {
                             loadedToWorld = false;
                         }
@@ -184,7 +184,7 @@ public class ReadFromDisk extends NewChunkStatus {
 
                         if ((context.holder().getFlags() & ItemHolder.FLAG_BROKEN) != 0 && chunk instanceof ProtoChunk) { // do not save broken ProtoChunks
                             LOGGER.warn("Not saving partially generated broken chunk {}", context.holder().getKey());
-                        } else if (chunk instanceof LevelChunk && !chunkState.reachedStatus().isAtLeast(ChunkStatus.FULL)) {
+                        } else if (chunk instanceof LevelChunk && !chunkState.reachedStatus().isOrAfter(ChunkStatus.FULL)) {
                             // do not save WorldChunks that doesn't reach full status: Vanilla behavior
                             // If saved, block entities will be lost
                         } else {
@@ -202,7 +202,7 @@ public class ReadFromDisk extends NewChunkStatus {
 
                         final ChunkProgressListener listener = ((IThreadedAnvilChunkStorage) context.tacs()).getWorldGenerationProgressListener();
                         if (listener != null) {
-                            listener.setChunkStatus(context.holder().getKey(), null);
+                            listener.onStatusChange(context.holder().getKey(), null);
                         }
 
                         ((IPOIUnloading) ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage()).c2me$unloadPoi(context.holder().getKey());

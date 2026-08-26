@@ -82,7 +82,7 @@ public abstract class MixinStorageIoWorker {
      * @reason use async instead of flooding worker thread
      */
     @Overwrite
-    private CompletableFuture<BitSet> computeBlendingStatus(int chunkX, int chunkZ) {
+    private CompletableFuture<BitSet> createOldDataForRegion(int chunkX, int chunkZ) {
         ChunkPos chunkPos = ChunkPos.fromRegion(chunkX, chunkZ);
         ChunkPos chunkPos2 = ChunkPos.fromRegionCenter(chunkX, chunkZ);
         BitSet bitSet = new BitSet();

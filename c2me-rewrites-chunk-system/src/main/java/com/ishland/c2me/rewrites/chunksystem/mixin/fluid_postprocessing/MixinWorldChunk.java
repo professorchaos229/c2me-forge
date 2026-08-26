@@ -39,7 +39,7 @@ public class MixinWorldChunk {
 
     @Redirect(method = "runPostProcessing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;onScheduledTick(Lnet/minecraft/world/Level;Lnet/minecraft/core/BlockPos;)V"))
     private void redirectFluidScheduledTick(FluidState instance, Level world, BlockPos pos) {
-        world.scheduleFluidTick(pos, instance.getFluid(), 1);
+        world.scheduleFluidTick(pos, instance.getType(), 1);
     }
 
 }

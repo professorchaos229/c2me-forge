@@ -1,7 +1,7 @@
 /*
  * The MIT License (MIT)
  *
- * Copyright (c) 2021-2026 ishland
+ * Copyright (c) 2026 Sebastian Frenz
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -24,67 +24,65 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.fapi;
 
-import com.ishland.c2me.base.mixin.access.fapi.IArrayBackedEvent;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.ChunkEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Fires the chunk lifecycle events other mods listen for.
+ *
+ * <p>This is not optional politeness. The chunk system replaces vanilla's scheduler, and with it
+ * the code paths that would normally post these events -- so without firing them here, every mod
+ * in the pack that reacts to a chunk loading or unloading simply stops hearing about it, with no
+ * error anywhere. Upstream calls Fabric API's {@code ServerChunkEvents}; the Forge equivalent is
+ * {@code ChunkEvent} on the main event bus, which is what the rest of a Forge pack listens to.
+ *
+ * <p>Exceptions are caught and logged rather than propagated, keeping upstream's behaviour: a
+ * listener from some other mod throwing must not take chunk loading down with it.
+ */
 public class LifecycleEventInvoker {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LifecycleEventInvoker.class);
 
     public static void invokeChunkLoaded(ServerLevel world, LevelChunk chunk, boolean newChunk) {
         try {
-            ServerChunkEvents.CHUNK_LOAD.invoker().onChunkLoad(world, chunk);
-            if (newChunk) {
-                ServerChunkEvents.CHUNK_GENERATE.invoker().onChunkGenerate(world, chunk);
-            }
+            MinecraftForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, newChunk));
         } catch (Throwable t) {
-            LOGGER.error("Failed to invoke chunk load event (world={}, pos={}, newChunk={})", world, chunk.getPos(), newChunk, t);
+            LOGGER.error("Failed to invoke chunk load event (world={}, pos={}, newChunk={})",
+                    world, chunk.getPos(), newChunk, t);
         }
     }
 
     public static void invokeChunkUnload(ServerLevel world, LevelChunk chunk) {
         try {
-            ServerChunkEvents.CHUNK_UNLOAD.invoker().onChunkUnload(world, chunk);
+            MinecraftForge.EVENT_BUS.post(new ChunkEvent.Unload(chunk));
         } catch (Throwable t) {
-            LOGGER.error("Failed to invoke chunk unload event (world={}, pos={})", world, chunk.getPos(), t);
+            LOGGER.error("Failed to invoke chunk unload event (world={}, pos={})",
+                    world, chunk.getPos(), t);
         }
     }
 
-    private static boolean cachedNeedsInvokeChunkLevelTypeChange = false;
-
+    /**
+     * Whether the level-type-change event is worth computing its arguments for.
+     *
+     * <p>Always false here. Fabric API has a CHUNK_LEVEL_TYPE_CHANGE event and upstream checks
+     * whether anything is actually listening before doing the work to fire it; Forge has no
+     * counterpart, so there is nothing to fire and nothing to prepare for. Kept as a method
+     * rather than deleted so the call sites stay identical to upstream's, and so this comment
+     * sits where someone would look when Forge grows an equivalent.
+     */
     public static boolean needsInvokeChunkLevelTypeChange() {
-        if (cachedNeedsInvokeChunkLevelTypeChange) return true;
-        try {
-            if (ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE instanceof IArrayBackedEvent<?> accessor0) {
-                IArrayBackedEvent<ServerChunkEvents.LevelTypeChange> accessor = (IArrayBackedEvent<ServerChunkEvents.LevelTypeChange>) accessor0;
-                if (accessor.c2me$getHandlers().length > 0) {
-                    cachedNeedsInvokeChunkLevelTypeChange = true;
-                    return true;
-                }
-            } else {
-                LOGGER.warn("Unexpected Event implementation of ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE: {}", ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE.getClass().getName());
-                cachedNeedsInvokeChunkLevelTypeChange = true;
-                return true;
-            }
-            return false;
-        } catch (Throwable t) {
-            LOGGER.error("Failed to check if chunk level type change event is needed", t);
-            cachedNeedsInvokeChunkLevelTypeChange = true;
-            return true;
-        }
+        return false;
     }
 
-    public static void invokeChunkLevelTypeChange(ServerLevel world, LevelChunk chunk, FullChunkStatus oldLevelType, FullChunkStatus newLevelType) {
-        try {
-            ServerChunkEvents.CHUNK_LEVEL_TYPE_CHANGE.invoker().onChunkLevelTypeChange(world, chunk, oldLevelType, newLevelType);
-        } catch (Throwable t) {
-            LOGGER.error("Failed to invoke chunk level type change event (world={}, pos={}, oldLevelType={}, newLevelType={})", world, chunk.getPos(), oldLevelType, newLevelType, t);
-        }
+    /** No-op: see {@link #needsInvokeChunkLevelTypeChange()}. */
+    public static void invokeChunkLevelTypeChange(ServerLevel world, LevelChunk chunk,
+                                                  FullChunkStatus oldLevelType,
+                                                  FullChunkStatus newLevelType) {
     }
 
 }

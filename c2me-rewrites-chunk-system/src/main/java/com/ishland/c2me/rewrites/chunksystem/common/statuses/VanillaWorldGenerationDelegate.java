@@ -146,12 +146,12 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
 //            throw new RuntimeException("boom");
 //        }
         final ChunkState state = context.holder().getItem().get();
-        if (state.reachedStatus().isAtLeast(this.status)) {
+        if (state.reachedStatus().isOrAfter(this.status)) {
             return Completable.complete();
         }
         final ChunkGenerationContext chunkGenerationContext = ((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext();
         ChunkAccess chunk = state.chunk();
-        if (chunk.getStatus().isAtLeast(status)) {
+        if (chunk.getStatus().isOrAfter(status)) {
             BoundedRegionArray<ChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x, chunk.getPos().z, this.loadDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
             try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                 return Completable.defer(() -> Completable.fromCompletionStage(
@@ -205,7 +205,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     public KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] getDependencies(ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, ?> holder) {
         final ChunkAccess chunk = holder.getItem().get().chunk();
         if (chunk == null) return genDeps;
-        if (chunk.getStatus().isAtLeast(status)) {
+        if (chunk.getStatus().isOrAfter(status)) {
             return relativeToAbsoluteDependencies(holder, loadDeps);
         } else {
             return relativeToAbsoluteDependencies(holder, genDeps);
@@ -220,7 +220,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         if (curDepLen == this.genDeps.length) {
             final ChunkAccess chunk = holder.getItem().get().chunk();
             if (chunk == null) return EMPTY_DEPENDENCIES;
-            if (!chunk.getStatus().isAtLeast(status)) return EMPTY_DEPENDENCIES;
+            if (!chunk.getStatus().isOrAfter(status)) return EMPTY_DEPENDENCIES;
             return relativeToAbsoluteDependencies(holder, toRemove);
         }
         LOGGER.warn("Suspicious dependencies length for VanillaWorldGenerationDelegate with status {} on holder {}", this.status, holder.getKey());
@@ -235,7 +235,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         if (curDepLen == this.genDeps.length) {
             final ChunkAccess chunk = holder.getItem().get().chunk();
             if (chunk == null) return EMPTY_DEPENDENCIES;
-            if (!chunk.getStatus().isAtLeast(status)) return EMPTY_DEPENDENCIES;
+            if (!chunk.getStatus().isOrAfter(status)) return EMPTY_DEPENDENCIES;
             return relativeToAbsoluteDependencies(holder, toAdd);
         }
         LOGGER.warn("Suspicious dependencies length for VanillaWorldGenerationDelegate with status {} on holder {}", this.status, holder.getKey());

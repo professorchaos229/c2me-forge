@@ -70,7 +70,7 @@ public class ServerEntityTicking extends NewChunkStatus {
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE && LifecycleEventInvoker.needsInvokeChunkLevelTypeChange()) {
             return Completable.fromRunnable(() -> {
-                        Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                        Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
 
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                             ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
@@ -98,7 +98,7 @@ public class ServerEntityTicking extends NewChunkStatus {
         if (LateModStatuses.fabric_lifecycle_events_v1_CHUNK_LEVEL_TYPE_CHANGE && LifecycleEventInvoker.needsInvokeChunkLevelTypeChange()) {
             return Completable
                     .fromRunnable(() -> {
-                        Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                        Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
 
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                             ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
