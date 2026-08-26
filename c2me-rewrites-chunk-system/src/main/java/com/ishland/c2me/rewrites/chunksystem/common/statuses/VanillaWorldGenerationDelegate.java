@@ -31,6 +31,7 @@ import com.ishland.c2me.base.common.threadstate.ThreadInstrumentation;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorage;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkLoadingContext;
 import com.ishland.c2me.rewrites.chunksystem.common.ChunkState;
+import com.ishland.c2me.rewrites.chunksystem.common.statuses.StepTiming;
 import com.ishland.c2me.rewrites.chunksystem.common.NewChunkStatus;
 import com.ishland.c2me.rewrites.chunksystem.common.threadstate.ChunkTaskWork;
 import com.ishland.flowsched.executor.LockToken;
@@ -174,8 +175,12 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
             return Completable.defer(() -> Completable.fromCompletionStage(runTaskWithLockRadius(chunk.getPos(), radius, context.schedulingManager(),
                     () -> {
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
+                            final long c2meStepBegan = StepTiming.ENABLED ? System.nanoTime() : 0L;
                             return step.run(chunkGenerationContext, boundedRegionArray.toList(ChunkHolder::getLastAvailable), chunk)
                                     .whenComplete((chunk1, throwable) -> {
+                                        if (StepTiming.ENABLED) {
+                                            StepTiming.record(this.status, System.nanoTime() - c2meStepBegan);
+                                        }
                                         if (chunk1 != null) {
                                             context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));
                                         }

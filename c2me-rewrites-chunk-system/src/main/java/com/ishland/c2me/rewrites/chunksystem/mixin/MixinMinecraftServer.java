@@ -71,6 +71,8 @@ public abstract class MixinMinecraftServer {
                 }
             }
 
+            com.ishland.c2me.rewrites.chunksystem.common.statuses.StepTiming.dump();
+
             for (ServerLevel world : this.getAllLevels()) {
                 final int itemCount = ((IChunkSystemAccess) world.getChunkSource().chunkMap).c2me$getTheChunkSystem().itemCount();
                 if (itemCount > 0) {
