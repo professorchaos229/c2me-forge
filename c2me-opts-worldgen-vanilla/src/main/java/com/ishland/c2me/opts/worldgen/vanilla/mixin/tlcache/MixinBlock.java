@@ -57,7 +57,7 @@ public class MixinBlock {
         if (map.containsKey(shape)) {
             return map.getAndMoveToFirst(shape);
         } else {
-            boolean uncached = !Shapes.matchesAnywhere(Shapes.fullCube(), shape, BooleanOp.NOT_SAME);
+            boolean uncached = !Shapes.joinIsNotEmpty(Shapes.block(), shape, BooleanOp.NOT_SAME);
             if (map.size() >= 256) {
                 map.removeLastBoolean();
             }

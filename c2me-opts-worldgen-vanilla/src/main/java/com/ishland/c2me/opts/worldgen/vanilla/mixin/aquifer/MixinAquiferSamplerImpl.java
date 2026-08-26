@@ -78,11 +78,11 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Shadow
     @Final
-    private static int[][] CHUNK_POS_OFFSETS;
+    private static int[][] SURFACE_SAMPLING_OFFSETS_IN_CHUNKS;
 
     @Shadow
     @Final
-    private NoiseChunk chunkNoiseSampler;
+    private NoiseChunk noiseChunk;
 
     @Shadow
     @Final
@@ -98,14 +98,14 @@ public abstract class MixinAquiferSamplerImpl {
 
     @Shadow
     @Final
-    private DensityFunction fluidTypeNoise;
+    private DensityFunction lavaNoise;
 
     @Shadow
     @Final
-    private static double NEEDS_FLUID_TICK_DISTANCE_THRESHOLD;
+    private static double FLOWING_UPDATE_SIMULARITY;
 
     @Shadow
-    private boolean needsFluidTick;
+    private boolean shouldScheduleFluidUpdate;
 
     @Shadow
     @Final
@@ -214,13 +214,13 @@ public abstract class MixinAquiferSamplerImpl {
         int j = pos.blockY();
         int k = pos.blockZ();
         if (density > 0.0) {
-            this.needsFluidTick = false;
+            this.shouldScheduleFluidUpdate = false;
             return null;
         } else {
             Aquifer.FluidStatus fluidLevel = this.globalFluidPicker.computeFluid(i, j, k);
             // removed lowpass
             if (fluidLevel.at(j).is(Blocks.LAVA)) {
-                this.needsFluidTick = false;
+                this.shouldScheduleFluidUpdate = false;
                 return Blocks.LAVA.defaultBlockState();
             } else {
                 aquiferExtracted$refreshDistPosIdx(i, j, k);
@@ -235,15 +235,15 @@ public abstract class MixinAquiferSamplerImpl {
         double d = similarity(c2me$unpackPackedDist(this.c2me$packed1), c2me$unpackPackedDist(this.c2me$packed2));
         BlockState blockState = fluidLevel2.at(j);
         if (d <= 0.0) {
-            if (d >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD) {
+            if (d >= FLOWING_UPDATE_SIMULARITY) {
                 Aquifer.FluidStatus fluidLevel3 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed2));
-                this.needsFluidTick = !fluidLevel2.equals(fluidLevel3);
+                this.shouldScheduleFluidUpdate = !fluidLevel2.equals(fluidLevel3);
             } else {
-                this.needsFluidTick = false;
+                this.shouldScheduleFluidUpdate = false;
             }
             return blockState;
         } else if (blockState.is(Blocks.WATER) && this.globalFluidPicker.computeFluid(i, j - 1, k).at(j - 1).is(Blocks.LAVA)) {
-            this.needsFluidTick = true;
+            this.shouldScheduleFluidUpdate = true;
             return blockState;
         } else {
 //            MutableDouble mutableDouble = new MutableDouble(Double.NaN); // 234MB/s alloc rate at 480 cps
@@ -251,7 +251,7 @@ public abstract class MixinAquiferSamplerImpl {
             Aquifer.FluidStatus fluidLevel3 = this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed2));
             double e = d * this.c2me$calculateDensityModified(pos, fluidLevel2, fluidLevel3);
             if (density + e > 0.0) {
-                this.needsFluidTick = false;
+                this.shouldScheduleFluidUpdate = false;
                 return null;
             } else {
                 return aquiferExtracted$getFinalBlockState(pos, density, d, fluidLevel2, fluidLevel3, blockState);
@@ -272,16 +272,16 @@ public abstract class MixinAquiferSamplerImpl {
         double h = similarity(dist2, dist3);
         if (aquiferExtracted$extractedCheckFG(pos, density, d, fluidLevel3, h, fluidLevel4)) return null;
 
-//        this.needsFluidTick = true;
+//        this.shouldScheduleFluidUpdate = true;
         boolean bl = !fluidLevel2.equals(fluidLevel3);
-        boolean bl2 = h >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD && !fluidLevel3.equals(fluidLevel4);
-        boolean bl3 = f >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD && !fluidLevel2.equals(fluidLevel4);
+        boolean bl2 = h >= FLOWING_UPDATE_SIMULARITY && !fluidLevel3.equals(fluidLevel4);
+        boolean bl3 = f >= FLOWING_UPDATE_SIMULARITY && !fluidLevel2.equals(fluidLevel4);
         if (!bl && !bl2 && !bl3) {
-            this.needsFluidTick = f >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD
-                    && similarity(dist1, dist4) >= NEEDS_FLUID_TICK_DISTANCE_THRESHOLD
+            this.shouldScheduleFluidUpdate = f >= FLOWING_UPDATE_SIMULARITY
+                    && similarity(dist1, dist4) >= FLOWING_UPDATE_SIMULARITY
                     && !fluidLevel2.equals(this.c2me$getWaterLevelIndexed(c2me$unpackPackedPosIdx(this.c2me$packed4)));
         } else {
-            this.needsFluidTick = true;
+            this.shouldScheduleFluidUpdate = true;
         }
         return blockState;
     }
@@ -291,7 +291,7 @@ public abstract class MixinAquiferSamplerImpl {
         if (f > 0.0) {
             double g = d * f * this.c2me$calculateDensityModified(pos, fluidLevel2, fluidLevel4);
             if (density + g > 0.0) {
-                this.needsFluidTick = false;
+                this.shouldScheduleFluidUpdate = false;
                 return true;
             }
         }
@@ -543,7 +543,7 @@ public abstract class MixinAquiferSamplerImpl {
             int k = blockX >> 6; // floorDiv(blockX, 64)
             int l = Math.floorDiv(blockY, 40);
             int m = blockZ >> 6; // floorDiv(blockZ, 64)
-            double d = this.fluidTypeNoise.compute(new DensityFunction.SinglePointContext(k, l, m));
+            double d = this.lavaNoise.compute(new DensityFunction.SinglePointContext(k, l, m));
             if (Math.abs(d) > 0.3) {
                 blockState = Blocks.LAVA.defaultBlockState();
             }

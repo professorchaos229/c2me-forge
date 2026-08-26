@@ -56,14 +56,14 @@ public abstract class MixinTheEndBiomeSource {
         int i = QuartPos.toBlock(x);
         int j = QuartPos.toBlock(y);
         int k = QuartPos.toBlock(z);
-        int l = SectionPos.getSectionCoord(i);
-        int m = SectionPos.getSectionCoord(k);
+        int l = SectionPos.blockToSectionCoord(i);
+        int m = SectionPos.blockToSectionCoord(k);
         if ((long)l * (long)l + (long)m * (long)m <= 4096L) {
             return this.end;
         } else {
-            int n = (SectionPos.getSectionCoord(i) * 2 + 1) * 8;
-            int o = (SectionPos.getSectionCoord(k) * 2 + 1) * 8;
-            double d = noise.erosion().compute(new DensityFunction.UnblendedNoisePos(n, j, o));
+            int n = (SectionPos.blockToSectionCoord(i) * 2 + 1) * 8;
+            int o = (SectionPos.blockToSectionCoord(k) * 2 + 1) * 8;
+            double d = noise.erosion().compute(new DensityFunction.SinglePointContext(n, j, o));
             if (d > 0.25D) {
                 return this.highlands;
             } else if (d >= -0.0625D) {
@@ -83,7 +83,7 @@ public abstract class MixinTheEndBiomeSource {
      */
     @Overwrite
     public Holder<Biome> getNoiseBiome(int biomeX, int biomeY, int biomeZ, Climate.Sampler multiNoiseSampler) {
-        final long key = ChunkPos.toLong(biomeX, biomeZ);
+        final long key = ChunkPos.asLong(biomeX, biomeZ);
         final Long2ObjectLinkedOpenHashMap<Holder<Biome>> cacheThreadLocal = cache.get();
         final Holder<Biome> biome = cacheThreadLocal.get(key);
         if (biome != null) {

@@ -88,12 +88,18 @@ public abstract class MixinStructureWeightSampler {
             int o = blockBox.minY() + piece.groundLevelDelta();
             int p = y - o;
 
-            d += switch (piece.terrainAdjustment()) { // 2 switch statement merged
+            // 2 switch statements merged, matching 1.20.1's Beardifier.compute.
+            //
+            // Two differences from upstream, both in vanilla rather than here. 1.20.1's
+            // getBuryContribution takes ints and halves the middle argument itself, so the
+            // caller passes p where 1.21 passes p / 2.0 -- writing it 1.21's way would halve
+            // it twice and flatten every buried structure. And TerrainAdjustment has no
+            // ENCAPSULATE before 1.20.2, so that case cannot be written at all.
+            d += switch (piece.terrainAdjustment()) {
                 case NONE -> 0.0;
-                case BURY -> getBuryContribution(m, (double)p / 2.0, n);
+                case BURY -> getBuryContribution(m, p, n);
                 case BEARD_THIN -> getBeardContribution(m, p, n, p) * 0.8;
                 case BEARD_BOX -> getBeardContribution(m, Math.max(0, Math.max(o - y, y - blockBox.maxY())), n, p) * 0.8;
-                case ENCAPSULATE -> getBuryContribution((double)m / 2.0, (double)Math.max(0, Math.max(blockBox.minY() - y, y - blockBox.maxY())) / 2.0, (double)n / 2.0) * 0.8;
             };
         }
 

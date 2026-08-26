@@ -51,6 +51,7 @@ ext.moduleProjects = [
         ':c2me-fixes-worldgen-vanilla-bugs',
         ':c2me-opts-allocs',
         ':c2me-fixes-worldgen-threading-issues',
+        ':c2me-opts-worldgen-vanilla',
 ]
 
 minecraft {
