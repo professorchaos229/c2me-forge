@@ -24,7 +24,10 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.compat;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.function.Function;
 import java.util.function.Consumer;
 
 /**
@@ -39,6 +42,15 @@ import java.util.function.Consumer;
  * they have already established are loaded and at the required status, so a miss is a scheduling
  * bug, and the useful behaviour is to say so immediately rather than to hand back a null that
  * surfaces somewhere else.
+ *
+ * <h2>Layout</h2>
+ *
+ * <p>Row-major in z: index is {@code dx + dz * side}. That is not an arbitrary choice and not the
+ * one that reads most naturally -- it is the layout 1.20.1's {@code WorldGenRegion} and
+ * {@code ChunkStatus.generate} require of the flat chunk list they are handed, and matching it
+ * here means {@link #toList} is a straight copy rather than a transposition somebody has to get
+ * right. Transposing a square silently produces a region whose chunks are all in the wrong place
+ * and whose terrain still looks like terrain.
  */
 public final class BoundedRegionArray<T> {
 
@@ -62,8 +74,9 @@ public final class BoundedRegionArray<T> {
         int side = radius * 2 + 1;
         Object[] values = new Object[side * side];
         int at = 0;
-        for (int x = centerX - radius; x <= centerX + radius; x++) {
-            for (int z = centerZ - radius; z <= centerZ + radius; z++) {
+        // z outer, x inner: see the layout note on the class.
+        for (int z = centerZ - radius; z <= centerZ + radius; z++) {
+            for (int x = centerX - radius; x <= centerX + radius; x++) {
                 values[at++] = factory.create(x, z);
             }
         }
@@ -84,7 +97,26 @@ public final class BoundedRegionArray<T> {
                     "chunk (" + x + ", " + z + ") is outside the region of radius " + this.radius
                             + " around (" + this.centerX + ", " + this.centerZ + ")");
         }
-        return (T) this.values[dx * this.side + dz];
+        return (T) this.values[dx + dz * this.side];
+    }
+
+    /**
+     * The values in the order vanilla's generation entry points want them.
+     *
+     * <p>{@code WorldGenRegion} and {@code ChunkStatus.generate} both take a flat
+     * {@code List<ChunkAccess>} and index it as {@code dx + dz * size} relative to the list's
+     * first element, so the list must run z-major from the north-west corner. Because the array
+     * is stored that way already this is a copy, which is the point: the transposition that
+     * would otherwise live here is the kind of mistake that produces terrain rather than an
+     * exception.
+     */
+    public <R> List<R> toList(Function<T, R> mapper) {
+        List<R> out = new ArrayList<>(this.values.length);
+        for (Object value : this.values) {
+            @SuppressWarnings("unchecked") T typed = (T) value;
+            out.add(mapper.apply(typed));
+        }
+        return out;
     }
 
     @SuppressWarnings("unchecked")
