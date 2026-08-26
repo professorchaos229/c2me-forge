@@ -78,4 +78,9 @@ until grep -qaE "BUILD (SUCCESSFUL|FAILED)" run/gradle-runserver.log 2>/dev/null
 ERRS=$(tr -d '\0' < run/gradle-runserver.log | grep -acE '\[Server thread/ERROR\]|Caused by')
 echo "server-thread errors: $ERRS"
 tr -d '\0' < run/gradle-runserver.log | grep -oE "waiting for [0-9]+ chunks" | uniq -c | tail -2
-[ "$N" -ge "$EXPECTED" ] && [ "$ERRS" -eq 0 ]
+if [ "$N" -ge "$EXPECTED" ] && [ "$ERRS" -eq 0 ]; then
+    echo "VERIFY OK"
+else
+    echo "VERIFY FAILED"
+    exit 1
+fi

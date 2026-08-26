@@ -38,7 +38,7 @@ public class MixinThreadedAnvilChunkStorage {
     @Unique
     private static final Long2ObjectLinkedOpenHashMap<ChunkHolder> anEmptyChunkHoldersMap = new Long2ObjectLinkedOpenHashMap<>();
 
-    @Redirect(method = "unloadChunks", at = @At(value = "FIELD", target = "Lnet/minecraft/server/level/ChunkMap;chunkHolders:Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;"))
+    @Redirect(method = "processUnloads", at = @At(value = "FIELD", target = "Lnet/minecraft/server/level/ChunkMap;updatingChunkMap:Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;"))
     private Long2ObjectLinkedOpenHashMap<ChunkHolder> stopAutoSaveInUnloading(ChunkMap instance) {
         return anEmptyChunkHoldersMap; // prevent autosave from happening in unloading stage
     }

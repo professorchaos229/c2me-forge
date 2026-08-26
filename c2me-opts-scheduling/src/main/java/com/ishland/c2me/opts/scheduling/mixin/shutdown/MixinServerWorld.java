@@ -46,15 +46,15 @@ public class MixinServerWorld {
 
     @Shadow @Final private MinecraftServer server;
 
-    @Shadow @Final private ServerChunkCache chunkManager;
+    @Shadow @Final private ServerChunkCache chunkSource;
 
     @Shadow @Final private PersistentEntitySectionManager<Entity> entityManager;
 
-    @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;flush()V", shift = At.Shift.BEFORE))
+    @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;saveAll()V", shift = At.Shift.BEFORE))
     private void replaceEntityFlushLogic(ProgressListener progressListener, boolean flush, boolean savingDisabled, CallbackInfo ci) {
         while (!((ITryFlushable) this.entityManager).c2me$tryFlush()) {
             ((IThreadExecutor) this.server).invokeRunTask();
-            while (this.chunkManager.executeQueuedTasks());
+            while (this.chunkSource.pollTask());
             LockSupport.parkNanos("waiting for completion", 1_000_000);
         }
     }

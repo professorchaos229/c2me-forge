@@ -20,6 +20,10 @@ What is checked, per annotation string:
   * `method = "..."` names appear in the enclosing @Mixin target or a supertype;
   * every @Shadow field and method is declared in the target or a supertype.
 
+This checks NAMES, not signatures. A @Shadow for save(ChunkHolder) passes against a target
+declaring save(ChunkAccess), because the name is there -- that one reached the boot before it
+was caught. Overload mismatches are the boot test's job, not this file's.
+
 Supertypes are walked from the sources so an inherited method is not reported. Where a type
 cannot be resolved at all -- a Forge class, a library, one of ours -- the reference is skipped
 rather than guessed at, and the number of skips is printed, so silence is never mistaken for

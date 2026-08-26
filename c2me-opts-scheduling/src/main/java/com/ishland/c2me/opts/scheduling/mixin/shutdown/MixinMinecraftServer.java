@@ -35,14 +35,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MinecraftServer.class)
 public class MixinMinecraftServer {
 
-    @Shadow
-    private long tickStartTimeNanos;
+    @Shadow protected long nextTickTime;
 
-    @Shadow private long tickEndTimeNanos;
-
-    @Inject(method = "shutdown", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;runTasksTillTickEnd()V", shift = At.Shift.BEFORE))
+    @Inject(method = "stopServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;waitUntilNextTick()V", shift = At.Shift.BEFORE))
     private void shutdownBeforeRunTasks(CallbackInfo ci) {
-        this.tickEndTimeNanos = this.tickStartTimeNanos = Util.getMeasuringTimeNano() + 50_000_000L; // 50ms
+        // Upstream sets both tick-window bounds in nanoseconds. 1.20.1 has a single deadline,
+        // nextTickTime, and it is in milliseconds -- so the same 50ms grace is + 50L, not
+        // + 50_000_000L. Written the nanosecond way it would push the deadline 50000 seconds
+        // out and the shutdown would sit there running tasks instead of shutting down.
+        this.nextTickTime = Util.getMillis() + 50L; // 50ms
     }
 
 }

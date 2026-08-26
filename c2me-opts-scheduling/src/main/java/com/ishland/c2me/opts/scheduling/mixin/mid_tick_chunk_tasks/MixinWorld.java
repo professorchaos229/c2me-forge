@@ -41,12 +41,12 @@ public abstract class MixinWorld {
 
     @Shadow @Nullable public abstract MinecraftServer getServer();
 
-    @Shadow @Final public boolean isClient;
+    @Shadow @Final public boolean isClientSide;
 
-    @Inject(method = "tickEntity", at = @At("TAIL"))
+    @Inject(method = "guardEntityTick", at = @At("TAIL"))
     private void onPostTickEntity(CallbackInfo ci) {
         final MinecraftServer server = this.getServer();
-        if (!this.isClient && server != null) {
+        if (!this.isClientSide && server != null) {
             ((ServerMidTickTask) server).executeTasksMidTick((ServerLevel) (Object) this);
         }
     }

@@ -36,11 +36,11 @@ import net.minecraft.server.level.ChunkMap;
 @Mixin(ChunkMap.class)
 public class MixinThreadedAnvilChunkStorage {
 
-    @Shadow @Final private Queue<Runnable> unloadTaskQueue;
+    @Shadow @Final private Queue<Runnable> unloadQueue;
 
-    @Redirect(method = "unloadChunks", at = @At(value = "INVOKE", target = "Ljava/util/Queue;size()I"))
+    @Redirect(method = "processUnloads", at = @At(value = "INVOKE", target = "Ljava/util/Queue;size()I"))
     private int redirectUnloadSize(Queue<?> queue) {
-        if (this.unloadTaskQueue == queue) return Integer.MAX_VALUE;
+        if (this.unloadQueue == queue) return Integer.MAX_VALUE;
         return queue.size();
     }
 

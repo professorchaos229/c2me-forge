@@ -40,9 +40,9 @@ import java.util.Set;
 @Mixin(ServerChunkCache.class)
 public abstract class MixinServerChunkManager {
 
-    @Shadow @Nullable protected abstract ChunkHolder getChunkHolder(long pos);
+    @Shadow @Nullable protected abstract ChunkHolder getVisibleChunkIfPresent(long pos);
 
-    @Shadow @Final private ServerChunkCache.MainThreadExecutor mainThreadExecutor;
+    @Shadow @Final private ServerChunkCache.MainThreadExecutor mainThreadProcessor;
 
     /**
      * @author ishland
@@ -50,11 +50,11 @@ public abstract class MixinServerChunkManager {
      */
     @Overwrite
     public void onLightUpdate(LightLayer type, SectionPos pos) {
-        ChunkHolder chunkHolder = this.getChunkHolder(pos.toChunkPos().toLong()); // thread-safe
+        ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(pos.chunk().toLong()); // thread-safe
         if (chunkHolder != null) {
-            ((DuckChunkHolder) chunkHolder).c2me$queueLightSectionDirty(type, pos.getSectionY());
+            ((DuckChunkHolder) chunkHolder).c2me$queueLightSectionDirty(type, pos.y());
             if (((DuckChunkHolder) chunkHolder).c2me$shouldScheduleUndirty()) {
-                this.mainThreadExecutor.execute(() -> ((DuckChunkHolder) chunkHolder).c2me$undirtyLight());
+                this.mainThreadProcessor.execute(() -> ((DuckChunkHolder) chunkHolder).c2me$undirtyLight());
             }
         }
     }

@@ -45,18 +45,34 @@ import java.util.ConcurrentModificationException;
 @Mixin(ChunkMap.class)
 public abstract class MixinThreadedAnvilChunkStorage implements IThreadedAnvilChunkStorage {
 
-    @Shadow @Final private Long2ObjectLinkedOpenHashMap<ChunkHolder> currentChunkHolders;
+    @Shadow private volatile Long2ObjectLinkedOpenHashMap<ChunkHolder> visibleChunkMap;
 
-    @Shadow protected abstract boolean save(ChunkHolder chunkHolder);
-
-    @Shadow private volatile Long2ObjectLinkedOpenHashMap<ChunkHolder> chunkHolders;
+    @Shadow
+    private boolean saveChunkIfNeeded(ChunkHolder chunkHolder) {
+        throw new AssertionError();
+    }
 
     @Shadow @Final private BlockableEventLoop<Runnable> mainThreadExecutor;
 
-    @Shadow @Final private ServerLevel world;
+    @Shadow @Final private ServerLevel level;
     @Unique
     private static final int c2me$maxSearchPerCall = 128;
 
+    /*
+     * The iterator is kept across calls so one autosave pass can resume where the last stopped,
+     * and it is invalidated by checking whether the map object itself was replaced.
+     *
+     * That guard has to watch the right map. Upstream watches the updating map, because 1.21
+     * replaces it on promotion. 1.20.1 is the other way round: promoteChunkMap assigns
+     * visibleChunkMap = updatingChunkMap.clone(), so the *visible* map is replaced and the
+     * updating one is mutated in place. Iterating the updating map here meant the guard never
+     * fired, the iterator went stale, and shutdown died with an ArrayIndexOutOfBoundsException
+     * from inside fastutil -- 792 out of bounds for length 513.
+     *
+     * Iterating the visible map is also the more correct of the two: it is the set vanilla
+     * itself walks in saveAllChunks and processUnloads, and it does not change between
+     * promotions, so an iterator over it stays valid for exactly as long as the guard says.
+     */
     @Unique
     private ObjectBidirectionalIterator<Long2ObjectMap.Entry<ChunkHolder>> c2me$saveChunksIterator;
     @Unique
@@ -76,23 +92,20 @@ public abstract class MixinThreadedAnvilChunkStorage implements IThreadedAnvilCh
             throw new ConcurrentModificationException("runOneChunkAutoSave called async");
         }
 
-        if (this.world.isSavingDisabled()) {
+        if (this.level.noSave()) {
             return false;
         }
 
-        if (this.c2me$saveChunksIteratorHash != System.identityHashCode(this.chunkHolders) || this.c2me$saveChunksIterator == null) {
+        if (this.c2me$saveChunksIteratorHash != System.identityHashCode(this.visibleChunkMap) || this.c2me$saveChunksIterator == null) {
             c2me$enhancedAutoSaveUpdateIterator();
         }
 
         int i = 0;
         final ObjectBidirectionalIterator<Long2ObjectMap.Entry<ChunkHolder>> iterator = this.c2me$saveChunksIterator;
         while (iterator.hasNext() && (i ++) < c2me$maxSearchPerCall) {
-            final Long2ObjectMap.Entry<ChunkHolder> entry = iterator.next();
-            final long pos = entry.getLongKey();
-            final ChunkHolder chunkHolder = entry.getValue();
+            final ChunkHolder chunkHolder = iterator.next().getValue();
             if (chunkHolder == null) continue;
-            if (!this.currentChunkHolders.containsKey(pos)) continue;
-            if (this.save(chunkHolder)) {
+            if (this.saveChunkIfNeeded(chunkHolder)) {
                 return true;
             }
         }
@@ -102,7 +115,7 @@ public abstract class MixinThreadedAnvilChunkStorage implements IThreadedAnvilCh
 
     @Unique
     private void c2me$enhancedAutoSaveUpdateIterator() {
-        final Long2ObjectLinkedOpenHashMap<ChunkHolder> chunkHolders1 = this.chunkHolders;
+        final Long2ObjectLinkedOpenHashMap<ChunkHolder> chunkHolders1 = this.visibleChunkMap;
         final int identityHashCode = System.identityHashCode(chunkHolders1);
         this.c2me$saveChunksIterator = chunkHolders1.long2ObjectEntrySet().iterator();
         this.c2me$saveChunksIteratorHash = identityHashCode;

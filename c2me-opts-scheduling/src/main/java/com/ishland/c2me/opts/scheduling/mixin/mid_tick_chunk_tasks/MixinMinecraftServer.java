@@ -39,7 +39,7 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(MinecraftServer.class)
 public abstract class MixinMinecraftServer implements ServerMidTickTask {
 
-    @Shadow public abstract Iterable<ServerLevel> getWorlds();
+    @Shadow public abstract Iterable<ServerLevel> getAllLevels();
 
     @Shadow @Final private Thread serverThread;
     @Unique

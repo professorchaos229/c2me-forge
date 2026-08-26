@@ -38,11 +38,11 @@ import java.util.concurrent.Executor;
 @Mixin(EntityStorage.class)
 public class MixinEntityChunkDataAccess {
 
-    @Shadow @Final private ServerLevel world;
+    @Shadow @Final private ServerLevel level;
 
-    @ModifyArg(method = "readChunkData", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenApplyAsync(Ljava/util/function/Function;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
+    @ModifyArg(method = "loadEntities", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenApplyAsync(Ljava/util/function/Function;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
     private Executor redirectExecutor(Executor executor) {
-        return ((IServerChunkManager) this.world.getChunkSource()).getMainThreadExecutor();
+        return ((IServerChunkManager) this.level.getChunkSource()).getMainThreadExecutor();
     }
 
 }

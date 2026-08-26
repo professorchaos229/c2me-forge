@@ -34,22 +34,22 @@ public class MixinServerPlayNetworkHandler {
 
     @Shadow public ServerPlayer player;
 
-//    @Inject(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayer;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V", shift = At.Shift.BEFORE))
+//    @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V", shift = At.Shift.BEFORE))
 //    private void movePacketBeforePlayerMove(CallbackInfo ci) {
 //        this.player.getWorld().getChunkSource().updatePosition(this.player);
 //    }
 //
 //    @Redirect(
-//            method = "onPlayerMove",
+//            method = "handleMovePlayer",
 //            slice = @Slice(
 //                    from = @At(
 //                            value = "INVOKE",
-//                            target = "Lnet/minecraft/server/network/ServerPlayer;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"
+//                            target = "Lnet/minecraft/server/level/ServerPlayer;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"
 //                    )
 //            ),
 //            at = @At(
 //                    value = "INVOKE",
-//                    target = "Lnet/minecraft/server/level/ServerChunkCache;updatePosition(Lnet/minecraft/server/network/ServerPlayer;)V"
+//                    target = "Lnet/minecraft/server/level/ServerChunkCache;move(Lnet/minecraft/server/level/ServerPlayer;)V"
 //            )
 //    )
 //    private void movePacketAvoidDoubleUpdate(ServerChunkManager instance, ServerPlayer player) {

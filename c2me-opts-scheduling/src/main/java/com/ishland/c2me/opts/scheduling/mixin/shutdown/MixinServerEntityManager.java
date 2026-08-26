@@ -29,7 +29,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import net.minecraft.world.level.entity.Visibility;
-import net.minecraft.world.storage.ChunkDataAccess;
+import net.minecraft.world.level.entity.EntityPersistentStorage;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -39,32 +39,44 @@ import java.util.function.Consumer;
 @Mixin(PersistentEntitySectionManager.class)
 public abstract class MixinServerEntityManager<T> implements ITryFlushable {
 
-    @Shadow protected abstract LongSet getLoadedChunks();
+    @Shadow
+    private LongSet getAllChunksToSave() {
+        throw new AssertionError();
+    }
 
-    @Shadow @Final private ChunkDataAccess<T> dataAccess;
+    @Shadow @Final private EntityPersistentStorage<T> permanentStorage;
 
-    @Shadow protected abstract void loadChunks();
+    @Shadow
+    private void processPendingLoads() {
+        throw new AssertionError();
+    }
 
-    @Shadow @Final private Long2ObjectMap<Visibility> trackingStatuses;
+    @Shadow @Final private Long2ObjectMap<Visibility> chunkVisibility;
 
-    @Shadow protected abstract boolean unload(long chunkPos);
+    @Shadow
+    private boolean processChunkUnload(long chunkPos) {
+        throw new AssertionError();
+    }
 
-    @Shadow protected abstract boolean trySave(long chunkPos, Consumer<T> action);
+    @Shadow
+    private boolean storeChunkSections(long chunkPos, Consumer<T> action) {
+        throw new AssertionError();
+    }
 
     public boolean c2me$tryFlush() {
-        LongSet longSet = this.getLoadedChunks();
+        LongSet longSet = this.getAllChunksToSave();
 
         if(!longSet.isEmpty()) {
-            this.dataAccess.awaitAll(false);
-            this.loadChunks();
+            this.permanentStorage.flush(false);
+            this.processPendingLoads();
             longSet.removeIf((pos) -> {
-                boolean bl = this.trackingStatuses.get(pos) == Visibility.HIDDEN;
-                return bl ? this.unload(pos) : this.trySave(pos, (entity) -> {
+                boolean bl = this.chunkVisibility.get(pos) == Visibility.HIDDEN;
+                return bl ? this.processChunkUnload(pos) : this.storeChunkSections(pos, (entity) -> {
                 });
             });
         }
 
-        this.dataAccess.awaitAll(true);
+        this.permanentStorage.flush(true);
         return longSet.isEmpty();
     }
 
