@@ -1,6 +1,7 @@
 {
   "parent": "c2me.mixins.json",
   "required": true,
+  "refmap": "c2me-fixes-worldgen-threading-issues.refmap.json",
   "package": "com.ishland.c2me.fixes.worldgen.threading_issues.mixin",
   "plugin": "com.ishland.c2me.fixes.worldgen.threading_issues.MixinPlugin",
   "mixins": [

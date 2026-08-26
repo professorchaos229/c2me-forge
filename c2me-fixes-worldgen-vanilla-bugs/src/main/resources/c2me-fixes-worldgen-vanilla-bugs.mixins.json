@@ -1,6 +1,7 @@
 {
   "parent": "c2me.mixins.json",
   "required": true,
+  "refmap": "c2me-fixes-worldgen-vanilla-bugs.refmap.json",
   "package": "com.ishland.c2me.fixes.worldgen.vanilla_bugs.mixin",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
   "mixins": [

@@ -51,7 +51,20 @@ public abstract class MixinChunkRegion {
 
     @Shadow @Final private ChunkAccess center;
 
-    @WrapMethod(method = "lambda$new$0")
+    /*
+     * Development-only, deliberately.
+     *
+     * These wrap the two WorldGenTickAccess suppliers in WorldGenRegion's field initialisers,
+     * which are lambdas -- and a lambda's name is assigned by the compiler, so the Mojang-named
+     * and SRG-named builds disagree about it. lambda$new$0 exists in one and not the other, and
+     * @WrapMethod needs an exact name, so there is no spelling that binds in both.
+     *
+     * require = 0 makes that a no-op in production rather than a failed mixin apply, which would
+     * take the whole server down. What is lost is a warning -- these detect scheduled-tick
+     * access in a far chunk and substitute a blackhole -- and warnings are worth having in
+     * development, which is where they still work.
+     */
+    @WrapMethod(method = "lambda$new$0", require = 0)
     private TickContainerAccess<Block> wrapBlockScheduledTick(BlockPos pos, Operation<TickContainerAccess<Block>> original) {
         if (this.ensureCanWrite(pos)) {
             return original.call(pos);
@@ -61,7 +74,7 @@ public abstract class MixinChunkRegion {
         }
     }
 
-    @WrapMethod(method = "lambda$new$1")
+    @WrapMethod(method = "lambda$new$1", require = 0)
     private TickContainerAccess<Fluid> wrapFluidScheduledTick(BlockPos pos, Operation<TickContainerAccess<Fluid>> original) {
         if (this.ensureCanWrite(pos)) {
             return original.call(pos);

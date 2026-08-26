@@ -205,6 +205,31 @@ subprojects {
         accessTransformer = rootProject.file('c2me-base/src/main/resources/META-INF/accesstransformer.cfg')
     }
 
+    // Snapshot the reobfuscated jar after reobf has produced it.
+    //
+    // reobfJar rewrites the jar in place, which marks `jar` out of date -- so `jar` runs again
+    // later in the same build and puts the Mojang-named archive back. Anything reading
+    // <module>/build/libs afterwards gets the wrong one, and so did jarJar.
+    //
+    // Two shapes that do not work, both tried:
+    //   * a Copy task sourced from the jar declares `jar` as an input, so Gradle re-runs `jar`
+    //     -- undoing reobf -- and then copies the result;
+    //   * a doLast added to reobfJar via configureEach runs BEFORE ForgeGradle's own reobf
+    //     action, because that action is added later during the plugin's configuration.
+    //
+    // A plain task with no declared inputs, depending only on reobfJar, has neither problem: it
+    // cannot make `jar` out of date and it runs strictly after reobf has finished.
+    def snapshotReobf = tasks.register('snapshotReobfJar') {
+        dependsOn tasks.matching { it.name == 'reobfJar' }
+        doLast {
+            def src = tasks.named('jar', Jar).get().archiveFile.get().asFile
+            def dst = new File(rootProject.buildDir, "reobf-libs/${src.name}")
+            dst.parentFile.mkdirs()
+            dst.bytes = src.bytes
+        }
+    }
+    tasks.named('assemble').configure { dependsOn snapshotReobf }
+
     // Mixin configs have to be named in the mod container's manifest.
     //
     // Forge 1.20.1 has no [[mixins]] section in mods.toml -- that arrived in later versions --
@@ -324,6 +349,24 @@ dependencies {
 
 jarJar.enable()
 
+// Nest the *reobfuscated* module jars, not the freshly compiled ones.
+//
+// Each module's jar is only finalizedBy reobfJar, which says "run reobf sometime after jar" --
+// it does not say "before anyone consumes the artifact". jarJar consumed them first, so the
+// distributable carried Mojang-named mixin classes. In a development run that is exactly right
+// and everything works; in production the runtime is SRG-named, and a @Shadow declared
+// `serverThread` cannot bind to a field called f_129725_:
+//
+//     @Shadow field serverThread was not located in the target class MinecraftServer.
+//     Using refmap c2me-fixes-general-threading-issues.refmap.json
+//
+// The refmap does not cover it, because a refmap remaps annotation *strings*; a shadow's own
+// declared name is renamed by reobf instead. reobfJar rewrites the jar in place, so ordering is
+// the entire fix.
+tasks.named('jarJar').configure {
+    moduleProjects.each { dependsOn("${it}:snapshotReobfJar") }
+}
+
 // Stage the nested libraries for development runs.
 //
 // In a built jar these travel in META-INF/jarjar and FML extracts them during mod discovery,
@@ -372,6 +415,106 @@ tasks.named('processResources', ProcessResources).configure {
 // the mod installs, reports itself present, and loads no modules at all. Nothing errors.
 tasks.named('jar', Jar).configure { exclude 'META-INF/jarjar/**' }
 tasks.named('jarJar', Jar).configure { exclude 'META-INF/jarjar/metadata.json' }
+
+// Strip lwjgl-opencl's module descriptor out of the nested copy.
+//
+// lwjgl-opencl is a multi-release jar whose META-INF/versions/9/module-info.class declares
+// "requires org.lwjgl". A dedicated server has no LWJGL at all -- not in libraries, not on the
+// module path, because the server renders nothing -- so the module graph cannot be resolved and
+// BootstrapLauncher dies before any mod loads:
+//
+//     Exception in thread "main" java.lang.module.FindException:
+//         Module org.lwjgl not found, required by org.lwjgl.opencl
+//
+// That is the whole server, not just this mod: installing C2ME made the server unbootable.
+// Nothing catches it, because it happens before FML exists.
+//
+// Without the descriptor the jar loads as an automatic module with no requirements, which is
+// what we want on both sides. The client has LWJGL core, so the OpenCL classes resolve and the
+// GPU module works. The server does not, so those classes fail to resolve if anything touches
+// them -- and the module already treats that as "no usable device", the same path a machine
+// with no OpenCL driver takes. GPU acceleration is off by default and is a client feature here
+// anyway; a server would need its own LWJGL regardless.
+//
+// Nesting LWJGL core instead was the alternative, and it is worse: the client already has one,
+// and two LWJGL cores in a JVM is a known way to break the first.
+tasks.matching { it.name == 'reobfJarJar' }.configureEach {
+    doLast {
+        def target = tasks.named('jarJar', Jar).get().archiveFile.get().asFile
+        def tmp = new File(target.parentFile, target.name + '.stripping')
+        def stripped = 0
+        def swapped = 0
+        new java.util.zip.ZipOutputStream(tmp.newOutputStream()).withCloseable { out ->
+            new java.util.zip.ZipFile(target).withCloseable { zip ->
+                for (entry in zip.entries()) {
+                    byte[] bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+
+                    // Replace each nested module jar with the reobfuscated one on disk.
+                    //
+                    // reobfJar rewrites a module's jar in place, and every module's reobfJar
+                    // runs before :jarJar -- but Gradle resolves the project dependency to a
+                    // snapshot taken when `jar` finished, i.e. before reobf touched it. So the
+                    // nested copies were the Mojang-named build, while <module>/build/libs held
+                    // the correct SRG-named one. Both exist; jarJar just picked the wrong one.
+                    //
+                    // The consequence is invisible in a development run, where Mojang names are
+                    // what the runtime wants, and fatal in production, where every @Shadow fails
+                    // to bind. Taking the bytes off disk here is deterministic: by this point
+                    // every module's reobfJar has run.
+                    if (entry.name.startsWith('META-INF/jarjar/c2me-forge-')
+                            && entry.name.endsWith('.jar')) {
+                        def wanted = entry.name.substring(entry.name.lastIndexOf('/') + 1)
+                        def onDisk = new File(rootProject.buildDir, "reobf-libs/${wanted}")
+                        if (!onDisk.isFile()) onDisk = null
+                        if (onDisk == null) {
+                            throw new GradleException("No reobfuscated snapshot for ${wanted}; "
+                                    + 'refusing to ship a jar whose mixins cannot bind.')
+                        }
+                        bytes = onDisk.bytes
+                        swapped++
+                    }
+
+                    if (entry.name.startsWith('META-INF/jarjar/lwjgl-opencl')
+                            && entry.name.endsWith('.jar')) {
+                        def inner = new ByteArrayOutputStream()
+                        new java.util.zip.ZipOutputStream(inner).withCloseable { io ->
+                            new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes))
+                                    .withCloseable { is ->
+                                def e
+                                while ((e = is.nextEntry) != null) {
+                                    if (e.name.endsWith('module-info.class')) {
+                                        stripped++
+                                        continue
+                                    }
+                                    io.putNextEntry(new java.util.zip.ZipEntry(e.name))
+                                    // readAllBytes, not Groovy's .bytes: the latter closes the
+                                    // stream, so the next nextEntry() fails with "Stream closed".
+                                    io.write(is.readAllBytes())
+                                    io.closeEntry()
+                                }
+                            }
+                        }
+                        bytes = inner.toByteArray()
+                    }
+                    out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                    out.write(bytes)
+                    out.closeEntry()
+                }
+            }
+        }
+        if (stripped == 0) {
+            tmp.delete()
+            throw new GradleException(
+                    'Expected to strip a module-info from the nested lwjgl-opencl jar and found '
+                            + 'none. If lwjgl-opencl stopped shipping one this guard can go, but '
+                            + 'silently shipping an unbootable server is not an option.')
+        }
+        target.delete()
+        tmp.renameTo(target)
+        logger.lifecycle("nested jars: swapped ${swapped} for their reobfuscated builds, "
+                + "stripped ${stripped} module-info from lwjgl-opencl")
+    }
+}
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [

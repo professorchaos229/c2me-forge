@@ -18,6 +18,21 @@ configurations {
 dependencies {
     // FlowSched is shaded into c2me-base, matching upstream (which shadows it here too).
     api project(':FlowSched')
+}
+
+// Actually put FlowSched's classes in the jar.
+//
+// The dependency above makes it compile and makes a development run work, because the run
+// configuration adds FlowSched's source set to the game directly. Neither puts a single class
+// into the built jar, and the shadowInclude configuration declared here was never consumed by
+// anything -- so the distributable had the whole scheduler missing and died on first use with
+//   ClassNotFoundException: com.ishland.flowsched.executor.ExecutorManager
+// FlowSched references no Minecraft types, so reobfuscation passes over it unchanged.
+tasks.named('jar', Jar).configure {
+    from(project(':FlowSched').sourceSets.main.output)
+}
+
+dependencies {
 
     implementation("com.ibm.async:asyncutil:${async_util_version}")
     implementation("com.electronwill.night-config:toml:${night_config_version}")

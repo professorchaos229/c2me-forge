@@ -1,6 +1,7 @@
 {
   "parent": "c2me.mixins.json",
   "required": true,
+  "refmap": "c2me-opts-chunkio.refmap.json",
   "package": "com.ishland.c2me.opts.chunkio.mixin",
   "plugin": "com.ishland.c2me.opts.chunkio.MixinPlugin",
   "mixins": [

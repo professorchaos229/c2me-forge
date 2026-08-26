@@ -1,6 +1,7 @@
 {
   "parent": "c2me.mixins.json",
   "required": true,
+  "refmap": "c2me-rewrites-chunk-serializer.refmap.json",
   "package": "com.ishland.c2me.rewrites.chunk_serializer.mixin",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
   "mixins": [

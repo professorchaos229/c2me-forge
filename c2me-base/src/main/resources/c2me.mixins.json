@@ -1,6 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
+  "refmap": "c2me-base.refmap.json",
   "package": "com.ishland.c2me.mixin",
   "compatibilityLevel": "JAVA_16",
   "mixinPriority": 1100,

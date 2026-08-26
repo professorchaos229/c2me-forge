@@ -1,6 +1,7 @@
 {
   "parent": "c2me.mixins.json",
   "required": true,
+  "refmap": "c2me-rewrites-chunk-system.refmap.json",
   "package": "com.ishland.c2me.rewrites.chunksystem.mixin",
   "plugin": "com.ishland.c2me.rewrites.chunksystem.MixinPlugin",
   "mixins": [
@@ -23,6 +24,7 @@
     "async_serialization.MixinStorageIoWorker",
     "async_serialization.MixinThreadedAnvilChunkStorage",
     "fixes.MixinServerEntityManager",
-    "fluid_postprocessing.MixinWorldChunk"
+    "fluid_postprocessing.MixinWorldChunk"
+
   ]
 }

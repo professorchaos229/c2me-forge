@@ -48,17 +48,26 @@ public abstract class MixinChunkHolder {
     @Shadow public abstract CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getEntityTickingChunkFuture();
 
     /*
-     * The call being wrapped sits in a lambda, not in a named method: scheduleFullChunkPromotion
-     * defers onFullChunkStatusChange onto an executor. Yarn's method_31412 is that lambda, and
-     * its 1.20.1 counterpart has no name in the sources either -- lambda$scheduleFullChunkPromotion$6
-     * was read out of the compiled ChunkHolder, by finding which of the three lambdas in that
-     * method actually calls onFullChunkStatusChange. tools/check_mixin_targets.py cannot verify a
-     * synthetic name, so it reports this one as unresolvable rather than passing it.
+     * Matches every method, and finds the call by its @At target rather than by naming the
+     * method that contains it.
      *
-     * demoteFullChunk calls the same method directly and is deliberately not wrapped: a demotion
-     * has no future to have completed, which is what the INACCESSIBLE case below says.
+     * The call sits in a lambda: scheduleFullChunkPromotion defers onFullChunkStatusChange onto
+     * an executor. Naming that lambda works in development and fails in production, because the
+     * synthetic name is assigned by the compiler and the two builds do not agree --
+     * lambda$scheduleFullChunkPromotion$6 in the Mojang-named jar is something else entirely in
+     * the SRG-named one, and the server dies with
+     *
+     *     could not find any targets matching 'lambda$scheduleFullChunkPromotion$6'
+     *
+     * A refmap cannot bridge that; there is no source name to map. method = "*" sidesteps it:
+     * the @At target names the call precisely, and require = 1 fails the build loudly if it ever
+     * matches a different number of call sites than the one intended.
+     *
+     * demoteFullChunk calls the same method directly and would now also match -- which is why
+     * the INACCESSIBLE branch below returns true unconditionally: a demotion has no future to
+     * have completed, so wrapping it changes nothing.
      */
-    @WrapWithCondition(method = "lambda$scheduleFullChunkPromotion$6", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;onFullChunkStatusChange(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/FullChunkStatus;)V"))
+    @WrapWithCondition(method = "*", require = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;onFullChunkStatusChange(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/server/level/FullChunkStatus;)V"))
     private boolean ensureChunkStatusBeforeCallback(ChunkMap instance, ChunkPos chunkPos, FullChunkStatus levelType) {
         return switch (levelType) {
             case INACCESSIBLE -> true;
