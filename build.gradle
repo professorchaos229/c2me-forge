@@ -70,6 +70,7 @@ ext.moduleProjects = [
         ':c2me-opts-worldgen-vanilla',
         ':c2me-opts-scheduling',
         ':c2me-notickvd',
+        ':c2me-server-utils',
 ]
 
 minecraft {

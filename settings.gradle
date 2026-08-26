@@ -47,6 +47,7 @@ include 'c2me-fixes-worldgen-threading-issues'
 include 'c2me-opts-worldgen-vanilla'
 include 'c2me-opts-scheduling'
 include 'c2me-notickvd'
+include 'c2me-server-utils'
 
 // Phase 6, in progress. A module joins this list once it compiles and passes both checkers;
 // until then it stays out, because `gradlew build` builds every included project and one

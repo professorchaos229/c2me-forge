@@ -40,7 +40,15 @@ public class MixinCommandManager {
 
     @Shadow @Final private CommandDispatcher<CommandSourceStack> dispatcher;
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/brigadier/CommandDispatcher;setConsumer(Lcom/mojang/brigadier/ResultConsumer;)V", remap = false, shift = At.Shift.BEFORE))
+    /*
+     * Upstream injects just before the constructor's setConsumer call. Mixin refuses a shifted
+     * INVOKE inside a constructor here ("Found @Inject targetting a constructor"), so this hooks
+     * RETURN instead. Same effect: setConsumer is the last statement of 1.20.1's Commands
+     * constructor, so every vanilla and Forge command is already registered either way, and
+     * registering after it changes nothing -- the consumer is a result callback, not part of
+     * building the tree.
+     */
+    @Inject(method = "<init>", at = @At("RETURN"))
     private void registerCommands(CallbackInfo ci) {
         C2MECommands.register(this.dispatcher);
     }

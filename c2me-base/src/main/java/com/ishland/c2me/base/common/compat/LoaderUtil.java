@@ -63,6 +63,11 @@ public final class LoaderUtil {
         return list != null && list.isLoaded(modId);
     }
 
+    /** FabricLoader.isDevelopmentEnvironment(); Forge answers this through FMLLoader. */
+    public static boolean isDevelopmentEnvironment() {
+        return !FMLEnvironment.production;
+    }
+
     public static boolean isClient() {
         return FMLEnvironment.dist.isClient();
     }

@@ -9,6 +9,7 @@ mixin {
 
 dependencies {
     api project(':c2me-base')
+    api project(':c2me-notickvd')
 }
 
 tasks.named('processResources', ProcessResources).configure {

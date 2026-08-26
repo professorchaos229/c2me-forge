@@ -84,7 +84,10 @@ def class_exists(path):
         return None
     text = read_source(path)
     if text is None:
-        return False
+        # com.mojang covers both classes decompiled with Minecraft (math, blaze3d) and separate
+        # libraries that are not (brigadier, datafixerupper). A missing source under net.minecraft
+        # is a real failure; under com.mojang it just means the class ships elsewhere.
+        return None if path.startswith("com/mojang/") else False
     for inner in path.split("$")[1:]:
         if not declares_inner(text, inner):
             return False
