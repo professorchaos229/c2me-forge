@@ -57,6 +57,18 @@ dependencies {
     parityRuntime("org.lwjgl:lwjgl::natives-windows")
 }
 
+tasks.register('benchmarkGpu', JavaExec) {
+    group = 'verification'
+    description = 'Measures whether GPU density evaluation would beat the CPU on this machine.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.GpuBenchmarkMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+}
+
 tasks.register('checkNoiseParity', JavaExec) {
     group = 'verification'
     description = 'Compares the OpenCL noise implementation against vanilla, bit for bit.'

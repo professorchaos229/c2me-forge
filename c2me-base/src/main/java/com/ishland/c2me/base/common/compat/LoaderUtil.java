@@ -52,8 +52,15 @@ public final class LoaderUtil {
         return FMLPaths.GAMEDIR.get();
     }
 
+    /** The config directory, or null when running outside a Forge launch. */
     public static Path getConfigDir() {
-        return FMLPaths.CONFIGDIR.get();
+        try {
+            return FMLPaths.CONFIGDIR.get();
+        } catch (Throwable t) {
+            // FMLPaths is not initialised outside the game -- the standalone GPU benchmark, for
+            // one. Callers treat null as "nowhere to cache", which is the truth.
+            return null;
+        }
     }
 
     public static boolean isModLoaded(String modId) {
