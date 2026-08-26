@@ -39,7 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
-import net.minecraft.world.chunk.ChunkType;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -112,9 +112,9 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
 //        this.newSystem.shutdown();
 //    }
 
-    @Redirect(method = "save(Lnet/minecraft/world/level/chunk/ChunkAccessAccess;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkStatus;getChunkType()Lnet/minecraft/world/level/chunk/ChunkAccessType;"), require = 0)
-    private ChunkType alwaysSaveChunk(ChunkStatus instance) {
-        return ChunkType.LEVELCHUNK;
+    @Redirect(method = "save(Lnet/minecraft/world/level/chunk/ChunkAccess;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkStatus;getChunkType()Lnet/minecraft/world/level/chunk/ChunkStatus$ChunkType;"), require = 0)
+    private ChunkStatus.ChunkType alwaysSaveChunk(ChunkStatus instance) {
+        return ChunkStatus.ChunkType.LEVELCHUNK;
     }
 
     @ModifyReturnValue(method = "shouldDelayShutdown", at = @At("RETURN"))

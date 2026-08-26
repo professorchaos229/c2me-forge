@@ -69,7 +69,7 @@ public abstract class MixinServerChunkManager {
 
     @Shadow public abstract int getLoadedChunkCount();
 
-    @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccessAccess;", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccess;", at = @At("HEAD"), cancellable = true)
     private void shortcutGetChunk(int x, int z, ChunkStatus leastStatus, boolean create, CallbackInfoReturnable<ChunkAccess> cir) {
         if (Thread.currentThread() != this.serverThread) {
             final ChunkHolder holder = this.getChunkHolder(ChunkPos.toLong(x, z));

@@ -53,13 +53,13 @@ public class MixinChunkSerializer {
         ChunkIoMainThreadTaskUtils.executeMain(() -> instance.initForPalette(chunkSectionPos, chunkSection));
     }
 
-    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccessAccess;getBlockEntityPositions()Ljava/util/Set;"))
+    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccess;getBlockEntityPositions()Ljava/util/Set;"))
     private static Set<BlockPos> onChunkGetBlockEntityPositions(ChunkAccess chunk) {
         final AsyncSerializationManager.Scope scope = AsyncSerializationManager.getScope(chunk.getPos());
         return scope != null ? scope.blockEntities.keySet() : chunk.getBlockEntityPositions();
     }
 
-    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccessAccess;getPackedBlockEntityNbt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/HolderLookup$WrapperLookup;)Lnet/minecraft/nbt/CompoundTag;"))
+    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccess;getPackedBlockEntityNbt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/HolderLookup$WrapperLookup;)Lnet/minecraft/nbt/CompoundTag;"))
     private static CompoundTag onChunkGetPackedBlockEntityNbt(ChunkAccess chunk, BlockPos pos, HolderLookup.WrapperLookup wrapperLookup) {
         final AsyncSerializationManager.Scope scope = AsyncSerializationManager.getScope(chunk.getPos());
         if (scope == null) return chunk.getPackedBlockEntityNbt(pos, wrapperLookup);

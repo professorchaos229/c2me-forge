@@ -24,14 +24,7 @@
 
 package com.ishland.c2me.rewrites.chunksystem.common.compat;
 
-import com.mojang.datafixers.util.Either;
-import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
-
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
 
 /**
  * One step of chunk generation, as 1.21 models it, expressed in terms of 1.20.1's ChunkStatus.
@@ -79,59 +72,6 @@ public final class ChunkGenerationStep {
     }
 
     /**
-     * Runs this step, the way 1.21's {@code ChunkStep.run} does.
-     *
-     * <p>Three things have to be bridged and none of them is only typing.
-     *
-     * <p><b>The neighbours are a flat list.</b> 1.21 passes a region and lets the step take what
-     * it wants; 1.20.1 takes a {@code List<ChunkAccess>} it indexes itself, and picks the target
-     * out of it as the middle element. {@link BoundedRegionArray#toList} produces exactly that
-     * order, which is why the array is stored in it.
-     *
-     * <p><b>The full-chunk callback is never used here.</b> Vanilla passes a function that turns
-     * a proto-chunk into a full one, and only {@code ChunkStatus.FULL} calls it. This delegate
-     * never runs FULL -- {@code NewChunkStatus} skips it and hands it to {@code ServerAccessible}
-     * -- so the callback throws instead of doing something plausible. If that ever fires, the
-     * pipeline has changed shape and silence would be the wrong answer.
-     *
-     * <p><b>Failure is a value.</b> 1.20.1 returns {@code Either<ChunkAccess, ChunkLoadingFailure>}
-     * where the chunk system expects a future that completes or fails, so the Either is unwrapped
-     * here. UNLOADED is not an error -- it means the chunk went away while this was queued, which
-     * the scheduler handles -- so it gets its own exception type rather than being flattened in
-     * with real failures.
-     */
-    public CompletableFuture<ChunkAccess> run(ChunkGenerationContext context,
-                                              List<ChunkAccess> neighbours,
-                                              ChunkAccess chunk) {
-        Function<ChunkAccess, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>>
-                fullChunkConversion = ignored -> {
-            throw new IllegalStateException(
-                    "vanilla asked " + this.status + " to convert a chunk to full; this delegate "
-                            + "never runs FULL, so the generation pipeline is not the shape this "
-                            + "was written against");
-        };
-
-        CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> future =
-                this.loading
-                        ? this.status.load(context.level(), context.structureManager(),
-                                context.lightEngine(), fullChunkConversion, chunk)
-                        : this.status.generate(context.executor(), context.level(),
-                                context.generator(), context.structureManager(),
-                                context.lightEngine(), fullChunkConversion, neighbours);
-
-        return future.thenCompose(either -> either.map(
-                CompletableFuture::completedFuture,
-                failure -> CompletableFuture.failedFuture(new ChunkNotLoadedException(failure))));
-    }
-
-    /** A step that could not run because its chunk is gone. Expected, not a fault. */
-    public static final class ChunkNotLoadedException extends RuntimeException {
-        public ChunkNotLoadedException(ChunkHolder.ChunkLoadingFailure failure) {
-            super("chunk unavailable: " + failure, null, false, false);
-        }
-    }
-
-    /**
      * How far this step may write block states, used to size the lock it is run under.
      *
      * <p>The status's range: see the class comment for why an over-estimate is the safe side of
@@ -141,4 +81,31 @@ public final class ChunkGenerationStep {
         return this.status.getRange();
     }
 
+    /**
+     * The statuses this step's neighbours must have reached, by distance.
+     *
+     * <p>A thin reading of vanilla's own rule rather than a table of its own, so the two cannot
+     * drift apart.
+     */
+    public static final class GenerationDependencies {
+
+        private final ChunkStatus status;
+
+        GenerationDependencies(ChunkStatus status) {
+            this.status = status;
+        }
+
+        /** The furthest neighbour this step depends on. */
+        public int getMaxLevel() {
+            return this.status.getRange();
+        }
+
+        /** The status a neighbour at Chebyshev distance {@code level} must have reached. */
+        public ChunkStatus get(int level) {
+            if (level == 0) {
+                return this.status.getParent();
+            }
+            return ChunkStatus.getStatusAroundFullChunk(ChunkStatus.getDistance(this.status) + level);
+        }
+    }
 }

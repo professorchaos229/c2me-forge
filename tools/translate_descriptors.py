@@ -47,6 +47,22 @@ SOURCES = os.environ.get(
     "MC_SOURCES", os.path.join(os.path.dirname(ROOT), "mc-1.20.1-sources"))
 
 
+def replace_path(text, yarn, moj):
+    """
+    Replace a class path only where it is a whole class path.
+
+    A plain substring replace is wrong here and wrong quietly. Class paths nest: the map's
+    net/minecraft/world/chunk/Chunk is a prefix of net/minecraft/world/chunk/ChunkAccess, so a
+    substring replace turns the latter into .../ChunkAccessAccess -- a descriptor that names
+    nothing, in a string the compiler does not check. Sorting by length does not help, because
+    the longer path need not be in the map at all.
+
+    A class path ends where an identifier character stops, so the replacement only fires when
+    the next character is not one.
+    """
+    return re.sub(re.escape(yarn) + r"(?![A-Za-z0-9_$])", moj.replace("\\", "\\\\"), text)
+
+
 def _index_sources():
     """Simple class name -> the one net/minecraft path that defines it, where there is one."""
     index = {}
@@ -100,7 +116,7 @@ def convert(module, apply_changes):
             text = original
             for yarn, moj in SLASH:
                 if yarn in text:
-                    text = text.replace(yarn, moj)
+                    text = replace_path(text, yarn, moj)
             # Second pass: paths the map did not carry, whose class name is already right.
             for hit in sorted(set(YARN_LEFTOVER.findall(text)), key=len, reverse=True):
                 resolved = resolve_by_simple_name(hit)
