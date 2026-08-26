@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
-import net.minecraft.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
@@ -40,7 +40,7 @@ public class MixinStructureStart {
     private final AtomicInteger referencesAtomic = new AtomicInteger();
 
     @Dynamic
-    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/structure/StructureStart;references:I", opcode = Opcodes.GETFIELD))
+    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/StructureStart;references:I", opcode = Opcodes.GETFIELD))
     private int redirectGetReferences(StructureStart structureStart) {
         return referencesAtomic.get();
     }

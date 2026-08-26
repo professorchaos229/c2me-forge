@@ -40,3 +40,12 @@ include 'c2me-opts-src'
 include 'c2me-fixes-chunkio-threading-issues'
 include 'c2me-fixes-general-threading-issues'
 include 'c2me-rewrites-chunk-system'
+include 'c2me-fixes-worldgen-vanilla-bugs'
+include 'c2me-opts-chunkio'
+include 'c2me-opts-allocs'
+
+// Phase 6, in progress. A module joins this list once it compiles and passes both checkers;
+// until then it stays out, because `gradlew build` builds every included project and one
+// half-ported module makes the whole build red for everything else.
+// Remaining: server-utils, rewrites-chunk-serializer, opts-scheduling, notickvd,
+// fixes-worldgen-threading-issues, opts-worldgen-vanilla, client-uncapvd, rewrites-chunkio.

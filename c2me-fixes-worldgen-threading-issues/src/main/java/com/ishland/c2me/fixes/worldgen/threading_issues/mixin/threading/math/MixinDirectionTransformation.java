@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.math;
 
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.Direction;
 import net.minecraft.util.math.DirectionTransformation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

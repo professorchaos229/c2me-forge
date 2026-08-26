@@ -26,10 +26,10 @@ package com.ishland.c2me.rewrites.chunkio.common;
 
 import com.google.common.base.Preconditions;
 import com.ishland.c2me.base.common.theinterface.IDirectStorage;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.scanner.NbtScanner;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StreamTagVisitor;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import net.minecraft.world.storage.StorageKey;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,7 +41,7 @@ import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.function.Supplier;
 
-public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDirectStorage {
+public class C2MEStorageVanillaInterface extends IOWorker implements IDirectStorage {
 
     private final C2MEStorageThread backend;
 
@@ -51,12 +51,12 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
     }
 
     @Override
-    public CompletableFuture<Void> setResult(ChunkPos pos, @Nullable NbtCompound nbt) {
+    public CompletableFuture<Void> setResult(ChunkPos pos, @Nullable CompoundTag nbt) {
         return this.backend.setChunkData(pos.toLong(), nbt).thenApply(Function.identity());
     }
 
     @Override
-    public CompletableFuture<Optional<NbtCompound>> readChunkData(ChunkPos pos) {
+    public CompletableFuture<Optional<CompoundTag>> readChunkData(ChunkPos pos) {
         return this.backend.getChunkData(pos.toLong(), null).thenApply(Optional::ofNullable);
     }
 
@@ -71,7 +71,7 @@ public class C2MEStorageVanillaInterface extends StorageIoWorker implements IDir
     }
 
     @Override
-    public CompletableFuture<Void> scanChunk(ChunkPos pos, NbtScanner scanner) {
+    public CompletableFuture<Void> scanChunk(ChunkPos pos, StreamTagVisitor scanner) {
         Preconditions.checkNotNull(scanner, "scanner");
         return this.backend.getChunkData(pos.toLong(), scanner).thenApply(unused -> null);
     }

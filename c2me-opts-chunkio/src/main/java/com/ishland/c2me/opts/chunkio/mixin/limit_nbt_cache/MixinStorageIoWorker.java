@@ -38,30 +38,37 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Iterator;
 import java.util.Map;
-import java.util.SequencedMap;
 
 @Mixin(value = IOWorker.class, priority = 990)
 public abstract class MixinStorageIoWorker {
 
-    @Shadow @Final private Map<ChunkPos, IOWorker.Result> results;
+    @Shadow @Final private Map<ChunkPos, IOWorker.PendingStore> pendingWrites;
 
-    @Shadow protected abstract void write(ChunkPos pos, IOWorker.Result result);
-
-    @Shadow protected abstract void writeRemainingResults();
+    @Shadow
+    private void runStore(ChunkPos pos, IOWorker.PendingStore pendingStore) {
+        throw new AssertionError();
+    }
 
     @Shadow @Final private static Logger LOGGER;
 
-    @Inject(method = "method_27939", at = @At("HEAD"))
-    private void preTask(CallbackInfo ci) {
-        checkHardLimit();
-    }
-
-    @Inject(method = "writeResult", at = @At("HEAD"))
+    /*
+     * Upstream also hooks the per-task runnable inside submitTask (Yarn calls it method_27939),
+     * to check the limit before each task rather than after. That is a synthetic lambda, with no
+     * name that survives a remap, and it is not needed here: 1.20.1's submitTask ends every task
+     * by calling tellStorePending(), which schedules storePendingChunk, so hooking the latter
+     * fires at least as often as the lambda would.
+     *
+     * The thread matters more than the frequency. checkHardLimit drains pendingWrites, a map
+     * touched only on the mailbox thread, so the hook has to be somewhere that already runs
+     * there. storePendingChunk does; IOWorker.store, the obvious public alternative, runs on
+     * whichever thread asked for the write.
+     */
+    @Inject(method = "storePendingChunk", at = @At("HEAD"))
     private void onWriteResult(CallbackInfo ci) {
-        if (!this.results.isEmpty()) {
+        if (!this.pendingWrites.isEmpty()) {
             checkHardLimit();
-            if (this.results.size() >= Config.chunkDataCacheSoftLimit) {
-                int writeFrequency = Math.min(1, (this.results.size() - (int) Config.chunkDataCacheSoftLimit) / 16);
+            if (this.pendingWrites.size() >= Config.chunkDataCacheSoftLimit) {
+                int writeFrequency = Math.min(1, (this.pendingWrites.size() - (int) Config.chunkDataCacheSoftLimit) / 16);
                 for (int i = 0; i < writeFrequency; i++) {
                     writeResult0();
                 }
@@ -71,9 +78,9 @@ public abstract class MixinStorageIoWorker {
 
     @Unique
     private void checkHardLimit() {
-        if (this.results.size() >= Config.chunkDataCacheLimit) {
-            LOGGER.warn("Chunk data cache size exceeded hard limit ({} >= {}), forcing writes to disk (you can increase chunkDataCacheLimit in c2me.toml)", this.results.size(), Config.chunkDataCacheLimit);
-            while (this.results.size() >= Config.chunkDataCacheSoftLimit * 0.75) { // using chunkDataCacheSoftLimit is intentional
+        if (this.pendingWrites.size() >= Config.chunkDataCacheLimit) {
+            LOGGER.warn("Chunk data cache size exceeded hard limit ({} >= {}), forcing writes to disk (you can increase chunkDataCacheLimit in c2me.toml)", this.pendingWrites.size(), Config.chunkDataCacheLimit);
+            while (this.pendingWrites.size() >= Config.chunkDataCacheSoftLimit * 0.75) { // using chunkDataCacheSoftLimit is intentional
                 writeResult0();
             }
         }
@@ -81,12 +88,12 @@ public abstract class MixinStorageIoWorker {
 
     @Unique
     private void writeResult0() {
-        // TODO [VanillaCopy] writeResult
-        Iterator<Map.Entry<ChunkPos, IOWorker.Result>> iterator = this.results.entrySet().iterator();
+        // TODO [VanillaCopy] storePendingChunk
+        Iterator<Map.Entry<ChunkPos, IOWorker.PendingStore>> iterator = this.pendingWrites.entrySet().iterator();
         if (iterator.hasNext()) {
-            Map.Entry<ChunkPos, IOWorker.Result> entry = iterator.next();
+            Map.Entry<ChunkPos, IOWorker.PendingStore> entry = iterator.next();
             iterator.remove();
-            this.write(entry.getKey(), entry.getValue());
+            this.runStore(entry.getKey(), entry.getValue());
         }
     }
 

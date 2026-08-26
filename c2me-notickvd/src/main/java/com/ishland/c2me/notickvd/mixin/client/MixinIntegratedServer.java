@@ -30,7 +30,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.SaveLoader;
 import net.minecraft.server.WorldGenerationProgressListenerFactory;
 import net.minecraft.server.integrated.IntegratedServer;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ApiServices;
 import net.minecraft.world.level.storage.LevelStorage;
 import org.spongepowered.asm.mixin.Mixin;
@@ -49,7 +49,7 @@ public abstract class MixinIntegratedServer extends MinecraftServer {
 
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/integrated/IntegratedServer;incrementTotalWorldTimeStat()V", shift = At.Shift.AFTER))
     private void afterPauseLoop(CallbackInfo ci) {
-        for(ServerPlayerEntity serverPlayerEntity : this.getPlayerManager().getPlayerList()) {
+        for(ServerPlayer serverPlayerEntity : this.getPlayerManager().getPlayerList()) {
             serverPlayerEntity.networkHandler.disableFlush();
             serverPlayerEntity.networkHandler.chunkDataSender.sendChunkBatches(serverPlayerEntity);
             serverPlayerEntity.networkHandler.enableFlush();

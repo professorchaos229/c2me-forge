@@ -25,11 +25,11 @@
 package com.ishland.c2me.opts.scheduling.mixin.task_scheduling;
 
 import com.ishland.c2me.opts.scheduling.common.DuckChunkHolder;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.HeightLimitView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.chunk.light.LightingProvider;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.lighting.LevelLightEngine;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -43,22 +43,22 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 @Mixin(ChunkHolder.class)
 public abstract class MixinChunkHolder implements DuckChunkHolder {
 
-    @Shadow public abstract void markForLightUpdate(LightType lightType, int y);
+    @Shadow public abstract void markForLightUpdate(LightLayer lightType, int y);
 
-    @Shadow @Final private LightingProvider lightingProvider;
+    @Shadow @Final private LevelLightEngine lightingProvider;
     private AtomicIntegerArray[] c2me$dirtyLightSections;
     private final AtomicBoolean c2me$scheduledLightUndirty = new AtomicBoolean(false);
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void onInit(ChunkPos pos, int level, HeightLimitView world, LightingProvider lightingProvider, ChunkHolder.LevelUpdateListener levelUpdateListener, ChunkHolder.PlayersWatchingChunkProvider playersWatchingChunkProvider, CallbackInfo ci) {
-        c2me$dirtyLightSections = new AtomicIntegerArray[LightType.values().length];
+    private void onInit(ChunkPos pos, int level, LevelHeightAccessor world, LevelLightEngine lightingProvider, ChunkHolder.LevelUpdateListener levelUpdateListener, ChunkHolder.PlayersWatchingChunkProvider playersWatchingChunkProvider, CallbackInfo ci) {
+        c2me$dirtyLightSections = new AtomicIntegerArray[LightLayer.values().length];
         for (int i = 0; i < c2me$dirtyLightSections.length; i++) {
             c2me$dirtyLightSections[i] = new AtomicIntegerArray(this.lightingProvider.getTopY() - this.lightingProvider.getBottomY() + 1);
         }
     }
 
     @Override
-    public void c2me$queueLightSectionDirty(LightType lightType, int sectionY) {
+    public void c2me$queueLightSectionDirty(LightLayer lightType, int sectionY) {
         if (sectionY >= this.lightingProvider.getBottomY() && sectionY <= this.lightingProvider.getTopY())
             this.c2me$dirtyLightSections[lightType.ordinal()].set(sectionY - this.lightingProvider.getBottomY(), 1);
     }
@@ -78,7 +78,7 @@ public abstract class MixinChunkHolder implements DuckChunkHolder {
         final int bottomY = this.lightingProvider.getBottomY();
         for (int __i = 0, me$dirtyLightSectionsLength = me$dirtyLightSections.length; __i < me$dirtyLightSectionsLength; __i++) {
             AtomicIntegerArray section = me$dirtyLightSections[__i];
-            LightType lightType = LightType.values()[__i];
+            LightLayer lightType = LightLayer.values()[__i];
             for (int j = 0; j < section.length(); j++) {
                 if (section.compareAndSet(j, 1, 0)) {
                     hasDirtyLight |= true;

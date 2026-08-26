@@ -29,7 +29,7 @@ import com.ishland.c2me.base.common.registry.SerializerAccess;
 import com.ishland.c2me.rewrites.chunk_serializer.common.ChunkDataSerializer;
 import com.ishland.c2me.rewrites.chunk_serializer.common.NbtWriter;
 import com.ishland.c2me.rewrites.chunk_serializer.common.utils.ValidationUtils;
-import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.Tag;
 
 public class TheMod implements net.fabricmc.api.ModInitializer {
     @Override
@@ -37,7 +37,7 @@ public class TheMod implements net.fabricmc.api.ModInitializer {
         if (ModuleEntryPoint.enabled) {
             SerializerAccess.registerSerializer(serializable -> {
                 NbtWriter nbtWriter = new NbtWriter();
-                nbtWriter.start(NbtElement.COMPOUND_TYPE);
+                nbtWriter.start(Tag.COMPOUND_TYPE);
                 ChunkDataSerializer.write(serializable, nbtWriter);
                 nbtWriter.finishCompound();
                 final byte[] data = nbtWriter.toByteArray();

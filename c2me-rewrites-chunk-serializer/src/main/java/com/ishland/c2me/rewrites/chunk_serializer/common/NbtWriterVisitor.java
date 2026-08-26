@@ -26,9 +26,9 @@ package com.ishland.c2me.rewrites.chunk_serializer.common;
 
 import com.ishland.c2me.base.mixin.access.INbtList;
 import net.minecraft.nbt.*;
-import net.minecraft.nbt.visitor.NbtElementVisitor;
+import net.minecraft.nbt.TagVisitor;
 
-public class NbtWriterVisitor implements NbtElementVisitor {
+public class NbtWriterVisitor implements TagVisitor {
     private final NbtWriter writer;
 
     public NbtWriterVisitor(NbtWriter writer) {

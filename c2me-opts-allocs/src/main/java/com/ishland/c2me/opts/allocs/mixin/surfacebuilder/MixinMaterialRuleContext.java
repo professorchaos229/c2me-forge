@@ -41,28 +41,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-@Mixin(SurfaceRules.MaterialRuleContext.class)
+@Mixin(SurfaceRules.Context.class)
 public class MixinMaterialRuleContext {
 
     @Shadow
     @Final
-    private Function<BlockPos, Holder<Biome>> posToBiome;
+    private Function<BlockPos, Holder<Biome>> biomeGetter;
 
     @Shadow
     @Final
-    private BlockPos.Mutable pos;
+    private BlockPos.MutableBlockPos pos;
 
     @Shadow
-    private long uniquePosValue;
+    private long lastUpdateY;
 
     @Shadow
-    private Supplier<Holder<Biome>> biomeSupplier;
+    private Supplier<Holder<Biome>> biome;
 
     @Shadow
     private int blockY;
 
     @Shadow
-    private int fluidHeight;
+    private int waterHeight;
 
     @Shadow
     private int stoneDepthBelow;
@@ -83,9 +83,9 @@ public class MixinMaterialRuleContext {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.biomeSupplier = () -> {
+        this.biome = () -> {
             if (this.lastBiome == null)
-                return this.lastBiome = this.posToBiome.apply(this.pos.set(this.lazyPosX, this.lazyPosY, this.lazyPosZ));
+                return this.lastBiome = this.biomeGetter.apply(this.pos.set(this.lazyPosX, this.lazyPosY, this.lazyPosZ));
             return this.lastBiome;
         };
     }
@@ -95,11 +95,11 @@ public class MixinMaterialRuleContext {
      * @reason reduce allocs
      */
     @Overwrite
-    public void initVerticalContext(int i, int j, int k, int l, int m, int n) {
+    public void updateY(int i, int j, int k, int l, int m, int n) {
         // TODO [VanillaCopy]
-        ++this.uniquePosValue;
+        ++this.lastUpdateY;
         this.blockY = m;
-        this.fluidHeight = k;
+        this.waterHeight = k;
         this.stoneDepthBelow = j;
         this.stoneDepthAbove = i;
 

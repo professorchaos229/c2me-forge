@@ -38,16 +38,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(SurfaceRules.SequenceBlockStateRule.class)
+@Mixin(SurfaceRules.SequenceRule.class)
 public class MixinMaterialRulesSequenceBlockStateRule {
 
-    @Shadow @Final private List<SurfaceRules.BlockStateRule> rules;
+    @Shadow @Final private List<SurfaceRules.SurfaceRule> rules;
     @Unique
-    private SurfaceRules.BlockStateRule[] rulesArray;
+    private SurfaceRules.SurfaceRule[] rulesArray;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo ci) {
-        this.rulesArray = this.rules.toArray(SurfaceRules.BlockStateRule[]::new);
+        this.rulesArray = this.rules.toArray(SurfaceRules.SurfaceRule[]::new);
     }
 
     /**
@@ -57,7 +57,7 @@ public class MixinMaterialRulesSequenceBlockStateRule {
     @Overwrite
     public @Nullable BlockState tryApply(int i, int j, int k) {
         // TODO [VanillaCopy]
-        for(SurfaceRules.BlockStateRule blockStateRule : this.rulesArray) {
+        for(SurfaceRules.SurfaceRule blockStateRule : this.rulesArray) {
             BlockState blockState = blockStateRule.tryApply(i, j, k);
             if (blockState != null) {
                 return blockState;

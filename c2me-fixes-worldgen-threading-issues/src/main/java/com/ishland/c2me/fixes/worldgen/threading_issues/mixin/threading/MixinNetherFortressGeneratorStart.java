@@ -26,7 +26,7 @@ package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
 import com.ishland.c2me.fixes.worldgen.threading_issues.asm.MakeVolatile;
 import com.ishland.c2me.fixes.worldgen.threading_issues.common.XPieceDataExtension;
-import net.minecraft.structure.NetherFortressGenerator;
+import net.minecraft.world.level.levelgen.structure.structures.NetherFortressPieces;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -40,17 +40,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Collections;
 import java.util.List;
 
-@Mixin(NetherFortressGenerator.Start.class)
+@Mixin(NetherFortressPieces.Start.class)
 public class MixinNetherFortressGeneratorStart {
 
-    @Shadow public List<NetherFortressGenerator.PieceData> bridgePieces;
-    @Shadow public List<NetherFortressGenerator.PieceData> corridorPieces;
+    @Shadow public List<NetherFortressPieces.PieceData> bridgePieces;
+    @Shadow public List<NetherFortressPieces.PieceData> corridorPieces;
 
     @MakeVolatile
-    @Shadow public NetherFortressGenerator.PieceData lastPiece;
+    @Shadow public NetherFortressPieces.PieceData lastPiece;
 
-    @Redirect(method = "<init>(Lnet/minecraft/util/math/random/Random;II)V", at = @At(value = "FIELD", target = "Lnet/minecraft/structure/NetherFortressGenerator$PieceData;generatedCount:I", opcode = Opcodes.PUTFIELD), require = 2)
-    private void redirectSetPieceDataGeneratedCount(NetherFortressGenerator.PieceData pieceData, int value) {
+    @Redirect(method = "<init>(Lnet/minecraft/util/RandomSource;II)V", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceData;generatedCount:I", opcode = Opcodes.PUTFIELD), require = 2)
+    private void redirectSetPieceDataGeneratedCount(NetherFortressPieces.PieceData pieceData, int value) {
         if (value == 0) {
             ((XPieceDataExtension) pieceData).c2me$getGeneratedCountThreadLocal().remove();
         } else {

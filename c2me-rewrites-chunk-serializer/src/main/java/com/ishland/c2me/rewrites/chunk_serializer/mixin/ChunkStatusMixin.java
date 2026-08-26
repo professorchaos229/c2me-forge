@@ -26,7 +26,7 @@ package com.ishland.c2me.rewrites.chunk_serializer.mixin;
 
 import com.ishland.c2me.rewrites.chunk_serializer.common.ChunkStatusAccessor;
 import com.ishland.c2me.rewrites.chunk_serializer.common.NbtWriter;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;

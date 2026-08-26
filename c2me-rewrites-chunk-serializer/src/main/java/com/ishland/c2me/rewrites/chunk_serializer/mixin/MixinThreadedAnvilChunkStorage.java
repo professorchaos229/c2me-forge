@@ -32,21 +32,21 @@ import com.ishland.c2me.rewrites.chunk_serializer.common.ChunkDataSerializer;
 import com.ishland.c2me.rewrites.chunk_serializer.common.NbtWriter;
 import com.ishland.c2me.rewrites.chunk_serializer.common.utils.ValidationUtils;
 import com.mojang.datafixers.DataFixer;
-import net.minecraft.datafixer.DataFixTypes;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.StructureStart;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.util.profiler.Profilers;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.chunk.ChunkType;
 import net.minecraft.world.chunk.SerializedChunk;
-import net.minecraft.world.poi.PointOfInterestStorage;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.storage.StorageKey;
-import net.minecraft.world.storage.VersionedChunkStorage;
+import net.minecraft.world.level.chunk.storage.ChunkStorage;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
@@ -59,19 +59,19 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
-@Mixin(value = ServerChunkLoadingManager.class, priority = 1099)
-public abstract class MixinThreadedAnvilChunkStorage extends VersionedChunkStorage {
+@Mixin(value = ChunkMap.class, priority = 1099)
+public abstract class MixinThreadedAnvilChunkStorage extends ChunkStorage {
     @Final
     @Shadow
     private static Logger LOGGER;
 
     @Final
     @Shadow
-    private PointOfInterestStorage pointOfInterestStorage;
+    private PoiManager pointOfInterestStorage;
 
     @Final
     @Shadow
-    ServerWorld world;
+    ServerLevel world;
 
     public MixinThreadedAnvilChunkStorage(StorageKey storageKey, Path directory, DataFixer dataFixer, boolean dsync, DataFixTypes dataFixTypes) {
         super(storageKey, directory, dataFixer, dsync, dataFixTypes);
@@ -93,7 +93,7 @@ public abstract class MixinThreadedAnvilChunkStorage extends VersionedChunkStora
      * @reason Reduces allocations
      */
     @Overwrite()
-    private boolean save(Chunk chunk) {
+    private boolean save(ChunkAccess chunk) {
         // [VanillaCopy]
         this.pointOfInterestStorage.saveChunk(chunk.getPos());
         if (!chunk.tryMarkSaved()) {
@@ -123,7 +123,7 @@ public abstract class MixinThreadedAnvilChunkStorage extends VersionedChunkStora
             CompletableFuture<byte[]> serializationFuture = CompletableFuture.supplyAsync(() -> {
                 NbtWriter nbtWriter = new NbtWriter();
                 try {
-                    nbtWriter.start(NbtElement.COMPOUND_TYPE);
+                    nbtWriter.start(Tag.COMPOUND_TYPE);
                     ChunkDataSerializer.write(chunkSerializer, nbtWriter);
                     nbtWriter.finishCompound();
                     byte[] byteArray = nbtWriter.toByteArray();

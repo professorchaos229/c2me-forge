@@ -26,20 +26,20 @@ package com.ishland.c2me.rewrites.chunkio.mixin;
 
 import com.ishland.c2me.base.common.scheduler.IVanillaChunkManager;
 import com.ishland.c2me.rewrites.chunkio.common.C2MEStorageVanillaInterface;
-import net.minecraft.world.storage.StorageIoWorker;
+import net.minecraft.world.level.chunk.storage.IOWorker;
 import net.minecraft.world.storage.StorageKey;
-import net.minecraft.world.storage.VersionedChunkStorage;
+import net.minecraft.world.level.chunk.storage.ChunkStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.nio.file.Path;
 
-@Mixin(VersionedChunkStorage.class)
+@Mixin(ChunkStorage.class)
 public class MixinVersionedChunkStorage {
 
-    @Redirect(method = "<init>", at = @At(value = "NEW", target = "(Lnet/minecraft/world/storage/StorageKey;Ljava/nio/file/Path;Z)Lnet/minecraft/world/storage/StorageIoWorker;"))
-    private StorageIoWorker redirectStorageIoWorker(StorageKey arg, Path path, boolean bl) {
+    @Redirect(method = "<init>", at = @At(value = "NEW", target = "(Lnet/minecraft/world/storage/StorageKey;Ljava/nio/file/Path;Z)Lnet/minecraft/world/level/chunk/storage/IOWorker;"))
+    private IOWorker redirectStorageIoWorker(StorageKey arg, Path path, boolean bl) {
         if (this instanceof IVanillaChunkManager vanillaChunkManager) {
             return new C2MEStorageVanillaInterface(arg, path, bl, pos -> vanillaChunkManager.c2me$getSchedulingManager().positionedExecutor(pos));
         } else {

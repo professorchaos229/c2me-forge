@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.notickvd.common;
 
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public interface IChunkHolder {
 
-    WorldChunk getAccessibleChunk();
+    LevelChunk getAccessibleChunk();
 
 }

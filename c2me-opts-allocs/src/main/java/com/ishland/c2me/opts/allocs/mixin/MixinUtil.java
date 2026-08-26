@@ -28,6 +28,7 @@ import com.ibm.asyncutil.util.Combinators;
 import net.minecraft.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Unique;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -37,47 +38,60 @@ import java.util.stream.Collectors;
 @Mixin(Util.class)
 public abstract class MixinUtil {
 
+    /*
+     * Upstream overwrites three future combinators here. Only two are carried over, and not the
+     * ones the names suggest.
+     *
+     * Yarn's combine/combineSafe/combineCancellable are Mojang's
+     * sequence/sequenceFailFast/sequenceFailFastAndCancel, but the *contracts* do not line up
+     * with upstream's bodies. combineSafe is a plain Combinators.collect, which waits for every
+     * stage; 1.20.1's sequenceFailFast must abandon the rest on the first failure. Carrying the
+     * mapping across by name would have quietly removed fail-fast from a method whose entire
+     * purpose is fail-fast, and worldgen depends on it: a chunk step that has already failed
+     * would keep its siblings running.
+     *
+     * So the fail-fast body -- collect, plus completing the result exceptionally as soon as any
+     * input fails -- is used for sequenceFailFast, and the cancelling variant for
+     * sequenceFailFastAndCancel. Vanilla's plain sequence() is left alone. It is already
+     * allocation-light (allOf over an array, then a stream), and it is the one method here whose
+     * contract is "wait for all", which no upstream body provides.
+     */
+
     /**
      * @author ishland
-     * @reason use another impl
+     * @reason avoid the per-future allocations in vanilla's fallibleSequence
      */
     @Overwrite
-    public static <V> CompletableFuture<List<V>> combineSafe(List<CompletableFuture<V>> futures) {
-        return Combinators.collect(futures, Collectors.toList()).toCompletableFuture();
+    public static <V> CompletableFuture<List<V>> sequenceFailFast(List<? extends CompletableFuture<? extends V>> futures) {
+        return c2me$collectFailFast(futures, false);
     }
 
     /**
      * @author ishland
-     * @reason use another impl
+     * @reason avoid the per-future allocations in vanilla's fallibleSequence
      */
     @Overwrite
-    public static <V> CompletableFuture<List<V>> combine(List<CompletableFuture<V>> futures) {
-        final CompletableFuture<List<V>> future = Combinators.collect(futures, Collectors.toList()).toCompletableFuture();
-        BiConsumer<V, Throwable> action = (v, throwable) -> {
-            if (throwable != null) {
-                future.completeExceptionally(throwable);
-            }
-        };
-        for (CompletableFuture<V> completableFuture : futures) {
-            completableFuture.whenComplete(action);
-        }
-        return future;
+    public static <V> CompletableFuture<List<V>> sequenceFailFastAndCancel(List<? extends CompletableFuture<? extends V>> futures) {
+        return c2me$collectFailFast(futures, true);
     }
 
-    /**
-     * @author ishland
-     * @reason use another impl
-     */
-    @Overwrite
-    public static <V> CompletableFuture<List<V>> combineCancellable(List<CompletableFuture<V>> futures) {
-        final CompletableFuture<List<V>> future = Combinators.collect(futures, Collectors.toList()).toCompletableFuture();
-        BiConsumer<V, Throwable> action = (v, throwable) -> {
-            if (throwable != null) {
-                future.completeExceptionally(throwable);
-                futures.forEach(f -> f.cancel(false));
+    @Unique
+    private static <V> CompletableFuture<List<V>> c2me$collectFailFast(
+            List<? extends CompletableFuture<? extends V>> futures, boolean cancelOnFailure) {
+        // The wildcard is only ever read from, so narrowing it is safe and saves copying the
+        // list purely to satisfy Combinators' signature.
+        @SuppressWarnings("unchecked")
+        final List<CompletableFuture<V>> typed = (List<CompletableFuture<V>>) (List<?>) futures;
+        final CompletableFuture<List<V>> future =
+                Combinators.collect(typed, Collectors.<V>toList()).toCompletableFuture();
+        final BiConsumer<V, Throwable> action = (v, throwable) -> {
+            if (throwable != null && future.completeExceptionally(throwable) && cancelOnFailure) {
+                for (CompletableFuture<V> sibling : typed) {
+                    sibling.cancel(true);
+                }
             }
         };
-        for (CompletableFuture<V> completableFuture : futures) {
+        for (CompletableFuture<V> completableFuture : typed) {
             completableFuture.whenComplete(action);
         }
         return future;

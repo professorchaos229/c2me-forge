@@ -60,7 +60,7 @@ public class C2MECommands {
     }
 
     private static int noTickCommand(CommandContext<CommandSourceStack> ctx) {
-        final ServerChunkCache chunkManager = ctx.getSource().getWorld().toServerWorld().getChunkManager();
+        final ServerChunkCache chunkManager = ctx.getSource().getWorld().toServerWorld().getChunkSource();
         final DistanceManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
         final long noTickPendingTicketUpdates = ((ChunkLevelManagerExtension) ticketManager).c2me$getPendingLoadsCount();
         ctx.getSource().sendFeedback(() -> Component.of(String.format("No-tick chunk pending chunk loads: %d", noTickPendingTicketUpdates)), true);
@@ -70,7 +70,7 @@ public class C2MECommands {
 
 //    private static int mobcapsCommand(CommandContext<CommandSourceStack> ctx) {
 //        final ServerWorld serverWorld = ctx.getSource().getWorld().toServerWorld();
-//        final ServerChunkCache chunkManager = serverWorld.getChunkManager();
+//        final ServerChunkCache chunkManager = serverWorld.getChunkSource();
 //        final DistanceManager ticketManager = ((IServerChunkManager) chunkManager).getTicketManager();
 //        final LongSet noTickOnlyChunks = ((ChunkLevelManagerExtension) ticketManager).getNoTickOnlyChunks();
 //        final Iterable<Entity> iterable;

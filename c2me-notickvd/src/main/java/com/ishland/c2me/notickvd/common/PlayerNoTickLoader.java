@@ -44,8 +44,8 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectBidirectionalIterator;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import net.minecraft.server.world.ChunkTicketType;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 
 import java.util.Comparator;
@@ -60,7 +60,7 @@ public class PlayerNoTickLoader {
     public static final ItemTicket.TicketType TICKET_TYPE = new ItemTicket.TicketType("c2me:notickvd");
     public static final ChunkTicketType<ChunkPos> VANILLA_TICKET_TYPE = ChunkTicketType.create("c2me_notickvd", Comparator.comparingLong(ChunkPos::toLong)); // loading
 
-    private final ServerChunkLoadingManager tacs;
+    private final ChunkMap tacs;
     private final NoTickSystem noTickSystem;
     private final Long2ReferenceLinkedOpenHashMap<ChunkIterator> iterators = new Long2ReferenceLinkedOpenHashMap<>();
     private final LongSet managedChunks = new LongLinkedOpenHashSet();
@@ -73,7 +73,7 @@ public class PlayerNoTickLoader {
     private boolean recreateIterators = false;
     private volatile long pendingLoadsCountSnapshot = 0L;
 
-    public PlayerNoTickLoader(ServerChunkLoadingManager tacs, NoTickSystem noTickSystem) {
+    public PlayerNoTickLoader(ChunkMap tacs, NoTickSystem noTickSystem) {
         this.tacs = tacs;
         this.noTickSystem = noTickSystem;
     }

@@ -25,17 +25,17 @@
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
 import com.ishland.c2me.fixes.worldgen.threading_issues.asm.MakeVolatile;
-import net.minecraft.structure.WoodlandMansionGenerator;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(WoodlandMansionGenerator.GenerationPiece.class)
+@Mixin(WoodlandMansionPieces.GenerationPiece.class)
 public class MixinWoodlandMansionGeneratorGenerationPiece {
 
     @MakeVolatile
-    @Shadow public BlockRotation rotation;
+    @Shadow public Rotation rotation;
 
     @MakeVolatile
     @Shadow public BlockPos position;

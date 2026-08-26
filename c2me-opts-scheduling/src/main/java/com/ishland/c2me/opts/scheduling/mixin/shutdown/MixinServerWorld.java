@@ -26,11 +26,11 @@ package com.ishland.c2me.opts.scheduling.mixin.shutdown;
 
 import com.ishland.c2me.base.mixin.access.IThreadExecutor;
 import com.ishland.c2me.opts.scheduling.common.ITryFlushable;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerChunkManager;
-import net.minecraft.server.world.ServerEntityManager;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProgressListener;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,16 +41,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.concurrent.locks.LockSupport;
 
-@Mixin(ServerWorld.class)
+@Mixin(ServerLevel.class)
 public class MixinServerWorld {
 
     @Shadow @Final private MinecraftServer server;
 
-    @Shadow @Final private ServerChunkManager chunkManager;
+    @Shadow @Final private ServerChunkCache chunkManager;
 
-    @Shadow @Final private ServerEntityManager<Entity> entityManager;
+    @Shadow @Final private PersistentEntitySectionManager<Entity> entityManager;
 
-    @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerEntityManager;flush()V", shift = At.Shift.BEFORE))
+    @Inject(method = "save", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;flush()V", shift = At.Shift.BEFORE))
     private void replaceEntityFlushLogic(ProgressListener progressListener, boolean flush, boolean savingDisabled, CallbackInfo ci) {
         while (!((ITryFlushable) this.entityManager).c2me$tryFlush()) {
             ((IThreadExecutor) this.server).invokeRunTask();

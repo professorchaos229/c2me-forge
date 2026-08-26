@@ -24,19 +24,19 @@
 
 package com.ishland.c2me.opts.scheduling.mixin.ordering.player_move;
 
-import net.minecraft.server.network.ServerPlayNetworkHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(ServerPlayNetworkHandler.class)
+@Mixin(ServerGamePacketListenerImpl.class)
 public class MixinServerPlayNetworkHandler {
 
-    @Shadow public ServerPlayerEntity player;
+    @Shadow public ServerPlayer player;
 
-//    @Inject(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V", shift = At.Shift.BEFORE))
+//    @Inject(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayer;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V", shift = At.Shift.BEFORE))
 //    private void movePacketBeforePlayerMove(CallbackInfo ci) {
-//        this.player.getWorld().getChunkManager().updatePosition(this.player);
+//        this.player.getWorld().getChunkSource().updatePosition(this.player);
 //    }
 //
 //    @Redirect(
@@ -44,15 +44,15 @@ public class MixinServerPlayNetworkHandler {
 //            slice = @Slice(
 //                    from = @At(
 //                            value = "INVOKE",
-//                            target = "Lnet/minecraft/server/network/ServerPlayerEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"
+//                            target = "Lnet/minecraft/server/network/ServerPlayer;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"
 //                    )
 //            ),
 //            at = @At(
 //                    value = "INVOKE",
-//                    target = "Lnet/minecraft/server/world/ServerChunkManager;updatePosition(Lnet/minecraft/server/network/ServerPlayerEntity;)V"
+//                    target = "Lnet/minecraft/server/level/ServerChunkCache;updatePosition(Lnet/minecraft/server/network/ServerPlayer;)V"
 //            )
 //    )
-//    private void movePacketAvoidDoubleUpdate(ServerChunkManager instance, ServerPlayerEntity player) {
+//    private void movePacketAvoidDoubleUpdate(ServerChunkManager instance, ServerPlayer player) {
 //        // no-op
 //    }
 

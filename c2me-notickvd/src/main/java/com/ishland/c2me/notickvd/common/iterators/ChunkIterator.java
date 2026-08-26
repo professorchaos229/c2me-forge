@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.notickvd.common.iterators;
 
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.Iterator;
 

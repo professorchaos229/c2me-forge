@@ -27,10 +27,10 @@ package com.ishland.c2me.opts.scheduling.mixin.idle_tasks.autosave.enhanced_auto
 import com.ishland.c2me.opts.scheduling.common.idle_tasks.IThreadedAnvilChunkStorage;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ServerTask;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.ServerTickManager;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Util;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.Util;
 import net.minecraft.util.thread.ReentrantThreadExecutor;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,11 +39,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(MinecraftServer.class)
-public abstract class MixinMinecraftServer extends ReentrantThreadExecutor<ServerTask> {
+public abstract class MixinMinecraftServer extends ReentrantThreadExecutor<TickTask> {
 
     @Shadow protected abstract boolean shouldKeepTicking();
 
-    @Shadow public abstract Iterable<ServerWorld> getWorlds();
+    @Shadow public abstract Iterable<ServerLevel> getWorlds();
 
     @Shadow private long tickStartTimeNanos;
 
@@ -66,8 +66,8 @@ public abstract class MixinMinecraftServer extends ReentrantThreadExecutor<Serve
     private boolean postRunTask(boolean original) {
         if (original) return true;
         if (this.c2me$shouldKeepSavingChunks()) {
-            for (ServerWorld serverWorld : this.getWorlds()) {
-                if (((IThreadedAnvilChunkStorage) serverWorld.getChunkManager().chunkLoadingManager).c2me$runOneChunkAutoSave()) {
+            for (ServerLevel serverWorld : this.getWorlds()) {
+                if (((IThreadedAnvilChunkStorage) serverWorld.getChunkSource().chunkLoadingManager).c2me$runOneChunkAutoSave()) {
                     return false;
                 }
             }

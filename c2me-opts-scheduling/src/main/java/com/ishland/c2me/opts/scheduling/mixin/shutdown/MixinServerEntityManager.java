@@ -27,8 +27,8 @@ package com.ishland.c2me.opts.scheduling.mixin.shutdown;
 import com.ishland.c2me.opts.scheduling.common.ITryFlushable;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.minecraft.server.world.ServerEntityManager;
-import net.minecraft.world.entity.EntityTrackingStatus;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
+import net.minecraft.world.level.entity.Visibility;
 import net.minecraft.world.storage.ChunkDataAccess;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +36,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.function.Consumer;
 
-@Mixin(ServerEntityManager.class)
+@Mixin(PersistentEntitySectionManager.class)
 public abstract class MixinServerEntityManager<T> implements ITryFlushable {
 
     @Shadow protected abstract LongSet getLoadedChunks();
@@ -45,7 +45,7 @@ public abstract class MixinServerEntityManager<T> implements ITryFlushable {
 
     @Shadow protected abstract void loadChunks();
 
-    @Shadow @Final private Long2ObjectMap<EntityTrackingStatus> trackingStatuses;
+    @Shadow @Final private Long2ObjectMap<Visibility> trackingStatuses;
 
     @Shadow protected abstract boolean unload(long chunkPos);
 
@@ -58,7 +58,7 @@ public abstract class MixinServerEntityManager<T> implements ITryFlushable {
             this.dataAccess.awaitAll(false);
             this.loadChunks();
             longSet.removeIf((pos) -> {
-                boolean bl = this.trackingStatuses.get(pos) == EntityTrackingStatus.HIDDEN;
+                boolean bl = this.trackingStatuses.get(pos) == Visibility.HIDDEN;
                 return bl ? this.unload(pos) : this.trySave(pos, (entity) -> {
                 });
             });

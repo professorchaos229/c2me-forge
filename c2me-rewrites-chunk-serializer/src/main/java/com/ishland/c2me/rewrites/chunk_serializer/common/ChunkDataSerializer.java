@@ -33,47 +33,47 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.shorts.ShortList;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtShort;
-import net.minecraft.registry.DefaultedRegistry;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.StructureContext;
-import net.minecraft.structure.StructurePiece;
-import net.minecraft.structure.StructurePiecesList;
-import net.minecraft.structure.StructureStart;
-import net.minecraft.util.collection.IndexedIterable;
-import net.minecraft.util.math.BlockBox;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.BiomeKeys;
-import net.minecraft.world.chunk.BelowZeroRetrogen;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.nbt.ShortTag;
+import net.minecraft.core.DefaultedRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.core.IdMap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.chunk.ChunkType;
-import net.minecraft.world.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.chunk.PalettesFactory;
-import net.minecraft.world.chunk.ReadableContainer;
+import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.chunk.SerializedChunk;
-import net.minecraft.world.chunk.UpgradeData;
-import net.minecraft.world.gen.chunk.BlendingData;
-import net.minecraft.world.gen.structure.Structure;
-import net.minecraft.world.tick.ChunkTickScheduler;
-import net.minecraft.world.tick.OrderedTick;
-import net.minecraft.world.tick.SimpleTickScheduler;
-import net.minecraft.world.tick.Tick;
-import net.minecraft.world.tick.TickPriority;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.levelgen.blending.BlendingData;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.ticks.LevelChunkTicks;
+import net.minecraft.world.ticks.ScheduledTick;
+import net.minecraft.world.ticks.ProtoChunkTicks;
+import net.minecraft.world.ticks.SavedTick;
+import net.minecraft.world.ticks.TickPriority;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.Contract;
@@ -154,7 +154,7 @@ public final class ChunkDataSerializer {
     private static final byte[] STRING_MARKER_FLUID_FALLBACK = NbtWriter.getAsciiStringBytes("fluid:fallback");
 
     /**
-     * Mirror of {@link SerializedChunk#serialize(ServerWorld, Chunk)}
+     * Mirror of {@link SerializedChunk#serialize(ServerLevel, ChunkAccess)}
      */
     public static void write(SerializedChunk serializable, NbtWriter writer) {
         ChunkPos chunkPos = serializable.chunkPos();
@@ -205,17 +205,17 @@ public final class ChunkDataSerializer {
         writeSectionData(writer, chunkPos, sectionData, containerFactory);
 
 
-        writer.startFixedList(STRING_BLOCK_ENTITIES, serializable.blockEntities().size(), NbtElement.COMPOUND_TYPE);
+        writer.startFixedList(STRING_BLOCK_ENTITIES, serializable.blockEntities().size(), Tag.COMPOUND_TYPE);
 
-        for (NbtCompound blockEntity : serializable.blockEntities()) {
+        for (CompoundTag blockEntity : serializable.blockEntities()) {
             writer.putElementEntry(blockEntity);
         }
 
 
         if (serializable.chunkStatus().getChunkType() == ChunkType.PROTOCHUNK) {
-            final List<NbtCompound> entities = serializable.entities();
-            writer.startFixedList(STRING_ENTITIES, entities.size(), NbtElement.COMPOUND_TYPE);
-            for (NbtCompound entity : entities) {
+            final List<CompoundTag> entities = serializable.entities();
+            writer.startFixedList(STRING_ENTITIES, entities.size(), Tag.COMPOUND_TYPE);
+            for (CompoundTag entity : entities) {
                 //noinspection deprecation
                 writer.putElementEntry(entity);
             }
@@ -251,17 +251,17 @@ public final class ChunkDataSerializer {
     }
 
     private static void putShortListArray(ShortList[] data, NbtWriter writer, byte[] name) {
-        writer.startFixedList(name, data.length, NbtElement.LIST_TYPE);
+        writer.startFixedList(name, data.length, Tag.LIST_TYPE);
 
         for (ShortList shortList : data) {
             if (shortList != null) {
-                writer.startFixedListEntry(shortList.size(), NbtElement.SHORT_TYPE);
+                writer.startFixedListEntry(shortList.size(), Tag.SHORT_TYPE);
                 var iter = shortList.iterator();
                 while (iter.hasNext()) {
                     writer.putShortEntry(iter.nextShort());
                 }
             } else {
-                writer.startFixedListEntry(0, NbtElement.SHORT_TYPE);
+                writer.startFixedListEntry(0, Tag.SHORT_TYPE);
             }
         }
     }
@@ -276,7 +276,7 @@ public final class ChunkDataSerializer {
     }
 
     /**
-     * Mirror section of {@link SerializedChunk#serialize(ServerWorld, Chunk)}
+     * Mirror section of {@link SerializedChunk#serialize(ServerLevel, ChunkAccess)}
      */
     private static void writeSectionDataVanilla(
             NbtWriter writer,
@@ -284,7 +284,7 @@ public final class ChunkDataSerializer {
             List<SerializedChunk.SectionData> sectionData,
             PalettesFactory containerFactory
     ) {
-        long sectionsStart = writer.startList(STRING_SECTIONS, NbtElement.COMPOUND_TYPE);
+        long sectionsStart = writer.startList(STRING_SECTIONS, Tag.COMPOUND_TYPE);
         int sectionCount = 0;
 
         for (int __i = 0, sectionDataSize = sectionData.size(); __i < sectionDataSize; __i++) {
@@ -330,7 +330,7 @@ public final class ChunkDataSerializer {
 
     /**
      * mirror of {@link SerializedChunk#CODEC}
-     * created by {@link PalettedContainer#createPalettedContainerCodec(IndexedIterable, Codec, PalettedContainer.PaletteProvider, Object)}
+     * created by {@link PalettedContainer#createPalettedContainerCodec(IdMap, Codec, PalettedContainer.PaletteProvider, Object)}
      * with: {@link Block#STATE_IDS} as idList,
      * {@link BlockState#CODEC} as entryCodec,
      * {@link PalettedContainer.PaletteProvider#BLOCK_STATE} as paletteProvider,
@@ -344,11 +344,11 @@ public final class ChunkDataSerializer {
         var data = blockStateContainer.serialize(containerFactory.blockStatesStrategy());
 
         List<BlockState> paletteEntries = data.paletteEntries();
-        writer.startFixedList(STRING_PALETTE, paletteEntries.size(), NbtElement.COMPOUND_TYPE);
+        writer.startFixedList(STRING_PALETTE, paletteEntries.size(), Tag.COMPOUND_TYPE);
 
         for (BlockState paletteEntry : paletteEntries) {
             writer.compoundEntryStart();
-            writer.putRegistry(STRING_NAME, Registries.BLOCK, paletteEntry.getBlock());
+            writer.putRegistry(STRING_NAME, BuiltInRegistries.BLOCK, paletteEntry.getBlock());
             if (!paletteEntry.getEntries().isEmpty()) {
                 // TODO: optimize this
                 writer.putElement(STRING_PROPERTIES, ((IState<BlockState>) paletteEntry).getCodec().codec()
@@ -368,22 +368,22 @@ public final class ChunkDataSerializer {
 
     /**
      * mirror of local codec
-     * created by {@link PalettedContainer#createReadableContainerCodec(IndexedIterable, Codec, PalettedContainer.PaletteProvider, Object)}
+     * created by {@link PalettedContainer#createReadableContainerCodec(IdMap, Codec, PalettedContainer.PaletteProvider, Object)}
      * with: {@link Registry#getIndexedEntries()} as idList,
      * {@link Registry#getEntryCodec()} as entryCodec,
      * {@link PalettedContainer.PaletteProvider#BIOME} as paletteProvider,
-     * {@link BiomeKeys#PLAINS} as defaultValue
+     * {@link Biomes#PLAINS} as defaultValue
      */
-    private static void writeBiomes(NbtWriter writer, ReadableContainer<RegistryEntry<Biome>> biomeContainer, PalettesFactory containerFactory) {
+    private static void writeBiomes(NbtWriter writer, PalettedContainerRO<Holder<Biome>> biomeContainer, PalettesFactory containerFactory) {
         writer.startCompound(STRING_BIOMES);
         // todo can this be optimized?
         // todo: does this conflict with lithium by any chance?
         var data = biomeContainer.serialize(containerFactory.biomeStrategy());
 
-        List<RegistryEntry<Biome>> paletteEntries = data.paletteEntries();
-        writer.startFixedList(STRING_PALETTE, paletteEntries.size(), NbtElement.STRING_TYPE);
+        List<Holder<Biome>> paletteEntries = data.paletteEntries();
+        writer.startFixedList(STRING_PALETTE, paletteEntries.size(), Tag.STRING_TYPE);
 
-        for (RegistryEntry<Biome> paletteEntry : paletteEntries) {
+        for (Holder<Biome> paletteEntry : paletteEntries) {
             writer.putRegistryEntry(paletteEntry);
         }
 
@@ -412,7 +412,7 @@ public final class ChunkDataSerializer {
      * mirror of {@link BelowZeroRetrogen#CODEC}
      */
     private static void writeBelowZeroRetrogen(NbtWriter writer, IBelowZeroRetrogen belowZeroRetrogen) {
-        writer.putRegistry(STRING_TARGET_STATUS, Registries.CHUNK_STATUS, belowZeroRetrogen.invokeGetTargetStatus());
+        writer.putRegistry(STRING_TARGET_STATUS, BuiltInRegistries.CHUNK_STATUS, belowZeroRetrogen.invokeGetTargetStatus());
 
         BitSet missingBedrock = belowZeroRetrogen.getMissingBedrock();
         if (!missingBedrock.isEmpty()) {
@@ -431,7 +431,7 @@ public final class ChunkDataSerializer {
 //            if (centerIndicesToUpgrade[i] != null && centerIndicesToUpgrade[i].length != 0) {
 //                String string = String.valueOf(i);
 //                if (indicesStart == -1) {
-//                    indicesStart = writer.startList(STRING_INDICES, NbtElement.INT_ARRAY_TYPE);
+//                    indicesStart = writer.startList(STRING_INDICES, Tag.INT_ARRAY_TYPE);
 //                }
 //                indicesCount++;
 //                // TODO: cache this
@@ -453,15 +453,15 @@ public final class ChunkDataSerializer {
 //    }
 
     @Deprecated
-    public static NbtList toNbt(ShortList[] lists) {
-        NbtList nbtList = new NbtList();
+    public static ListTag toNbt(ShortList[] lists) {
+        ListTag nbtList = new ListTag();
 
         for (ShortList shortList : lists) {
-            NbtList nbtList2 = new NbtList();
+            ListTag nbtList2 = new ListTag();
             if (shortList != null) {
                 var iter = shortList.iterator();
                 while (iter.hasNext()) {
-                    nbtList2.add(NbtShort.of((iter.nextShort())));
+                    nbtList2.add(ShortTag.of((iter.nextShort())));
                 }
             }
 
@@ -473,39 +473,39 @@ public final class ChunkDataSerializer {
 
 
     /**
-     * mirror of {@link SerializedChunk#serializeTicks(ServerWorld, NbtCompound, Chunk.TickSchedulers)}
+     * mirror of {@link SerializedChunk#serializeTicks(ServerLevel, CompoundTag, ChunkAccess.TickSchedulers)}
      */
-    private static void serializeTicks(NbtWriter writer, Chunk.TickSchedulers tickSchedulers) {
-        writeTicks(writer, tickSchedulers.blocks(), Registries.BLOCK, STRING_BLOCK_TICKS);
-        writeTicks(writer, tickSchedulers.fluids(), Registries.FLUID, STRING_FLUID_TICKS);
+    private static void serializeTicks(NbtWriter writer, ChunkAccess.TickSchedulers tickSchedulers) {
+        writeTicks(writer, tickSchedulers.blocks(), BuiltInRegistries.BLOCK, STRING_BLOCK_TICKS);
+        writeTicks(writer, tickSchedulers.fluids(), BuiltInRegistries.FLUID, STRING_FLUID_TICKS);
     }
 
 
     /**
-     * mirrors of {@link SimpleTickScheduler#toNbt(long, Function)},
-     * {@link ChunkTickScheduler#toNbt(long, Function)} and
-     * {@link Tick#toNbt(Function)}
+     * mirrors of {@link ProtoChunkTicks#toNbt(long, Function)},
+     * {@link LevelChunkTicks#toNbt(long, Function)} and
+     * {@link SavedTick#toNbt(Function)}
      */
     private static <T> void writeTicks(
             NbtWriter writer,
-            List<Tick<T>> scheduledTicks,
+            List<SavedTick<T>> scheduledTicks,
             DefaultedRegistry<T> reg,
             byte[] key
     ) {
-        writer.startFixedList(key, scheduledTicks.size(), NbtElement.COMPOUND_TYPE);
-        for (Tick<T> scheduledTick : scheduledTicks) {
+        writer.startFixedList(key, scheduledTicks.size(), Tag.COMPOUND_TYPE);
+        for (SavedTick<T> scheduledTick : scheduledTicks) {
             writeTick(writer, scheduledTick, reg);
         }
     }
 
-    private static <T> void writeOrderedTick(NbtWriter writer, OrderedTick<T> orderedTick, long time, Registry<T> reg) {
+    private static <T> void writeOrderedTick(NbtWriter writer, ScheduledTick<T> orderedTick, long time, Registry<T> reg) {
         writer.compoundEntryStart();
         writer.putRegistry(STRING_CHAR_SMALL_I, reg, orderedTick.type());
         writeGenericTickData(writer, orderedTick.pos(), (int) (orderedTick.triggerTick() - time), orderedTick.priority());
         writer.finishCompound();
     }
 
-    private static <T> void writeTick(NbtWriter writer, Tick<T> scheduledTick, Registry<T> reg) {
+    private static <T> void writeTick(NbtWriter writer, SavedTick<T> scheduledTick, Registry<T> reg) {
         writer.compoundEntryStart();
         writer.putRegistry(STRING_CHAR_SMALL_I, reg, scheduledTick.type());
         writeGenericTickData(writer, scheduledTick);
@@ -514,7 +514,7 @@ public final class ChunkDataSerializer {
 
     private static void writeGenericTickData(
             NbtWriter writer,
-            Tick<?> scheduledTick) {
+            SavedTick<?> scheduledTick) {
         writeGenericTickData(writer, scheduledTick.pos(), scheduledTick.delay(), scheduledTick.priority());
     }
 
@@ -531,11 +531,11 @@ public final class ChunkDataSerializer {
     }
 
     /**
-     * mirror of {@link SerializedChunk#writeStructures(StructureContext, ChunkPos, Map, Map)}
+     * mirror of {@link SerializedChunk#writeStructures(StructurePieceSerializationContext, ChunkPos, Map, Map)}
      */
     private static void writeStructures(
             NbtWriter writer,
-            StructureContext context,
+            StructurePieceSerializationContext context,
             ChunkPos pos,
             Map<Structure, StructureStart> starts,
             Map<Structure, LongSet> references
@@ -543,7 +543,7 @@ public final class ChunkDataSerializer {
         writer.startCompound(STRING_STRUCTURES);
         writer.startCompound(STRING_STARTS);
 
-        Registry<Structure> configuredStructureFeatureRegistry = context.registryManager().getOrThrow(RegistryKeys.STRUCTURE);
+        Registry<Structure> configuredStructureFeatureRegistry = context.registryManager().getOrThrow(Registries.STRUCTURE);
 
         for (var entry : starts.entrySet()) {
             writer.startCompound(NbtWriter.getNameBytesFromRegistry(configuredStructureFeatureRegistry, entry.getKey()));
@@ -567,24 +567,24 @@ public final class ChunkDataSerializer {
 
 
     /**
-     * mirror of {@link StructureStart#toNbt(StructureContext, ChunkPos)}
+     * mirror of {@link StructureStart#toNbt(StructurePieceSerializationContext, ChunkPos)}
      * <p>
-     * section mirror of {@link StructurePiecesList#toNbt(StructureContext)}
+     * section mirror of {@link PiecesContainer#toNbt(StructurePieceSerializationContext)}
      */
-    private static void writeStructureStart(NbtWriter writer, IStructureStart structureStart, StructureContext context, ChunkPos pos) {
-        final StructurePiecesList children = structureStart.getChildren();
+    private static void writeStructureStart(NbtWriter writer, IStructureStart structureStart, StructurePieceSerializationContext context, ChunkPos pos) {
+        final PiecesContainer children = structureStart.getChildren();
         if (children.isEmpty()) {
             writer.putString(STRING_ID, STRING_INVALID);
             return;
         }
 
-        writer.putRegistry(STRING_ID, context.registryManager().getOrThrow(RegistryKeys.STRUCTURE), structureStart.getStructure());
+        writer.putRegistry(STRING_ID, context.registryManager().getOrThrow(Registries.STRUCTURE), structureStart.getStructure());
         writer.putInt(STRING_CHUNK_X, pos.x);
         writer.putInt(STRING_CHUNK_Z, pos.z);
         writer.putInt(STRING_SMALL_REFERENCES, structureStart.getReferences());
 
-        // section: StructurePiecesList#toNbt(StructureContext)
-        writer.startFixedList(STRING_CHILDREN, children.pieces().size(), NbtElement.COMPOUND_TYPE);
+        // section: PiecesContainer#toNbt(StructurePieceSerializationContext)
+        writer.startFixedList(STRING_CHILDREN, children.pieces().size(), Tag.COMPOUND_TYPE);
         for (StructurePiece piece : children.pieces()) {
             writer.putElementEntry(piece.toNbt(context));
             // TODO: writeStructurePiece(writer,(StructurePieceAccessor) piece, context);
@@ -592,11 +592,11 @@ public final class ChunkDataSerializer {
     }
 
     @SuppressWarnings("unused")
-    private static void writeStructurePiece(NbtWriter writer, IStructurePiece structurePiece, StructureContext context) {
+    private static void writeStructurePiece(NbtWriter writer, IStructurePiece structurePiece, StructurePieceSerializationContext context) {
         writer.compoundEntryStart();
-        writer.putRegistry(STRING_ID, Registries.STRUCTURE_PIECE, structurePiece.getType());
+        writer.putRegistry(STRING_ID, BuiltInRegistries.STRUCTURE_PIECE, structurePiece.getType());
 
-        final Optional<NbtElement> optional = BlockBox.CODEC.encodeStart(NbtOps.INSTANCE, structurePiece.getBoundingBox()).resultOrPartial(LOGGER::error);
+        final Optional<Tag> optional = BoundingBox.CODEC.encodeStart(NbtOps.INSTANCE, structurePiece.getBoundingBox()).resultOrPartial(LOGGER::error);
 
         //noinspection OptionalIsPresent
         if (optional.isPresent()) {

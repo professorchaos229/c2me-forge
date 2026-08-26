@@ -24,22 +24,22 @@
 
 package com.ishland.c2me.notickvd.mixin;
 
-import net.minecraft.server.world.ChunkLevelType;
-import net.minecraft.world.World;
+import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-@Mixin(World.class)
+@Mixin(Level.class)
 public class MixinWorld {
 
     @Shadow @Final public boolean isClient;
 
-    @ModifyArg(method = "setBlockState(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/BlockState;II)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkLevelType;isAfter(Lnet/minecraft/server/world/ChunkLevelType;)Z"))
-    private ChunkLevelType modifyLeastStatus(ChunkLevelType levelType) {
-        return levelType.ordinal() > ChunkLevelType.FULL.ordinal() ? ChunkLevelType.FULL : levelType;
+    @ModifyArg(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/FullChunkStatus;isAfter(Lnet/minecraft/server/level/FullChunkStatus;)Z"))
+    private FullChunkStatus modifyLeastStatus(FullChunkStatus levelType) {
+        return levelType.ordinal() > FullChunkStatus.FULL.ordinal() ? FullChunkStatus.FULL : levelType;
     }
 
 }

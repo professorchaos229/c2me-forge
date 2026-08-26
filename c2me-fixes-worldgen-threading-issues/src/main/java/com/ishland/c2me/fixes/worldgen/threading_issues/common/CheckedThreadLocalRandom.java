@@ -25,7 +25,7 @@
 package com.ishland.c2me.fixes.worldgen.threading_issues.common;
 
 import com.ishland.c2me.fixes.worldgen.threading_issues.common.debug.SMAPSourceDebugExtension;
-import net.minecraft.util.math.random.LocalRandom;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,11 +34,11 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.function.Supplier;
 
-public class CheckedThreadLocalRandom extends LocalRandom {
+public class CheckedThreadLocalRandom extends SingleThreadedRandomSource {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("CheckedThreadLocalRandom");
 
-    private static final ThreadLocal<LocalRandom> FALLBACK = ThreadLocal.withInitial(() -> new LocalRandom(new Random().nextLong()));
+    private static final ThreadLocal<SingleThreadedRandomSource> FALLBACK = ThreadLocal.withInitial(() -> new SingleThreadedRandomSource(new Random().nextLong()));
 
     static {
         if (Config.enforceSafeWorldRandomAccess) {

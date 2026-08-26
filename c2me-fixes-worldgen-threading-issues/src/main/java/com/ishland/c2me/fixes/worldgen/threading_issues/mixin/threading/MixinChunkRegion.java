@@ -24,9 +24,9 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.ChunkRegion;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.chunk.ChunkGenerationStep;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -38,7 +38,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.util.function.Supplier;
 
-@Mixin(ChunkRegion.class)
+@Mixin(WorldGenRegion.class)
 public class MixinChunkRegion {
 
     @Shadow

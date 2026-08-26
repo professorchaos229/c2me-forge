@@ -54,6 +54,17 @@ INNER = [
     ("ChunkMap.TicketManager", "ChunkMap.DistanceManager"),
     ("ThreadedLevelLightEngine.Stage", "ThreadedLevelLightEngine.TaskType"),
     ("IOWorker.Result", "IOWorker.PendingStore"),
+    # net.minecraft.world.level.levelgen.SurfaceRules (Yarn: world.gen.surfacebuilder.MaterialRules).
+    # Yarn's "MaterialRule"/"BlockStateRule" pair is Mojang's "RuleSource"/"SurfaceRule": a
+    # RuleSource is the datapack-facing description, a SurfaceRule the thing it compiles to.
+    # Note the trap -- Yarn's *MaterialRule* maps to RuleSource, not to Mojang's SurfaceRule,
+    # despite "MaterialRule" and "SurfaceRule" reading like the same words.
+    ("SurfaceRules.SequenceBlockStateRule", "SurfaceRules.SequenceRule"),
+    ("SurfaceRules.SequenceMaterialRule", "SurfaceRules.SequenceRuleSource"),
+    ("SurfaceRules.MaterialRuleContext", "SurfaceRules.Context"),
+    ("SurfaceRules.BlockStateRule", "SurfaceRules.SurfaceRule"),
+    ("SurfaceRules.MaterialRule", "SurfaceRules.RuleSource"),
+    ("BlockPos.Mutable", "BlockPos.MutableBlockPos"),
 ]
 
 target = sys.argv[1]

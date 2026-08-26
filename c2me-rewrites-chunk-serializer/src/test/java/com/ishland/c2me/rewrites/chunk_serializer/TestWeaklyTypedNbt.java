@@ -25,20 +25,20 @@
 package com.ishland.c2me.rewrites.chunk_serializer;
 
 import com.ishland.c2me.rewrites.chunk_serializer.common.NbtWriter;
-import net.minecraft.nbt.NbtByte;
-import net.minecraft.nbt.NbtByteArray;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtDouble;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtFloat;
-import net.minecraft.nbt.NbtInt;
-import net.minecraft.nbt.NbtIntArray;
+import net.minecraft.nbt.ByteTag;
+import net.minecraft.nbt.ByteArrayTag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtLong;
-import net.minecraft.nbt.NbtLongArray;
-import net.minecraft.nbt.NbtShort;
-import net.minecraft.nbt.NbtString;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.ShortTag;
+import net.minecraft.nbt.StringTag;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -55,41 +55,41 @@ public class TestWeaklyTypedNbt {
     public void test() {
         Random rand = new Random();
 
-        NbtCompound root = new NbtCompound();
-        NbtList theList = new NbtList();
-        theList.add(NbtByte.of((byte) rand.nextInt(Byte.MAX_VALUE)));
-        theList.add(NbtShort.of((short) rand.nextInt(Short.MAX_VALUE)));
-        theList.add(NbtInt.of(rand.nextInt()));
-        theList.add(NbtLong.of(rand.nextLong()));
-        theList.add(NbtFloat.of(rand.nextFloat()));
-        theList.add(NbtDouble.of(rand.nextDouble()));
+        CompoundTag root = new CompoundTag();
+        ListTag theList = new ListTag();
+        theList.add(ByteTag.of((byte) rand.nextInt(Byte.MAX_VALUE)));
+        theList.add(ShortTag.of((short) rand.nextInt(Short.MAX_VALUE)));
+        theList.add(IntTag.of(rand.nextInt()));
+        theList.add(LongTag.of(rand.nextLong()));
+        theList.add(FloatTag.of(rand.nextFloat()));
+        theList.add(DoubleTag.of(rand.nextDouble()));
         byte[] bytes = new byte[4096];
         rand.nextBytes(bytes);
-        theList.add(new NbtByteArray(bytes));
-        theList.add(NbtString.of("Something"));
-        theList.add(new NbtList(List.of(NbtString.of("a"), NbtString.of("bbbb"))));
-        theList.add(new NbtCompound(Map.of()));
-        theList.add(new NbtCompound(Map.of("a", NbtString.of("b"))));
-        theList.add(new NbtCompound(Map.of("", NbtString.of("c"))));
+        theList.add(new ByteArrayTag(bytes));
+        theList.add(StringTag.of("Something"));
+        theList.add(new ListTag(List.of(StringTag.of("a"), StringTag.of("bbbb"))));
+        theList.add(new CompoundTag(Map.of()));
+        theList.add(new CompoundTag(Map.of("a", StringTag.of("b"))));
+        theList.add(new CompoundTag(Map.of("", StringTag.of("c"))));
         int[] ints = new int[1024];
         for (int i = 0; i < ints.length; i++) {
             ints[i] = rand.nextInt();
         }
-        theList.add(new NbtIntArray(ints));
+        theList.add(new IntArrayTag(ints));
         long[] longs = new long[1024];
         for (int i = 0; i < longs.length; i++) {
             longs[i] = rand.nextLong();
         }
-        theList.add(new NbtLongArray(longs));
+        theList.add(new LongArrayTag(longs));
         root.put("smth", theList);
 
         NbtWriter writer = new NbtWriter();
-        writer.start(NbtElement.COMPOUND_TYPE);
+        writer.start(Tag.COMPOUND_TYPE);
         writer.getVisitor().visitCompound(root);
         byte[] serialized = writer.toByteArray();
         writer.release();
 
-        NbtCompound deserialized;
+        CompoundTag deserialized;
         try (final DataInputStream in = new DataInputStream(new ByteArrayInputStream(serialized))) {
             deserialized = NbtIo.readCompound(in);
         } catch (IOException e) {

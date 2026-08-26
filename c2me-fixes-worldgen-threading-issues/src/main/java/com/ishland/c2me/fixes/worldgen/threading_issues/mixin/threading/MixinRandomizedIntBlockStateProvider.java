@@ -24,29 +24,29 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.state.property.IntProperty;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.math.intprovider.IntProvider;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.world.gen.stateprovider.BlockStateProvider;
-import net.minecraft.world.gen.stateprovider.RandomizedIntBlockStateProvider;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.levelgen.feature.stateproviders.RandomizedIntStateProvider;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(RandomizedIntBlockStateProvider.class)
+@Mixin(RandomizedIntStateProvider.class)
 public abstract class MixinRandomizedIntBlockStateProvider {
 
-    @Shadow @Nullable private IntProperty property;
+    @Shadow @Nullable private IntegerProperty property;
 
     @Shadow @Final private BlockStateProvider source;
 
     @Shadow
     @Nullable
-    private static IntProperty getIntPropertyByName(BlockState state, String propertyName) {
+    private static IntegerProperty getIntPropertyByName(BlockState state, String propertyName) {
         throw new AbstractMethodError();
     }
 
@@ -59,11 +59,11 @@ public abstract class MixinRandomizedIntBlockStateProvider {
      * @reason ensure proper behavior
      */
     @Overwrite
-    public BlockState get(Random random, BlockPos pos) {
+    public BlockState get(RandomSource random, BlockPos pos) {
         BlockState blockState = this.source.get(random, pos);
-        IntProperty propertyLocal = this.property; // used as cache only
+        IntegerProperty propertyLocal = this.property; // used as cache only
         if (propertyLocal == null || !blockState.contains(propertyLocal)) {
-            IntProperty intProperty = getIntPropertyByName(blockState, this.propertyName);
+            IntegerProperty intProperty = getIntPropertyByName(blockState, this.propertyName);
             if (intProperty == null) {
                 return blockState;
             }

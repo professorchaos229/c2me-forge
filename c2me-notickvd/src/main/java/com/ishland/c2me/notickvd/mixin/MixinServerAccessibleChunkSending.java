@@ -42,21 +42,21 @@ import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import it.unimi.dsi.fastutil.shorts.ShortList;
 import it.unimi.dsi.fastutil.shorts.ShortListIterator;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.collection.BoundedRegionArray;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.ChunkRegion;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.chunk.AbstractChunkHolder;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.chunk.ChunkGenerationSteps;
-import net.minecraft.world.chunk.ChunkStatus;
-import net.minecraft.world.chunk.ProtoChunk;
-import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -102,13 +102,13 @@ public class MixinServerAccessibleChunkSending {
     public Completable upgradeToThis(ChunkLoadingContext context, Cancellable cancellable) {
         ArrayList<BlockPos> blocksToRemove = new ArrayList<>();
         if (Config.suppressGhostMushrooms) {
-            ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+            ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
             ChunkState state = context.holder().getItem().get();
             ChunkPos chunkPos = context.holder().getKey();
 
             BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunkPos.x, chunkPos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
-            ChunkRegion chunkRegion = new ChunkRegion(serverWorld, boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL), state.protoChunk());
-            Chunk chunk = state.chunk();
+            WorldGenRegion chunkRegion = new WorldGenRegion(serverWorld, boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL), state.protoChunk());
+            ChunkAccess chunk = state.chunk();
 
             ShortList[] postProcessingLists = chunk.getPostProcessingLists();
             for (int i = 0; i < postProcessingLists.length; i++) {
@@ -129,17 +129,17 @@ public class MixinServerAccessibleChunkSending {
         }
         return Completable
                 .fromRunnable(() -> {
-                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isOnThread());
+                    Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
 
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, (ServerAccessibleChunkSending) (Object) this, true))) {
                         if (Config.suppressGhostMushrooms) {
-                            ServerWorld serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
+                            ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
                             ChunkState state = context.holder().getItem().get();
-                            Chunk chunk = state.chunk();
+                            ChunkAccess chunk = state.chunk();
                             for (BlockPos blockPos : blocksToRemove) {
                                 serverWorld.setBlockState(blockPos, Blocks.AIR.getDefaultState(), Block.NO_REDRAW | Block.FORCE_STATE);
                             }
-                            for (BlockPos blockPos2 : ImmutableList.copyOf(chunk.getBlockEntityPositions())) {
+                            for (BlockPos blockPos2 : ImmutableList.copyOf(chunk.getBlockEntitiesPos())) {
                                 chunk.getBlockEntity(blockPos2);
                             }
                         }
@@ -150,8 +150,8 @@ public class MixinServerAccessibleChunkSending {
     }
 
     @Unique
-    private static void sendChunkToPlayer(ServerChunkLoadingManager tacs, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder) {
-        final WorldChunk worldChunk = (WorldChunk) holder.getItem().get().chunk();
+    private static void sendChunkToPlayer(ChunkMap tacs, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder) {
+        final LevelChunk worldChunk = (LevelChunk) holder.getItem().get().chunk();
         NewChunkHolderVanillaInterface holderVanillaInterface = holder.getUserData().get();
         CompletableFuture<?> completableFuturexx = holderVanillaInterface.getPostProcessingFuture();
         if (completableFuturexx.isDone()) {

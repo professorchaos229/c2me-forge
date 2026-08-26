@@ -37,27 +37,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(SurfaceRules.SequenceMaterialRule.class)
+@Mixin(SurfaceRules.SequenceRuleSource.class)
 public class MixinMaterialRulesSequenceMaterialRule {
 
-    private static final SurfaceRules.BlockStateRule EMPTY = new SurfaceRules.SequenceBlockStateRule(List.of());
+    private static final SurfaceRules.SurfaceRule EMPTY = new SurfaceRules.SequenceRule(List.of());
 
     @Shadow
     @Final
-    private List<SurfaceRules.MaterialRule> sequence;
+    private List<SurfaceRules.RuleSource> sequence;
 
     @Unique
-    private SurfaceRules.MaterialRule[] sequenceArray;
+    private SurfaceRules.RuleSource[] sequenceArray;
 
     @Unique
     private boolean isSingleOrNoElement;
 
     @Unique
-    private SurfaceRules.MaterialRule firstElement;
+    private SurfaceRules.RuleSource firstElement;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.sequenceArray = this.sequence.toArray(SurfaceRules.MaterialRule[]::new);
+        this.sequenceArray = this.sequence.toArray(SurfaceRules.RuleSource[]::new);
         this.isSingleOrNoElement = this.sequenceArray.length <= 1;
         this.firstElement = this.sequenceArray.length == 0 ? null : this.sequenceArray[0];
     }
@@ -67,18 +67,18 @@ public class MixinMaterialRulesSequenceMaterialRule {
      * @reason optimize lookup
      */
     @Overwrite
-    public SurfaceRules.BlockStateRule apply(SurfaceRules.MaterialRuleContext materialRuleContext) {
+    public SurfaceRules.SurfaceRule apply(SurfaceRules.Context materialRuleContext) {
         if (this.isSingleOrNoElement) {
             return this.firstElement != null ? this.firstElement.apply(materialRuleContext) : EMPTY;
         } else {
             @SuppressWarnings("UnstableApiUsage")
-            ImmutableList.Builder<SurfaceRules.BlockStateRule> builder = ImmutableList.builderWithExpectedSize(this.sequenceArray.length);
+            ImmutableList.Builder<SurfaceRules.SurfaceRule> builder = ImmutableList.builderWithExpectedSize(this.sequenceArray.length);
 
-            for (SurfaceRules.MaterialRule materialRule : this.sequenceArray) {
+            for (SurfaceRules.RuleSource materialRule : this.sequenceArray) {
                 builder.add(materialRule.apply(materialRuleContext));
             }
 
-            return new SurfaceRules.SequenceBlockStateRule(builder.build());
+            return new SurfaceRules.SequenceRule(builder.build());
         }
     }
 

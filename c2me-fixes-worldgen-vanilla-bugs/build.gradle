@@ -1,4 +1,32 @@
-moduleDependencies(project, [
-        "c2me-base",
-])
+base {
+    archivesName = "${archives_base_name}-fixes-worldgen-vanilla-bugs-mc${minecraft_version}"
+}
 
+mixin {
+    add sourceSets.main, "c2me-fixes-worldgen-vanilla-bugs.refmap.json"
+    config "c2me-fixes-worldgen-vanilla-bugs.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_fixes_worldgen_vanilla_bugs",
+            mod_name            : "Concurrent Chunk Management Engine (Fixes/WorldGen/Vanilla Bugs)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Fixes for some vanilla worldgen crashing bugs",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

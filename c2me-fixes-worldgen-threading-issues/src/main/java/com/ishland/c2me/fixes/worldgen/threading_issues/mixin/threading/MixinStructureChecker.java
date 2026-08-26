@@ -30,8 +30,8 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.minecraft.world.StructureLocator;
-import net.minecraft.world.gen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureCheck;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -47,7 +47,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.function.Consumer;
 
-@Mixin(StructureLocator.class)
+@Mixin(StructureCheck.class)
 public class MixinStructureChecker {
 
     @Mutable

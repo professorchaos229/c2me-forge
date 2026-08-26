@@ -25,7 +25,7 @@
 package com.ishland.c2me.rewrites.chunk_serializer.common.utils;
 
 import com.ishland.c2me.rewrites.chunk_serializer.mixin.IStarlightSaveState;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -60,7 +60,7 @@ public class StarLightUtil {
         }
     }
 
-    public static Object[] getBlockNibbles(Chunk chunk) {
+    public static Object[] getBlockNibbles(ChunkAccess chunk) {
         try {
             return (Object[]) getBlockNibbles.invoke(chunk);
         } catch (Throwable e) {
@@ -68,7 +68,7 @@ public class StarLightUtil {
         }
     }
 
-    public static Object[] getSkyNibbles(Chunk chunk) {
+    public static Object[] getSkyNibbles(ChunkAccess chunk) {
         try {
             return (Object[]) getSkyNibbles.invoke(chunk);
         } catch (Throwable e) {

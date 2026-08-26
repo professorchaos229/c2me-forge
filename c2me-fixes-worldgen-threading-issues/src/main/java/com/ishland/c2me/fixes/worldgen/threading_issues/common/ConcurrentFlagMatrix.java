@@ -24,11 +24,11 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.common;
 
-import net.minecraft.structure.WoodlandMansionGenerator;
+import net.minecraft.world.level.levelgen.structure.structures.WoodlandMansionPieces;
 
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-public class ConcurrentFlagMatrix extends WoodlandMansionGenerator.FlagMatrix {
+public class ConcurrentFlagMatrix extends WoodlandMansionPieces.FlagMatrix {
 
     private final ReentrantReadWriteLock rwLock = new ReentrantReadWriteLock();
 

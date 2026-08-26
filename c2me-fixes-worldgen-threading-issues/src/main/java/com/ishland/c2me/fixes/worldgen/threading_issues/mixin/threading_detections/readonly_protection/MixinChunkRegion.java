@@ -26,20 +26,20 @@ package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading_detecti
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.ChunkRegion;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.chunk.ChunkGenerationStep;
-import net.minecraft.world.tick.BasicTickScheduler;
-import net.minecraft.world.tick.EmptyTickSchedulers;
+import net.minecraft.world.ticks.TickAccess;
+import net.minecraft.world.ticks.BlackholeTickAccess;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(ChunkRegion.class)
+@Mixin(WorldGenRegion.class)
 public abstract class MixinChunkRegion {
 
     @Shadow public abstract boolean isValidForSetBlock(BlockPos pos);
@@ -48,25 +48,25 @@ public abstract class MixinChunkRegion {
 
     @Shadow @Final private ChunkGenerationStep generationStep;
 
-    @Shadow @Final private Chunk centerPos;
+    @Shadow @Final private ChunkAccess centerPos;
 
     @WrapMethod(method = "method_14340")
-    private BasicTickScheduler<BlockPos> wrapBlockScheduledTick(BlockPos pos, Operation<BasicTickScheduler<BlockPos>> original) {
+    private TickAccess<BlockPos> wrapBlockScheduledTick(BlockPos pos, Operation<TickAccess<BlockPos>> original) {
         if (this.isValidForSetBlock(pos)) {
             return original.call(pos);
         } else {
             LOGGER.warn("Detected block scheduled tick access in a far chunk {}, pos: {}, status: {}, currently generating: {}", new ChunkPos(pos), pos, this.generationStep.targetStatus(), this.centerPos.getPos());
-            return EmptyTickSchedulers.getReadOnlyTickScheduler();
+            return BlackholeTickAccess.getReadOnlyTickScheduler();
         }
     }
 
     @WrapMethod(method = "method_14337")
-    private BasicTickScheduler<Fluid> wrapFluidScheduledTick(BlockPos pos, Operation<BasicTickScheduler<Fluid>> original) {
+    private TickAccess<Fluid> wrapFluidScheduledTick(BlockPos pos, Operation<TickAccess<Fluid>> original) {
         if (this.isValidForSetBlock(pos)) {
             return original.call(pos);
         } else {
             LOGGER.warn("Detected fluid scheduled tick access in a far chunk {}, pos: {}, status: {}, currently generating: {}", new ChunkPos(pos), pos, this.generationStep.targetStatus(), this.centerPos.getPos());
-            return EmptyTickSchedulers.getReadOnlyTickScheduler();
+            return BlackholeTickAccess.getReadOnlyTickScheduler();
         }
     }
 

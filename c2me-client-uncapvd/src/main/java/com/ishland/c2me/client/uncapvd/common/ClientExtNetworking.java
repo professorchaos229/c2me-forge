@@ -39,7 +39,7 @@ public class ClientExtNetworking {
     public static final Logger LOGGER = LoggerFactory.getLogger("C2ME ClientExtNetworking");
 
     public static void sendViewDistance(int viewDistance) {
-        if (!Minecraft.getInstance().isOnThread()) {
+        if (!Minecraft.getInstance().isSameThread()) {
             new IllegalStateException("Tried to send packet not on client thread!").printStackTrace();
             return;
         }

@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
-import net.minecraft.structure.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;

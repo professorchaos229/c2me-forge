@@ -1,5 +1,33 @@
-moduleDependencies(project, [
-        "c2me-base",
-        "c2me-rewrites-chunk-system",
-])
+base {
+    archivesName = "${archives_base_name}-notickvd-mc${minecraft_version}"
+}
 
+mixin {
+    add sourceSets.main, "c2me-notickvd.refmap.json"
+    config "c2me-notickvd.mixins.json"
+}
+
+dependencies {
+    api project(':c2me-base')
+    api project(':c2me-rewrites-chunk-system')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version   : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version       : forge_version,
+            forge_version_range : forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id              : "c2me_notickvd",
+            mod_name            : "Concurrent Chunk Management Engine (No Tick View Distance)",
+            mod_license         : mod_license,
+            mod_version         : mod_version,
+            mod_authors         : mod_authors,
+            mod_description     : "Faster alternative implementation of simulation distance supporting view distance up to 65535 chunks",
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

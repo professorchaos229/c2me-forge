@@ -27,10 +27,10 @@ package com.ishland.c2me.notickvd.mixin;
 import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorageLevelManager;
 import com.ishland.c2me.notickvd.common.ChunkLevelManagerExtension;
 import com.ishland.c2me.notickvd.common.NoTickSystem;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ChunkTicketManager;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.util.math.ChunkSectionPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -41,10 +41,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(ChunkTicketManager.class)
+@Mixin(DistanceManager.class)
 public class MixinChunkTicketManager implements ChunkLevelManagerExtension {
 
-    @Shadow @Final private ChunkTicketManager.NearbyChunkTicketUpdater nearbyChunkTicketUpdater;
+    @Shadow @Final private DistanceManager.NearbyChunkTicketUpdater nearbyChunkTicketUpdater;
 
     @Unique
     private NoTickSystem noTickSystem;
@@ -54,23 +54,23 @@ public class MixinChunkTicketManager implements ChunkLevelManagerExtension {
         this.noTickSystem = new NoTickSystem(((IThreadedAnvilChunkStorageLevelManager) this).c2me$getSuperClass());
     }
 
-    @Inject(method = "handleChunkEnter", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkTicketManager$DistanceFromNearestPlayerTracker;updateLevel(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
-    private void onHandleChunkEnter(ChunkSectionPos pos, ServerPlayerEntity player, CallbackInfo ci) {
+    @Inject(method = "handleChunkEnter", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$DistanceFromNearestPlayerTracker;updateLevel(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
+    private void onHandleChunkEnter(SectionPos pos, ServerPlayer player, CallbackInfo ci) {
         this.noTickSystem.addPlayerSource(pos.toChunkPos());
     }
 
-    @Inject(method = "handleChunkLeave", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkTicketManager$DistanceFromNearestPlayerTracker;updateLevel(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
-    private void onHandleChunkLeave(ChunkSectionPos pos, ServerPlayerEntity player, CallbackInfo ci) {
+    @Inject(method = "handleChunkLeave", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$DistanceFromNearestPlayerTracker;updateLevel(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
+    private void onHandleChunkLeave(SectionPos pos, ServerPlayer player, CallbackInfo ci) {
         this.noTickSystem.removePlayerSource(pos.toChunkPos());
     }
 
     @Inject(method = "update", at = @At("HEAD"))
-    private void beforeTick(ServerChunkLoadingManager chunkStorage, CallbackInfoReturnable<Boolean> cir) {
+    private void beforeTick(ChunkMap chunkStorage, CallbackInfoReturnable<Boolean> cir) {
         this.noTickSystem.beforeTicketTicks();
     }
 
     @Inject(method = "update", at = @At("RETURN"))
-    private void onTick(ServerChunkLoadingManager chunkStorage, CallbackInfoReturnable<Boolean> cir) {
+    private void onTick(ChunkMap chunkStorage, CallbackInfoReturnable<Boolean> cir) {
         this.noTickSystem.afterTicketTicks();
         this.noTickSystem.tick();
     }

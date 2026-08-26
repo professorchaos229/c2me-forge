@@ -28,10 +28,10 @@ import com.ishland.c2me.opts.scheduling.common.idle_tasks.IThreadedAnvilChunkSto
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectBidirectionalIterator;
-import net.minecraft.server.world.ChunkHolder;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.thread.ThreadExecutor;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.thread.BlockableEventLoop;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,7 +42,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ConcurrentModificationException;
 
-@Mixin(ServerChunkLoadingManager.class)
+@Mixin(ChunkMap.class)
 public abstract class MixinThreadedAnvilChunkStorage implements IThreadedAnvilChunkStorage {
 
     @Shadow @Final private Long2ObjectLinkedOpenHashMap<ChunkHolder> currentChunkHolders;
@@ -51,9 +51,9 @@ public abstract class MixinThreadedAnvilChunkStorage implements IThreadedAnvilCh
 
     @Shadow private volatile Long2ObjectLinkedOpenHashMap<ChunkHolder> chunkHolders;
 
-    @Shadow @Final private ThreadExecutor<Runnable> mainThreadExecutor;
+    @Shadow @Final private BlockableEventLoop<Runnable> mainThreadExecutor;
 
-    @Shadow @Final private ServerWorld world;
+    @Shadow @Final private ServerLevel world;
     @Unique
     private static final int c2me$maxSearchPerCall = 128;
 
@@ -72,7 +72,7 @@ public abstract class MixinThreadedAnvilChunkStorage implements IThreadedAnvilCh
     @Unique
     @Override
     public boolean c2me$runOneChunkAutoSave() {
-        if (!this.mainThreadExecutor.isOnThread()) {
+        if (!this.mainThreadExecutor.isSameThread()) {
             throw new ConcurrentModificationException("runOneChunkAutoSave called async");
         }
 

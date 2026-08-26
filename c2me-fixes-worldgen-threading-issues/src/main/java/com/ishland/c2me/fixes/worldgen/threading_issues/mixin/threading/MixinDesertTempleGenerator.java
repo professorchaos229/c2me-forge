@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 
-import net.minecraft.structure.DesertTempleGenerator;
+import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
-@Mixin(DesertTempleGenerator.class)
+@Mixin(DesertPyramidPiece.class)
 public abstract class MixinDesertTempleGenerator {
 
     private final AtomicReferenceArray<Boolean> hasPlacedChestAtomic = new AtomicReferenceArray<>(new Boolean[4]);
@@ -51,14 +51,14 @@ public abstract class MixinDesertTempleGenerator {
 
     @Dynamic
     @SuppressWarnings({"InvalidInjectorMethodSignature", "RedundantSuppression"})
-    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/structure/DesertTempleGenerator;hasPlacedChest:[Z", opcode = Opcodes.GETFIELD, args = "array=set"))
+    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/DesertPyramidPiece;hasPlacedChest:[Z", opcode = Opcodes.GETFIELD, args = "array=set"))
     private void redirectSetHasPlacedChest(boolean[] array, int index, boolean value) {
         this.hasPlacedChestAtomic.compareAndSet(index, false, value);
     }
 
     @Dynamic
     @SuppressWarnings({"InvalidInjectorMethodSignature", "RedundantSuppression"})
-    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/structure/DesertTempleGenerator;hasPlacedChest:[Z", opcode = Opcodes.GETFIELD, args = "array=get"))
+    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/DesertPyramidPiece;hasPlacedChest:[Z", opcode = Opcodes.GETFIELD, args = "array=get"))
     private boolean redirectGetHasPlacedChest(boolean[] array, int index) {
         final Boolean aBoolean = this.hasPlacedChestAtomic.get(index);
         return aBoolean != null ? aBoolean : false;

@@ -28,7 +28,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongList;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.chunk.light.PendingUpdateQueue;
 
 import java.util.function.LongPredicate;
@@ -94,8 +94,8 @@ public abstract class LevelPropagatorExtended {
 
 	private void updateLevel(long sourceId, long id, int level, int currentLevel, int i, boolean decrease) {
 		if (!this.isMarker(id)) {
-			level = MathHelper.clamp(level, 0, this.levelCount - 1);
-			currentLevel = MathHelper.clamp(currentLevel, 0, this.levelCount - 1);
+			level = Mth.clamp(level, 0, this.levelCount - 1);
+			currentLevel = Mth.clamp(currentLevel, 0, this.levelCount - 1);
 			boolean bl = i == MAX_LEVEL;
 			if (bl) {
 				i = currentLevel;
@@ -105,7 +105,7 @@ public abstract class LevelPropagatorExtended {
 			if (decrease) {
 				j = Math.min(i, level);
 			} else {
-				j = MathHelper.clamp(this.recalculateLevel(id, sourceId, level), 0, this.levelCount - 1);
+				j = Mth.clamp(this.recalculateLevel(id, sourceId, level), 0, this.levelCount - 1);
 			}
 
 			int k = this.calculateLevel(currentLevel, i);
@@ -126,14 +126,14 @@ public abstract class LevelPropagatorExtended {
 
 	protected final void propagateLevel(long sourceId, long targetId, int level, boolean decrease) {
 		int i = this.pendingUpdates.get(targetId) & MAX_LEVEL;
-		int j = MathHelper.clamp(this.getPropagatedLevel(sourceId, targetId, level), 0, this.levelCount - 1);
+		int j = Mth.clamp(this.getPropagatedLevel(sourceId, targetId, level), 0, this.levelCount - 1);
 		if (decrease) {
 			this.updateLevel(sourceId, targetId, j, this.getLevel(targetId), i, decrease);
 		} else {
 			boolean bl = i == MAX_LEVEL;
 			int k;
 			if (bl) {
-				k = MathHelper.clamp(this.getLevel(targetId), 0, this.levelCount - 1);
+				k = Mth.clamp(this.getLevel(targetId), 0, this.levelCount - 1);
 			} else {
 				k = i;
 			}
@@ -155,7 +155,7 @@ public abstract class LevelPropagatorExtended {
 			while(!this.pendingUpdateQueue.isEmpty() && maxSteps > 0) {
 				--maxSteps;
 				long l = this.pendingUpdateQueue.dequeue();
-				int i = MathHelper.clamp(this.getLevel(l), 0, this.levelCount - 1);
+				int i = Mth.clamp(this.getLevel(l), 0, this.levelCount - 1);
 				int j = this.pendingUpdates.remove(l) & MAX_LEVEL;
 				if (j < i) {
 					this.setLevel(l, j);

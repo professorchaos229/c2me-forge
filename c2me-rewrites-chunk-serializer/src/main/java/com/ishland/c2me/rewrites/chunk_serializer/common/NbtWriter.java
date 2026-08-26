@@ -28,10 +28,10 @@ import com.ishland.c2me.rewrites.chunk_serializer.common.utils.StringBytesConver
 import com.ishland.c2me.rewrites.chunk_serializer.common.utils.UnsafeUtils;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongIterable;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.Tag;
+import net.minecraft.core.Registry;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import sun.misc.Unsafe;
 
@@ -75,7 +75,7 @@ public class NbtWriter {
     public void start(byte type) {
         this.putByteEntry(type);
         //assert getOffset() == 1;
-        if (type != NbtElement.END_TYPE) {
+        if (type != Tag.END_TYPE) {
             this.putShortEntry((short) 0);
             //assert getOffset() == 5;
         }
@@ -222,7 +222,7 @@ public class NbtWriter {
     }
 
 
-    public <T> void putRegistryEntry(RegistryEntry<T> registryEntry) {
+    public <T> void putRegistryEntry(Holder<T> registryEntry) {
         this.putStringEntry(getNameBytesFromRegistry(registryEntry));
     }
 
@@ -233,19 +233,19 @@ public class NbtWriter {
 
 
     @Deprecated
-    public void putElementEntry(NbtElement data) {
+    public void putElementEntry(Tag data) {
         data.accept(this.getVisitor());
     }
 
 
     @Deprecated
-    public void putElementList(String name, List<? extends NbtElement> element) {
+    public void putElementList(String name, List<? extends Tag> element) {
         if (element.isEmpty()) {
             this.startFixedList(NbtWriter.getStringBytes(name), element.size(), (byte) 0);
         } else {
             this.startFixedList(NbtWriter.getStringBytes(name), element.size(), element.get(0).getType());
         }
-        for (NbtElement elementBase : element) {
+        for (Tag elementBase : element) {
             elementBase.accept(this.getVisitor());
         }
     }
@@ -269,7 +269,7 @@ public class NbtWriter {
 
     public void putByte(byte[] name, byte value) {
         this.claimCapacity(1L + name.length + 1);
-        this.insertByte(NbtElement.BYTE_TYPE);
+        this.insertByte(Tag.BYTE_TYPE);
         this.insertByteArray(name);
         this.insertByte(value);
     }
@@ -278,7 +278,7 @@ public class NbtWriter {
 
     public void putShort(byte[] name, short value) {
         this.claimCapacity(1L + name.length + 2);
-        this.insertByte(NbtElement.SHORT_TYPE);
+        this.insertByte(Tag.SHORT_TYPE);
         this.insertByteArray(name);
         this.insertShort(value);
     }
@@ -287,7 +287,7 @@ public class NbtWriter {
 
     public void putInt(byte[] name, int value) {
         this.claimCapacity(1L + name.length + 4);
-        this.insertByte(NbtElement.INT_TYPE);
+        this.insertByte(Tag.INT_TYPE);
         this.insertByteArray(name);
         this.insertInt(value);
     }
@@ -296,7 +296,7 @@ public class NbtWriter {
 
     public void putLong(byte[] name, long value) {
         this.claimCapacity(1L + name.length + 8);
-        this.insertByte(NbtElement.LONG_TYPE);
+        this.insertByte(Tag.LONG_TYPE);
         this.insertByteArray(name);
         this.insertLong(value);
     }
@@ -305,7 +305,7 @@ public class NbtWriter {
 
     public void putFloat(byte[] name, float value) {
         this.claimCapacity(1L + name.length + 4);
-        this.insertByte(NbtElement.FLOAT_TYPE);
+        this.insertByte(Tag.FLOAT_TYPE);
         this.insertByteArray(name);
         this.insertFloat(value);
     }
@@ -314,7 +314,7 @@ public class NbtWriter {
 
     public void putDouble(byte[] name, double value) {
         this.claimCapacity(1L + name.length + 8);
-        this.insertByte(NbtElement.DOUBLE_TYPE);
+        this.insertByte(Tag.DOUBLE_TYPE);
         this.insertByteArray(name);
         this.insertDouble(value);
     }
@@ -329,7 +329,7 @@ public class NbtWriter {
 
     public void putString(byte[] name, byte[] value) {
         this.claimCapacity(1L + name.length + value.length);
-        this.insertByte(NbtElement.STRING_TYPE);
+        this.insertByte(Tag.STRING_TYPE);
         this.insertByteArray(name);
         this.insertByteArray(value);
     }
@@ -337,7 +337,7 @@ public class NbtWriter {
 
     public NbtWriter startCompound(byte[] name) {
         this.claimCapacity(1L + name.length);
-        this.insertByte(NbtElement.COMPOUND_TYPE);
+        this.insertByte(Tag.COMPOUND_TYPE);
         this.insertByteArray(name);
         return this;
     }
@@ -345,12 +345,12 @@ public class NbtWriter {
 
     public void finishCompound() {
         this.claimCapacity(1);
-        this.insertByte(NbtElement.END_TYPE);
+        this.insertByte(Tag.END_TYPE);
     }
 
 
     public void putDoubles(byte[] name, double[] value) {
-        this.startFixedList(name, value.length, NbtElement.DOUBLE_TYPE);
+        this.startFixedList(name, value.length, Tag.DOUBLE_TYPE);
         for (double d : value) {
             this.putDoubleEntry(d);
         }
@@ -365,7 +365,7 @@ public class NbtWriter {
 
     public long startList(byte[] name, byte type) {
         this.claimCapacity(1L + name.length + 1 + 4);
-        this.insertByte(NbtElement.LIST_TYPE);
+        this.insertByte(Tag.LIST_TYPE);
         this.insertByteArray(name);
         this.insertByte(type);
 
@@ -382,7 +382,7 @@ public class NbtWriter {
 
     public void startFixedList(byte[] name, int size, byte type) {
         this.claimCapacity(1L + name.length + 1 + 4);
-        this.insertByte(NbtElement.LIST_TYPE);
+        this.insertByte(Tag.LIST_TYPE);
         this.insertByteArray(name);
         this.insertByte(type);
         this.insertInt(size);
@@ -391,7 +391,7 @@ public class NbtWriter {
 
     public void putByteArray(byte[] name, byte[] value) {
         this.claimCapacity(1L + name.length + 4 + value.length);
-        this.insertByte(NbtElement.BYTE_ARRAY_TYPE);
+        this.insertByte(Tag.BYTE_ARRAY_TYPE);
         this.insertByteArray(name);
         this.insertInt(value.length);
         this.insertByteArray(value);
@@ -400,7 +400,7 @@ public class NbtWriter {
 
     public void putIntArray(byte[] name, int[] value) {
         this.claimCapacity(1L + name.length + 4 + value.length * 4L);
-        this.insertByte(NbtElement.INT_ARRAY_TYPE);
+        this.insertByte(Tag.INT_ARRAY_TYPE);
         this.insertByteArray(name);
         this.insertInt(value.length);
         this.insertIntArray(value);
@@ -409,7 +409,7 @@ public class NbtWriter {
 
     public void putLongArray(byte[] name, long[] value) {
         this.claimCapacity(1L + name.length + 4 + value.length * 8L);
-        this.insertByte(NbtElement.LONG_ARRAY_TYPE);
+        this.insertByte(Tag.LONG_ARRAY_TYPE);
         this.insertByteArray(name);
         this.insertInt(value.length);
         this.insertLongArray(value);
@@ -417,7 +417,7 @@ public class NbtWriter {
 
     public void putLongArray(byte[] name, LongCollection value) {
         this.claimCapacity(1L + name.length + 4 + value.size() * 8L);
-        this.insertByte(NbtElement.LONG_ARRAY_TYPE);
+        this.insertByte(Tag.LONG_ARRAY_TYPE);
         this.insertByteArray(name);
         this.insertInt(value.size());
         this.insertLongArray(value);
@@ -425,7 +425,7 @@ public class NbtWriter {
 
     public void putLongArray(byte[] name, LongStream value) {
         this.claimCapacity(1L + name.length + 4);
-        this.insertByte(NbtElement.LONG_ARRAY_TYPE);
+        this.insertByte(Tag.LONG_ARRAY_TYPE);
         this.insertByteArray(name);
         long offset = this.getOffset();
         this.insertInt(-1); //Holder
@@ -442,12 +442,12 @@ public class NbtWriter {
 
 
     @Deprecated
-    public void putElement(String name, NbtElement data) {
+    public void putElement(String name, Tag data) {
         this.getVisitor().visit(name, data);
     }
 
     @Deprecated
-    public void putElement(byte[] name, NbtElement data) {
+    public void putElement(byte[] name, Tag data) {
         this.getVisitor().visit(name, data);
     }
 
@@ -507,11 +507,11 @@ public class NbtWriter {
         return getNameBytesFromId(registry.getId(value));
     }
 
-    public static <T> byte @NotNull [] getNameBytesFromRegistry(RegistryEntry<T> value) {
+    public static <T> byte @NotNull [] getNameBytesFromRegistry(Holder<T> value) {
         return getNameBytesFromId(value.getKey().get().getValue());
     }
 
-    public static <T> byte @NotNull [] getNameBytesFromId(Identifier id) {
+    public static <T> byte @NotNull [] getNameBytesFromId(ResourceLocation id) {
         if (id instanceof StringBytesConvertible stringBytesConvertible) {
             return stringBytesConvertible.getStringBytes();
         }

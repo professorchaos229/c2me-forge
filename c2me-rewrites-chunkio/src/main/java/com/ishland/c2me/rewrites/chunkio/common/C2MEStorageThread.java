@@ -33,14 +33,14 @@ import com.ishland.c2me.base.mixin.access.IRegionFile;
 import io.netty.util.internal.PlatformDependent;
 import it.unimi.dsi.fastutil.longs.Long2ReferenceLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtSizeTracker;
-import net.minecraft.nbt.scanner.NbtScanner;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.storage.ChunkCompressionFormat;
-import net.minecraft.world.storage.RegionBasedStorage;
-import net.minecraft.world.storage.RegionFile;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.StreamTagVisitor;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.storage.RegionFileVersion;
+import net.minecraft.world.level.chunk.storage.RegionFileStorage;
+import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.storage.StorageKey;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -73,10 +73,10 @@ public class C2MEStorageThread extends Thread {
     private final AtomicBoolean closing = new AtomicBoolean(false);
     private final CompletableFuture<Void> closeFuture = new CompletableFuture<>();
 
-    private final RegionBasedStorage storage;
+    private final RegionFileStorage storage;
     private final AtomicInteger taskSize = new AtomicInteger();
-    private final Long2ReferenceLinkedOpenHashMap<CompletionStage<Either<NbtCompound, byte[]>>> writeBacklog = new Long2ReferenceLinkedOpenHashMap<>();
-    private final Long2ReferenceLinkedOpenHashMap<CompletionStage<Either<NbtCompound, byte[]>>> cache = new Long2ReferenceLinkedOpenHashMap<>();
+    private final Long2ReferenceLinkedOpenHashMap<CompletionStage<Either<CompoundTag, byte[]>>> writeBacklog = new Long2ReferenceLinkedOpenHashMap<>();
+    private final Long2ReferenceLinkedOpenHashMap<CompletionStage<Either<CompoundTag, byte[]>>> cache = new Long2ReferenceLinkedOpenHashMap<>();
     private final Queue<Runnable> pendingTasks = PlatformDependent.newMpscQueue();
     private final LongFunction<Executor> backgroundExecutorSupplier;
     private final Executor executor = command -> {
@@ -92,7 +92,7 @@ public class C2MEStorageThread extends Thread {
     private final Object sync = new Object();
 
     public C2MEStorageThread(StorageKey arg, Path path, boolean dsync, LongFunction<Executor> backgroundExecutorSupplier) {
-        this.storage = new RegionBasedStorage(arg, path, dsync);
+        this.storage = new RegionFileStorage(arg, path, dsync);
         if (backgroundExecutorSupplier != null) {
             this.backgroundExecutorSupplier = backgroundExecutorSupplier;
         } else {
@@ -169,8 +169,8 @@ public class C2MEStorageThread extends Thread {
      * @param scanner if null then ignored, if non-null then used and produce null future
      * @return future
      */
-    public CompletableFuture<NbtCompound> getChunkData(long pos, NbtScanner scanner) {
-        final CompletableFuture<NbtCompound> future = new CompletableFuture<>();
+    public CompletableFuture<CompoundTag> getChunkData(long pos, StreamTagVisitor scanner) {
+        final CompletableFuture<CompoundTag> future = new CompletableFuture<>();
         if (this.closing.get()) {
             future.completeExceptionally(new CancellationException());
             return future.thenApply(Function.identity());
@@ -186,7 +186,7 @@ public class C2MEStorageThread extends Thread {
                 .thenApply(Function.identity());
     }
 
-    public CompletableFuture<Void> setChunkData(long pos, @Nullable NbtCompound nbt) {
+    public CompletableFuture<Void> setChunkData(long pos, @Nullable CompoundTag nbt) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         this.executor.execute(() -> {
             this.write0(pos, CompletableFuture.completedFuture(nbt != null ? Either.left(nbt) : null));
@@ -204,7 +204,7 @@ public class C2MEStorageThread extends Thread {
         return future;
     }
 
-    public CompletableFuture<Void> setChunkData(long pos, CompletionStage<NbtCompound> nbtFuture) {
+    public CompletableFuture<Void> setChunkData(long pos, CompletionStage<CompoundTag> nbtFuture) {
         CompletableFuture<Void> future = new CompletableFuture<>();
         this.executor.execute(() -> {
             this.write0(pos, nbtFuture.thenApply(nbt -> nbt != null ? Either.left(nbt) : null));
@@ -267,14 +267,14 @@ public class C2MEStorageThread extends Thread {
         return hasWork;
     }
 
-    private void write0(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbt) {
+    private void write0(long pos, CompletionStage<Either<CompoundTag, byte[]>> nbt) {
         this.cache.put(pos, nbt);
         this.writeBacklog.put(pos, nbt);
     }
 
-    private void read0(long pos, CompletableFuture<NbtCompound> future, NbtScanner scanner) {
+    private void read0(long pos, CompletableFuture<CompoundTag> future, StreamTagVisitor scanner) {
         if (this.cache.containsKey(pos)) {
-            final CompletionStage<Either<NbtCompound, byte[]>> cachedFuture = this.cache.get(pos);
+            final CompletionStage<Either<CompoundTag, byte[]>> cachedFuture = this.cache.get(pos);
             if (cachedFuture == null) {
                 future.complete(null);
             } else {
@@ -306,10 +306,10 @@ public class C2MEStorageThread extends Thread {
                                     try {
                                         final DataInputStream input = new DataInputStream(new ByteArrayInputStream(cached.right().get()));
                                         if (scanner != null) {
-                                            NbtIo.scan(input, scanner, NbtSizeTracker.ofUnlimitedBytes());
+                                            NbtIo.scan(input, scanner, NbtAccounter.ofUnlimitedBytes());
                                             return null;
                                         } else {
-                                            final NbtCompound compound = NbtIo.readCompound(input);
+                                            final CompoundTag compound = NbtIo.readCompound(input);
                                             return compound;
                                         }
                                     } catch (IOException e) {
@@ -333,7 +333,7 @@ public class C2MEStorageThread extends Thread {
     private boolean writeBacklog() {
         if (!this.writeBacklog.isEmpty()) {
             final long pos = this.writeBacklog.firstLongKey();
-            final CompletionStage<Either<NbtCompound, byte[]>> nbtFuture = this.writeBacklog.removeFirst();
+            final CompletionStage<Either<CompoundTag, byte[]>> nbtFuture = this.writeBacklog.removeFirst();
             writeChunk(pos, nbtFuture);
             return true;
         }
@@ -359,7 +359,7 @@ public class C2MEStorageThread extends Thread {
         }
     }
 
-    private void scheduleChunkRead(long pos, CompletableFuture<NbtCompound> future, NbtScanner scanner) {
+    private void scheduleChunkRead(long pos, CompletableFuture<CompoundTag> future, StreamTagVisitor scanner) {
         try {
             final ChunkPos pos1 = new ChunkPos(pos);
             final RegionFile regionFile = ((IRegionBasedStorage) this.storage).invokeGetRegionFile(pos1);
@@ -372,7 +372,7 @@ public class C2MEStorageThread extends Thread {
                 try {
                     try (DataInputStream inputStream = chunkInputStream) {
                         if (scanner != null) {
-                            NbtIo.scan(inputStream, scanner, NbtSizeTracker.ofUnlimitedBytes());
+                            NbtIo.scan(inputStream, scanner, NbtAccounter.ofUnlimitedBytes());
                             return null;
                         } else {
                             return NbtIo.readCompound(inputStream);
@@ -392,7 +392,7 @@ public class C2MEStorageThread extends Thread {
         }
     }
 
-    private void writeChunk(long pos, CompletionStage<Either<NbtCompound, byte[]>> nbtFuture) {
+    private void writeChunk(long pos, CompletionStage<Either<CompoundTag, byte[]>> nbtFuture) {
         CompletionStage<Void> writeFuture1 = nbtFuture.thenAcceptAsync(nbt -> {
             if (nbt == null) {
                 if (this.cache.get(pos) == nbtFuture) {
@@ -406,7 +406,7 @@ public class C2MEStorageThread extends Thread {
                     this.cache.remove(pos);
                 } // discard old data
             } else {
-                ChunkCompressionFormat compressionFormat;
+                RegionFileVersion compressionFormat;
                 {
                     final ChunkPos pos1 = new ChunkPos(pos);
                     try {
@@ -414,10 +414,10 @@ public class C2MEStorageThread extends Thread {
                         compressionFormat = ((IRegionFile) regionFile).getCompressionFormat();
                     } catch (Throwable t) {
                         LOGGER.warn("Failed to get compression format for chunk %s".formatted(pos1), t);
-                        compressionFormat = ChunkCompressionFormat.getCurrentFormat();
+                        compressionFormat = RegionFileVersion.getCurrentFormat();
                     }
                 }
-                ChunkCompressionFormat finalCompressionFormat = compressionFormat;
+                RegionFileVersion finalCompressionFormat = compressionFormat;
                 final CompletableFuture<Void> future = CompletableFuture.supplyAsync(() -> {
                     try {
                         final RawByteArrayOutputStream out = new RawByteArrayOutputStream(8096);
@@ -465,10 +465,10 @@ public class C2MEStorageThread extends Thread {
         this.writeFutures.add(writeFuture1.toCompletableFuture());
     }
 
-    private record ReadRequest(long pos, CompletableFuture<NbtCompound> future, @Nullable NbtScanner scanner) {
+    private record ReadRequest(long pos, CompletableFuture<CompoundTag> future, @Nullable StreamTagVisitor scanner) {
     }
 
-    private record WriteRequest(long pos, Either<NbtCompound, byte[]> nbt) {
+    private record WriteRequest(long pos, Either<CompoundTag, byte[]> nbt) {
     }
 
 }

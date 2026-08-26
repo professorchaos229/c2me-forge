@@ -47,7 +47,7 @@ public abstract class MixinOffsetPredicate {
      */
     @Overwrite
     public final boolean test(WorldGenLevel structureWorldAccess, BlockPos blockPos) {
-        if (blockPos instanceof BlockPos.Mutable mutable) {
+        if (blockPos instanceof BlockPos.MutableBlockPos mutable) {
             int savedX = mutable.getX();
             int savedY = mutable.getY();
             int savedZ = mutable.getZ();
@@ -55,7 +55,7 @@ public abstract class MixinOffsetPredicate {
             mutable.set(savedX, savedY, savedZ);
             return res;
         } else {
-            return this.test(structureWorldAccess.getBlockState(blockPos.add(this.offset)));
+            return this.test(structureWorldAccess.getBlockState(blockPos.offset(this.offset)));
         }
     }
 

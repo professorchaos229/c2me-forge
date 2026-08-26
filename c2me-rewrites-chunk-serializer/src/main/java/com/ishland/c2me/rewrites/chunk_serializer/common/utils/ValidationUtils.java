@@ -24,7 +24,7 @@
 
 package com.ishland.c2me.rewrites.chunk_serializer.common.utils;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 
 import java.io.ByteArrayInputStream;
@@ -45,7 +45,7 @@ public class ValidationUtils {
             return;
         }
         try (final var in = new DataInputStream(new ByteArrayInputStream(bytes))) {
-            NbtCompound read = NbtIo.readCompound(in);
+            CompoundTag read = NbtIo.readCompound(in);
         } catch (Throwable e) {
             throw new RuntimeException(e);
         }

@@ -26,8 +26,8 @@ package com.ishland.c2me.notickvd.common;
 
 import com.ishland.c2me.base.common.GlobalExecutors;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.minecraft.server.world.ServerChunkLoadingManager;
-import net.minecraft.util.math.ChunkPos;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +45,7 @@ public class NoTickSystem {
     private final AtomicBoolean isTicking = new AtomicBoolean();
     final Executor executor = GlobalExecutors.asyncScheduler;
 
-    public NoTickSystem(ServerChunkLoadingManager tacs) {
+    public NoTickSystem(ChunkMap tacs) {
         this.playerNoTickLoader = new PlayerNoTickLoader(tacs, this);
     }
 

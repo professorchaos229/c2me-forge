@@ -24,10 +24,10 @@
 
 package com.ishland.c2me.opts.scheduling.common;
 
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
 
 public interface ServerMidTickTask {
 
-    void executeTasksMidTick(ServerWorld world);
+    void executeTasksMidTick(ServerLevel world);
 
 }

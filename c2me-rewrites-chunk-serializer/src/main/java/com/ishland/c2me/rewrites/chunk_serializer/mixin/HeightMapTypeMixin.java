@@ -26,7 +26,7 @@ package com.ishland.c2me.rewrites.chunk_serializer.mixin;
 
 import com.ishland.c2me.rewrites.chunk_serializer.common.HeightMapTypeAccessor;
 import com.ishland.c2me.rewrites.chunk_serializer.common.NbtWriter;
-import net.minecraft.world.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

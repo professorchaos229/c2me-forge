@@ -67,6 +67,10 @@ def class_exists(path):
     """True if the path resolves, False if it does not, None if it is not ours to judge."""
     if not path.startswith("net/minecraft/"):
         return None
+    # An anonymous class -- CompoundTag$1 -- has no declaration in the sources to look for, and
+    # its number depends on compilation order, so nothing here can confirm or deny it.
+    if any(part.isdigit() for part in path.split("$")[1:]):
+        return None
     text = read_source(path)
     if text is None:
         return False
