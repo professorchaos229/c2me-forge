@@ -57,9 +57,13 @@ minecraft {
         configureEach {
             workingDirectory project.file('run')
             property 'forge.logging.markers', ''
-            property 'forge.logging.console.level', 'debug'
+            // Debug logging costs a lot when the thing being measured is throughput: a
+            // generation run writes tens of thousands of lines. Both default to the noisy
+            // setting, because most runs are looking for a fault; pass -PlogLevel=info
+            // -Pc2meDebug=false when the run is a measurement.
+            property 'forge.logging.console.level', (project.findProperty('logLevel') ?: 'debug')
             // C2ME's own debug switches are read from system properties.
-            property 'c2me.debug', 'true'
+            property 'c2me.debug', (project.findProperty('c2meDebug') ?: 'true')
             // Forward any c2me.* property given to Gradle into the game JVM, which is a
             // separate process and does not otherwise inherit them.
             System.properties.each { k, v ->

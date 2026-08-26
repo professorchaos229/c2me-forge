@@ -64,6 +64,9 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private final TheChunkSystem chunkSystem;
     private final ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder;
     private NewChunkStatus deferredStatus = null;
+    private final Object saveFutureLock = new Object();
+    private ChunkAccess lastSaveChunk = null;
+    private CompletableFuture<ChunkAccess> lastSaveFuture = null;
     private NewChunkStatus loadedDeferredStatus = null;
 
     public NewChunkHolderVanillaInterface(TheChunkSystem chunkSystem, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder, LevelHeightAccessor world, LevelLightEngine lightingProvider, ChunkHolder.PlayerProvider playersWatchingChunkProvider) {
@@ -370,11 +373,31 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
      * <p>The vanilla periodic save is left to run rather than suppressed, matching upstream:
      * both it and the new system's own save go through the same IOWorker, which orders writes per
      * chunk position.
+     *
+     * <p>The future is cached per chunk instance rather than built on each call, and that is
+     * load-bearing rather than an optimisation. {@code ChunkMap.saveAllChunks(true)} reads it
+     * twice and compares the two by identity:
+     *
+     * <pre>do { f = holder.getChunkToSave(); ... } while (f != holder.getChunkToSave());</pre>
+     *
+     * <p>which is how vanilla notices the chunk was replaced underneath it mid-save. Returning a
+     * fresh CompletableFuture each call makes that condition permanently true, and the server
+     * thread spins there forever -- `save-all flush` never returns, the tick loop reports
+     * hundreds of seconds behind, and nothing is logged because nothing has failed. It only
+     * shows while chunks are still resident, so an ordinary shutdown, which unloads everything
+     * first and leaves the list empty, misses it entirely.
      */
     @Override
     public CompletableFuture<ChunkAccess> getChunkToSave() {
         final ChunkState state = this.newHolder.getItem().get();
-        return CompletableFuture.completedFuture(state != null ? state.chunk() : null);
+        final ChunkAccess chunk = state != null ? state.chunk() : null;
+        synchronized (this.saveFutureLock) {
+            if (this.lastSaveFuture == null || this.lastSaveChunk != chunk) {
+                this.lastSaveChunk = chunk;
+                this.lastSaveFuture = CompletableFuture.completedFuture(chunk);
+            }
+            return this.lastSaveFuture;
+        }
     }
 
 
