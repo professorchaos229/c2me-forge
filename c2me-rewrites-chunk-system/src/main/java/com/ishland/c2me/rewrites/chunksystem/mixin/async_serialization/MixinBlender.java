@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(Blender.class)
 public class MixinBlender {
 
-    @Redirect(method = "getBlender", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/WorldGenRegion;needsBlending(Lnet/minecraft/util/math/ChunkPos;I)Z"))
+    @Redirect(method = "getBlender", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelGenRegion;needsBlending(Lnet/minecraft/world/level/ChunkPos;I)Z"))
     private static boolean redirectNeedsBlending(WorldGenRegion instance, ChunkPos chunkPos, int checkRadius) {
         return ((ProtoChunkExtension) instance.getChunk(chunkPos.x, chunkPos.z)).getNeedBlending();
     }

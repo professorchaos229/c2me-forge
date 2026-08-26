@@ -38,7 +38,7 @@ java {
 ext.moduleProjects = [
         ':c2me-base',
         ':c2me-opts-dfc',
-        // ':c2me-rewrites-chunk-system',
+        ':c2me-rewrites-chunk-system',
         // ':c2me-opts-natives-math',
         ':c2me-opts-accel-gpu',
         ':c2me-opts-math',

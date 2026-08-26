@@ -51,12 +51,12 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.collection.BoundedRegionArray;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.BoundedRegionArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.world.chunk.AbstractChunkHolder;
-import net.minecraft.world.chunk.ChunkGenerationSteps;
+import net.minecraft.server.level.ChunkHolder;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.ChunkGenerationSteps;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -118,7 +118,7 @@ public class ServerBlockTicking extends NewChunkStatus {
         final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
         ChunkPos pos = context.holder().getKey();
 
-        BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x, pos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+        BoundedRegionArray<ChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x, pos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
         Supplier<WorldGenRegion> chunkRegionSupplier = Suppliers.memoize(() -> new WorldGenRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.LIGHT), chunk));
 
         int total = 0;

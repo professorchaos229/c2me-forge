@@ -48,18 +48,18 @@ public class MixinChunkSerializer {
 
     @Shadow @Final private static Logger LOGGER;
 
-    @Redirect(method = "deserialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/poi/PoiManager;initForPalette(Lnet/minecraft/util/math/SectionPos;Lnet/minecraft/world/chunk/LevelChunkSection;)V"))
+    @Redirect(method = "deserialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/poi/PoiManager;initForPalette(Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/LevelChunkSection;)V"))
     private static void onPoiStorageInitForPalette(PoiManager instance, SectionPos chunkSectionPos, LevelChunkSection chunkSection) {
         ChunkIoMainThreadTaskUtils.executeMain(() -> instance.initForPalette(chunkSectionPos, chunkSection));
     }
 
-    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/ChunkAccess;getBlockEntityPositions()Ljava/util/Set;"))
+    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccessAccess;getBlockEntityPositions()Ljava/util/Set;"))
     private static Set<BlockPos> onChunkGetBlockEntityPositions(ChunkAccess chunk) {
         final AsyncSerializationManager.Scope scope = AsyncSerializationManager.getScope(chunk.getPos());
         return scope != null ? scope.blockEntities.keySet() : chunk.getBlockEntityPositions();
     }
 
-    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/ChunkAccess;getPackedBlockEntityNbt(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/registry/HolderLookup$WrapperLookup;)Lnet/minecraft/nbt/CompoundTag;"))
+    @Redirect(method = "serialize", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkAccessAccess;getPackedBlockEntityNbt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/HolderLookup$WrapperLookup;)Lnet/minecraft/nbt/CompoundTag;"))
     private static CompoundTag onChunkGetPackedBlockEntityNbt(ChunkAccess chunk, BlockPos pos, HolderLookup.WrapperLookup wrapperLookup) {
         final AsyncSerializationManager.Scope scope = AsyncSerializationManager.getScope(chunk.getPos());
         if (scope == null) return chunk.getPackedBlockEntityNbt(pos, wrapperLookup);

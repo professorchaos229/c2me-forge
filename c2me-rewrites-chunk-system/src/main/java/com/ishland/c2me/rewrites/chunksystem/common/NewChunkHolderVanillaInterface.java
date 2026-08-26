@@ -35,15 +35,15 @@ import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.world.OptionalChunk;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.util.collection.BoundedRegionArray;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.BoundedRegionArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.chunk.AbstractChunkHolder;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.chunk.ChunkGenerationStep;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.ChunkGenerationStep;
 import net.minecraft.world.chunk.ChunkLoader;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -451,7 +451,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     }
 
     @Override
-    protected CompletableFuture<OptionalChunk<ChunkAccess>> generate(ChunkGenerationStep step, ChunkMap chunkLoadingManager, BoundedRegionArray<AbstractChunkHolder> chunks) {
+    protected CompletableFuture<OptionalChunk<ChunkAccess>> generate(ChunkGenerationStep step, ChunkMap chunkLoadingManager, BoundedRegionArray<ChunkHolder> chunks) {
         throw new UnsupportedOperationException();
     }
 

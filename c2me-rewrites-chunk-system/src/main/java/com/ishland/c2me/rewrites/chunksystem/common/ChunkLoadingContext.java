@@ -28,9 +28,9 @@ import com.ishland.c2me.base.common.scheduler.SchedulingManager;
 import com.ishland.flowsched.scheduler.ItemHolder;
 import com.ishland.flowsched.scheduler.KeyStatusPair;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.util.collection.BoundedRegionArray;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.BoundedRegionArray;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.chunk.AbstractChunkHolder;
+import net.minecraft.server.level.ChunkHolder;
 
 public record ChunkLoadingContext(
         ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> holder,

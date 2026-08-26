@@ -50,7 +50,7 @@ public class MixinChunkHolder {
 
     @Shadow private CompletableFuture<?> savingFuture;
 
-    @WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkHolder;setLevel(I)V"))
+    @WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;setLevel(I)V"))
     private boolean noopSetLevel(ChunkHolder instance, int level) {
         //noinspection ConstantValue
         return !((Object) this instanceof NewChunkHolderVanillaInterface);

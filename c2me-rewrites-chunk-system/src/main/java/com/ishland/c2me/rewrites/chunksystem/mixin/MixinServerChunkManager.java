@@ -69,7 +69,7 @@ public abstract class MixinServerChunkManager {
 
     @Shadow public abstract int getLoadedChunkCount();
 
-    @Inject(method = "getChunk(IILnet/minecraft/world/chunk/ChunkStatus;Z)Lnet/minecraft/world/chunk/ChunkAccess;", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getChunk(IILnet/minecraft/world/level/chunk/ChunkStatus;Z)Lnet/minecraft/world/level/chunk/ChunkAccessAccess;", at = @At("HEAD"), cancellable = true)
     private void shortcutGetChunk(int x, int z, ChunkStatus leastStatus, boolean create, CallbackInfoReturnable<ChunkAccess> cir) {
         if (Thread.currentThread() != this.serverThread) {
             final ChunkHolder holder = this.getChunkHolder(ChunkPos.toLong(x, z));
@@ -85,12 +85,12 @@ public abstract class MixinServerChunkManager {
         }
     }
 
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerChunkCache;updateChunks()Z", shift = At.Shift.AFTER))
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;updateChunks()Z", shift = At.Shift.AFTER))
     private void updateHolderMapAfterTick(CallbackInfo ci) {
         ((IThreadedAnvilChunkStorage) this.chunkLoadingManager).invokeUpdateHolderMap();
     }
 
-    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkMap;updateHolderMap()Z"))
+    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;updateHolderMap()Z"))
     private boolean disableUpdateHolderMapOnTask(ChunkMap instance, Operation<Boolean> original) { // holder map only used for compatibility layer
         if (System.nanoTime() - c2me$lastHolderUpdate > 50_000_000L) { // 50ms
             c2me$lastHolderUpdate = System.nanoTime();
@@ -99,7 +99,7 @@ public abstract class MixinServerChunkManager {
         return false;
     }
 
-    @Redirect(method = "isMissingForLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkHolder;getLevel()I"))
+    @Redirect(method = "isMissingForLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getLevel()I"))
     private int replaceLevel(ChunkHolder instance) {
         return ((IChunkSystemAccess) this.chunkLoadingManager).c2me$getTheChunkSystem().vanillaIf$getManagedLevel(instance.getPos().toLong());
     }
@@ -113,7 +113,7 @@ public abstract class MixinServerChunkManager {
         return Integer.toString(((IChunkSystemAccess) this.chunkLoadingManager).c2me$getTheChunkSystem().itemCount()) + ", " + Integer.toString(this.getLoadedChunkCount());
     }
 
-    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager;update(Lnet/minecraft/server/world/ChunkMap;)Z"))
+    @WrapOperation(method = "updateChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;update(Lnet/minecraft/server/level/ChunkMap;)Z"))
     private boolean consolidateSchedules(DistanceManager instance, ChunkMap completablefuture, Operation<Boolean> original) {
         ArrayDeque<Runnable> runnables;
         return ScopedValueEmulation

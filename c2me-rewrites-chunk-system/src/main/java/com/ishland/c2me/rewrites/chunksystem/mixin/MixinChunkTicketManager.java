@@ -63,7 +63,7 @@ public abstract class MixinChunkTicketManager {
             mixin = "com.ishland.vmp.mixins.ticketsystem.ticketpropagator.MixinChunkTicketManager",
             name = "tickTickets"
     )
-    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ChunkHolder;getLevel()I"), require = 0)
+    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getLevel()I"), require = 0)
     private int fakeLevel(ChunkHolder instance) {
         return Integer.MAX_VALUE;
     }
@@ -73,7 +73,7 @@ public abstract class MixinChunkTicketManager {
             mixin = "com.ishland.vmp.mixins.ticketsystem.ticketpropagator.MixinChunkTicketManager",
             name = "tickTickets"
     )
-    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager;getChunkHolder(J)Lnet/minecraft/server/world/ChunkHolder;"), require = 0)
+    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;getChunkHolder(J)Lnet/minecraft/server/level/ChunkHolder;"), require = 0)
     private ChunkHolder fakeLevel(DistanceManager instance, long l) {
         return null;
     }
@@ -83,12 +83,12 @@ public abstract class MixinChunkTicketManager {
             mixin = "com.ishland.vmp.mixins.ticketsystem.ticketpropagator.MixinChunkTicketManager",
             name = "tickTickets"
     )
-    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "FIELD", target = "Lnet/minecraft/server/world/ChunkLevels;INACCESSIBLE:I", opcode = Opcodes.GETSTATIC, ordinal = 0), require = 0)
+    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "FIELD", target = "Lnet/minecraft/server/level/ChunkLevel;INACCESSIBLE:I", opcode = Opcodes.GETSTATIC, ordinal = 0), require = 0)
     private int fakeLevel() {
         return Integer.MAX_VALUE - 1;
     }
 
-    @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Ljava/util/List;Ljava/util/concurrent/Executor;I)Lnet/minecraft/server/world/ChunkTaskPriorityQueueSorter;"))
+    @WrapOperation(method = "<init>", at = @At(value = "NEW", target = "(Ljava/util/List;Ljava/util/concurrent/Executor;I)Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter;"))
     private ChunkTaskPriorityQueueSorter syncPlayerTickets(List actors, Executor executor, int maxQueues, Operation<ChunkTaskPriorityQueueSorter> original) {
         if (Config.syncPlayerTickets) {
             return original.call(actors, (Executor) Runnable::run, maxQueues); // improve player ticket consistency
@@ -97,7 +97,7 @@ public abstract class MixinChunkTicketManager {
         }
     }
 
-    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/DistanceManager$TicketDistanceLevelPropagator;update(I)I", shift = At.Shift.AFTER))
+    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$TicketDistanceLevelPropagator;update(I)I", shift = At.Shift.AFTER))
     private void postTicketPropagator(ChunkMap chunkLoadingManager, CallbackInfoReturnable<Boolean> cir) {
         if (this.distanceFromTicketTracker != null) { // ignore if replaced
             Long2IntLinkedOpenHashMap updates = ((TicketDistanceLevelPropagatorExtension) this.distanceFromTicketTracker).c2me$getTicketLevelUpdates();

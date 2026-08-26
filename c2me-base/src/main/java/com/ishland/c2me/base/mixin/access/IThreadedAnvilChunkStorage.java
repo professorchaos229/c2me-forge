@@ -32,6 +32,8 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,6 +68,15 @@ public interface IThreadedAnvilChunkStorage {
 
     @Accessor("lightEngine")
     ThreadedLevelLightEngine getLightingProvider();
+
+    // 1.21 hands generation a WorldGenContext holding these together. 1.20.1 has no such
+    // object -- ChunkStatus.generate takes them as separate arguments -- so the chunk system
+    // assembles its own from these.
+    @Accessor("generator")
+    ChunkGenerator getChunkGenerator();
+
+    @Accessor("structureTemplateManager")
+    StructureTemplateManager getStructureTemplateManager();
 
     @Accessor("tickingGenerated")
     AtomicInteger getTotalChunksLoadedCount();

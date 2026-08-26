@@ -43,7 +43,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.util.collection.BoundedRegionArray;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.BoundedRegionArray;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

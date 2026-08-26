@@ -75,7 +75,7 @@ public class MixinWorldChunk implements WorldChunkExtension {
         return (this.world.isClient() || this.c2me$isBlockTicking()) && original.call(pos);
     }
 
-    @ModifyVariable(method = "<init>(Lnet/minecraft/server/world/ServerLevel;Lnet/minecraft/world/chunk/ProtoChunk;Lnet/minecraft/world/chunk/LevelChunk$EntityLoader;)V", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$EntityLoader;)V", at = @At("HEAD"), argsOnly = true)
     private static LevelChunk.EntityLoader injectEntityLoaderFromProtoChunk(final LevelChunk.EntityLoader entityLoader, final ServerLevel world, final ProtoChunk protoChunk, final LevelChunk.EntityLoader unused) {
         List<BlockEntity> blockEntities = new ArrayList<>(protoChunk.getBlockEntities().values());
         return chunk -> {
@@ -89,7 +89,7 @@ public class MixinWorldChunk implements WorldChunkExtension {
         };
     }
 
-    @Redirect(method = "<init>(Lnet/minecraft/server/world/ServerLevel;Lnet/minecraft/world/chunk/ProtoChunk;Lnet/minecraft/world/chunk/LevelChunk$EntityLoader;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/ProtoChunk;getBlockEntities()Ljava/util/Map;"))
+    @Redirect(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$EntityLoader;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ProtoChunk;getBlockEntities()Ljava/util/Map;"))
     private Map<BlockPos, BlockEntity> nukeEarlyBlockEntitiesFromProtoChunk(ProtoChunk instance) {
         return Map.of();
     }

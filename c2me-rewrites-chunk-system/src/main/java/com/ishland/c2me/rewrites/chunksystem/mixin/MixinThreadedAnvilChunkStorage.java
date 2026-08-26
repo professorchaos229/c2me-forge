@@ -107,12 +107,12 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
         return this.getCurrentChunkHolder(pos);
     }
 
-//    @Inject(method = "close", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/poi/PointOfInterestStorage;close()V", shift = At.Shift.AFTER))
+//    @Inject(method = "close", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/village/poi/PoiManager;close()V", shift = At.Shift.AFTER))
 //    private void closeNewSystem(CallbackInfo ci) {
 //        this.newSystem.shutdown();
 //    }
 
-    @Redirect(method = "save(Lnet/minecraft/world/chunk/ChunkAccess;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/chunk/ChunkStatus;getChunkType()Lnet/minecraft/world/chunk/ChunkType;"), require = 0)
+    @Redirect(method = "save(Lnet/minecraft/world/level/chunk/ChunkAccessAccess;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ChunkStatus;getChunkType()Lnet/minecraft/world/level/chunk/ChunkAccessType;"), require = 0)
     private ChunkType alwaysSaveChunk(ChunkStatus instance) {
         return ChunkType.LEVELCHUNK;
     }
