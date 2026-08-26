@@ -34,6 +34,22 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
+// Two modules ship unit tests (notickvd's chunk iterators, chunk-serializer's NBT reader).
+// Upstream gets JUnit from Loom's defaults; ForgeGradle provides nothing, so it is declared
+// here for every subproject rather than in the two that happen to need it today.
+subprojects {
+    afterEvaluate {
+        if (file("src/test/java").exists()) {
+            dependencies {
+                testImplementation platform('org.junit:junit-bom:5.10.2')
+                testImplementation 'org.junit.jupiter:junit-jupiter'
+                testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+            }
+            tasks.named('test', Test).configure { useJUnitPlatform() }
+        }
+    }
+}
+
 // Modules are added here as they are ported; must mirror settings.gradle.
 ext.moduleProjects = [
         ':c2me-base',
@@ -53,6 +69,7 @@ ext.moduleProjects = [
         ':c2me-fixes-worldgen-threading-issues',
         ':c2me-opts-worldgen-vanilla',
         ':c2me-opts-scheduling',
+        ':c2me-notickvd',
 ]
 
 minecraft {

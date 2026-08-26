@@ -26,26 +26,22 @@ package com.ishland.c2me.notickvd.common.iterators;
 
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import net.minecraft.Bootstrap;
-import net.minecraft.SharedConstants;
-import net.minecraft.block.entity.SkullBlockEntity;
-import net.minecraft.component.type.ProfileComponent;
 import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class TestIterators {
 
     private static final int RADIUS = 256;
 
-    @BeforeAll
-    public static void setup() {
-        SharedConstants.createGameVersion();
-        Bootstrap.initialize();
-    }
+    /*
+     * Upstream boots SharedConstants and Bootstrap here. That is not needed and does not work:
+     * Forge's SharedConstants.tryDetectVersion fails outside a launched game (NoSuchMethodException
+     * from its reflective version lookup), and these tests do not need it -- SpiralIterator and
+     * ChunkIterator are arithmetic over ChunkPos, which touches no registry.
+     */
 
     @Test
     public void testSpiral() {

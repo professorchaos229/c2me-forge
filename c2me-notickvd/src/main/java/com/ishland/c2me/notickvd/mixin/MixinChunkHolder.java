@@ -26,7 +26,7 @@ package com.ishland.c2me.notickvd.mixin;
 
 import com.ishland.c2me.base.common.theinterface.IFastChunkHolder;
 import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.world.OptionalChunk;
+import com.mojang.datafixers.util.Either;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -38,14 +38,17 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(ChunkHolder.class)
 public abstract class MixinChunkHolder {
 
-    @Shadow public abstract CompletableFuture<OptionalChunk<LevelChunk>> getAccessibleFuture();
+    @Shadow public abstract CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getFullChunkFuture();
 
-    @Redirect(method = {"markForBlockUpdate", "markForLightUpdate", "getPostProcessedChunk"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getWorldChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"), require = 3)
+    @Redirect(// Two targets, not upstream's three. Its third, getPostProcessedChunk, is 1.20.1's
+    // getFullChunk -- which already reads the full-chunk future rather than getTickingChunk,
+    // so it needs no redirect and has no call here to redirect.
+    method = {"blockChanged", "sectionLightChanged"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getTickingChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"), require = 2)
     private LevelChunk redirectWorldChunk(ChunkHolder chunkHolder) {
         if (this instanceof IFastChunkHolder fastChunkHolder) {
             return fastChunkHolder.c2me$immediateWorldChunk();
         } else {
-            return this.getAccessibleFuture().getNow(ChunkHolder.UNLOADED_WORLD_CHUNK).orElse(null);
+            return this.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null);
         }
     }
 

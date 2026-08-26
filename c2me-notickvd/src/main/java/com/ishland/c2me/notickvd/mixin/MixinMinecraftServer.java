@@ -38,12 +38,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MinecraftServer.class)
 public abstract class MixinMinecraftServer {
 
-    @Shadow public abstract Iterable<ServerLevel> getWorlds();
+    @Shadow public abstract Iterable<ServerLevel> getAllLevels();
 
-    @Inject(method = "shutdown", at = @At(value = "INVOKE_STRING", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", args = "ldc=Saving worlds"))
+    @Inject(method = "stopServer", at = @At(value = "INVOKE_STRING", target = "Lorg/slf4j/Logger;info(Ljava/lang/String;)V", args = "ldc=Saving worlds"))
     private void stopNoTickVD(CallbackInfo ci) {
-        for (ServerLevel world : this.getWorlds()) {
-            ((ChunkLevelManagerExtension) world.getChunkSource().chunkLoadingManager.getTicketManager()).c2me$closeNoTickVD();
+        for (ServerLevel world : this.getAllLevels()) {
+            ((ChunkLevelManagerExtension) world.getChunkSource().chunkMap.getDistanceManager()).c2me$closeNoTickVD();
         }
     }
 

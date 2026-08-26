@@ -31,10 +31,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-@Mixin(DistanceManager.NearbyChunkTicketUpdater.class)
+@Mixin(DistanceManager.PlayerTicketTracker.class)
 public abstract class MixinChunkLevelManagerNearbyChunkTicketUpdater {
 
-    @ModifyVariable(method = "setWatchDistance", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "updateViewDistance", at = @At("HEAD"), argsOnly = true)
     private int clampViewDistance(int watchDistance) {
         return Mth.clamp(watchDistance, 0, ((IChunkLevelManagerDistanceFromNearestPlayerTracker) this).getMaxDistance());
     }

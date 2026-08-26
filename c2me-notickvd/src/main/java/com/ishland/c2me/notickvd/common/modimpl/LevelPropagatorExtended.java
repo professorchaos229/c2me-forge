@@ -29,7 +29,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongList;
 import net.minecraft.util.Mth;
-import net.minecraft.world.chunk.light.PendingUpdateQueue;
+import net.minecraft.world.level.lighting.LeveledPriorityQueue;
 
 import java.util.function.LongPredicate;
 
@@ -37,7 +37,7 @@ public abstract class LevelPropagatorExtended {
 	public static final long MARKER = Long.MAX_VALUE;
 	public static final int MAX_LEVEL = (1 << 30) - 1; // must be 2^n - 1
 	protected final int levelCount;
-	private final PendingUpdateQueue pendingUpdateQueue;
+	private final LeveledPriorityQueue pendingUpdateQueue;
 	private final Long2IntMap pendingUpdates;
 	private volatile boolean hasPendingUpdates;
 
@@ -46,7 +46,7 @@ public abstract class LevelPropagatorExtended {
 			throw new IllegalArgumentException("Level count must be < %d.".formatted(MAX_LEVEL - 1));
 		} else {
 			this.levelCount = levelCount;
-			this.pendingUpdateQueue = new PendingUpdateQueue(levelCount, expectedLevelSize);
+			this.pendingUpdateQueue = new LeveledPriorityQueue(levelCount, expectedLevelSize);
 			this.pendingUpdates = new Long2IntOpenHashMap(expectedTotalSize, 0.5F) {
 				@Override
 				protected void rehash(int newN) {
@@ -64,7 +64,7 @@ public abstract class LevelPropagatorExtended {
 		if (i != MAX_LEVEL) {
 			int j = this.getLevel(id);
 			int k = this.calculateLevel(j, i);
-			this.pendingUpdateQueue.remove(id, k, this.levelCount);
+			this.pendingUpdateQueue.dequeue(id, k, this.levelCount);
 			this.hasPendingUpdates = !this.pendingUpdateQueue.isEmpty();
 		}
 	}
@@ -112,13 +112,13 @@ public abstract class LevelPropagatorExtended {
 			if (currentLevel != j) {
 				int l = this.calculateLevel(currentLevel, j);
 				if (k != l && !bl) {
-					this.pendingUpdateQueue.remove(id, k, l);
+					this.pendingUpdateQueue.dequeue(id, k, l);
 				}
 
 				this.pendingUpdateQueue.enqueue(id, l);
 				this.pendingUpdates.put(id, j);
 			} else if (!bl) {
-				this.pendingUpdateQueue.remove(id, k, this.levelCount);
+				this.pendingUpdateQueue.dequeue(id, k, this.levelCount);
 				this.pendingUpdates.remove(id);
 			}
 		}
@@ -154,7 +154,7 @@ public abstract class LevelPropagatorExtended {
 		} else {
 			while(!this.pendingUpdateQueue.isEmpty() && maxSteps > 0) {
 				--maxSteps;
-				long l = this.pendingUpdateQueue.dequeue();
+				long l = this.pendingUpdateQueue.removeFirstLong();
 				int i = Mth.clamp(this.getLevel(l), 0, this.levelCount - 1);
 				int j = this.pendingUpdates.remove(l) & MAX_LEVEL;
 				if (j < i) {

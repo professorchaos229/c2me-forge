@@ -40,12 +40,12 @@ public class MixinServerChunkManager {
             mixin = "me.wesley1808.servercore.mixin.optimizations.ticking.chunk.broadcast.ServerChunkCacheMixin",
             name = "servercore$broadcastChanges"
     )
-    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getWorldChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"), require = 0)
+    @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getTickingChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"), require = 0)
     private LevelChunk includeAccessibleChunks(ChunkHolder instance) {
         if (instance instanceof IFastChunkHolder fastChunkHolder) {
             return fastChunkHolder.c2me$immediateWorldChunk();
         } else {
-            return instance.getAccessibleFuture().getNow(ChunkHolder.UNLOADED_WORLD_CHUNK).orElse(null);
+            return instance.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null);
         }
     }
 

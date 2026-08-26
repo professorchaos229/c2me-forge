@@ -28,6 +28,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.TickingTracker;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.util.SortedArraySet;
@@ -49,5 +50,9 @@ public interface IChunkLevelManager {
 
     @Accessor("playerTicketManager")
     DistanceManager.PlayerTicketTracker getNearbyChunkTicketUpdater();
+
+    /** Yarn's SimulationDistanceLevelPropagator; 1.20.1 calls the same tracker tickingTicketsTracker. */
+    @Accessor("tickingTicketsTracker")
+    TickingTracker getSimulationDistanceLevelPropagator();
 
 }

@@ -24,7 +24,6 @@
 
 package com.ishland.c2me.notickvd.mixin;
 
-import com.ishland.c2me.base.mixin.access.IThreadedAnvilChunkStorageLevelManager;
 import com.ishland.c2me.notickvd.common.ChunkLevelManagerExtension;
 import com.ishland.c2me.notickvd.common.NoTickSystem;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,40 +43,53 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(DistanceManager.class)
 public class MixinChunkTicketManager implements ChunkLevelManagerExtension {
 
-    @Shadow @Final private DistanceManager.NearbyChunkTicketUpdater nearbyChunkTicketUpdater;
+    @Shadow @Final private DistanceManager.PlayerTicketTracker playerTicketManager;
 
     @Unique
     private NoTickSystem noTickSystem;
 
-    @Inject(method = "<init>", at = @At("RETURN"))
-    private void onInit(CallbackInfo ci) {
-        this.noTickSystem = new NoTickSystem(((IThreadedAnvilChunkStorageLevelManager) this).c2me$getSuperClass());
+    /*
+     * ChunkMap's constructor assigns its DistanceManager and then calls setViewDistance before it
+     * returns, so updatePlayerTickets below runs while the NoTickSystem does not exist yet -- it
+     * needs the fully-built ChunkMap, which is what this whole reversal was for. The requested
+     * distance is remembered and applied the moment the system arrives.
+     */
+    @Unique
+    private int c2me$pendingNoTickViewDistance = -1;
+
+    @Override
+    public void c2me$setNoTickSystem(Object noTickSystem) {
+        this.noTickSystem = (NoTickSystem) noTickSystem;
+        if (this.c2me$pendingNoTickViewDistance >= 0) {
+            this.noTickSystem.setNoTickViewDistance(this.c2me$pendingNoTickViewDistance);
+            this.c2me$pendingNoTickViewDistance = -1;
+        }
     }
 
-    @Inject(method = "handleChunkEnter", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$DistanceFromNearestPlayerTracker;updateLevel(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "addPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$FixedPlayerDistanceChunkTracker;update(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
     private void onHandleChunkEnter(SectionPos pos, ServerPlayer player, CallbackInfo ci) {
-        this.noTickSystem.addPlayerSource(pos.toChunkPos());
+        this.noTickSystem.addPlayerSource(pos.chunk());
     }
 
-    @Inject(method = "handleChunkLeave", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$DistanceFromNearestPlayerTracker;updateLevel(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "removePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$FixedPlayerDistanceChunkTracker;update(JIZ)V", ordinal = 0, shift = At.Shift.AFTER))
     private void onHandleChunkLeave(SectionPos pos, ServerPlayer player, CallbackInfo ci) {
-        this.noTickSystem.removePlayerSource(pos.toChunkPos());
+        this.noTickSystem.removePlayerSource(pos.chunk());
     }
 
-    @Inject(method = "update", at = @At("HEAD"))
+    @Inject(method = "runAllUpdates", at = @At("HEAD"))
     private void beforeTick(ChunkMap chunkStorage, CallbackInfoReturnable<Boolean> cir) {
         this.noTickSystem.beforeTicketTicks();
     }
 
-    @Inject(method = "update", at = @At("RETURN"))
+    @Inject(method = "runAllUpdates", at = @At("RETURN"))
     private void onTick(ChunkMap chunkStorage, CallbackInfoReturnable<Boolean> cir) {
         this.noTickSystem.afterTicketTicks();
         this.noTickSystem.tick();
     }
 
-    @Inject(method = "setSimulationDistance", at = @At("HEAD"))
+    @Inject(method = "updateSimulationDistance", at = @At("HEAD"))
     public void mapSimulationDistance(int simulationDistance, CallbackInfo ci) {
-        this.nearbyChunkTicketUpdater.setWatchDistance(simulationDistance);
+        this.playerTicketManager.updateViewDistance(simulationDistance);
     }
 
     /**
@@ -85,7 +97,11 @@ public class MixinChunkTicketManager implements ChunkLevelManagerExtension {
      * @reason remap setWatchDistance to no-tick one
      */
     @Overwrite
-    public void setWatchDistance(int viewDistance) {
+    protected void updatePlayerTickets(int viewDistance) {
+        if (this.noTickSystem == null) {
+            this.c2me$pendingNoTickViewDistance = viewDistance + 1;
+            return;
+        }
         this.noTickSystem.setNoTickViewDistance(viewDistance + 1);
     }
 

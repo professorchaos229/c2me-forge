@@ -43,7 +43,7 @@ import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectBidirectionalIterator;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import net.minecraft.server.world.ChunkTicketType;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
@@ -58,13 +58,13 @@ public class PlayerNoTickLoader {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public static final ItemTicket.TicketType TICKET_TYPE = new ItemTicket.TicketType("c2me:notickvd");
-    public static final ChunkTicketType<ChunkPos> VANILLA_TICKET_TYPE = ChunkTicketType.create("c2me_notickvd", Comparator.comparingLong(ChunkPos::toLong)); // loading
+    public static final TicketType<ChunkPos> VANILLA_TICKET_TYPE = TicketType.create("c2me_notickvd", Comparator.comparingLong(ChunkPos::toLong)); // loading
 
     private final ChunkMap tacs;
     private final NoTickSystem noTickSystem;
     private final Long2ReferenceLinkedOpenHashMap<ChunkIterator> iterators = new Long2ReferenceLinkedOpenHashMap<>();
     private final LongSet managedChunks = new LongLinkedOpenHashSet();
-    private final LongFunction<ChunkIterator> createFunction = pos -> new SpiralIterator(ChunkPos.getPackedX(pos), ChunkPos.getPackedZ(pos), this.viewDistance);
+    private final LongFunction<ChunkIterator> createFunction = pos -> new SpiralIterator(ChunkPos.getX(pos), ChunkPos.getZ(pos), this.viewDistance);
     private final ReferenceArrayList<CompletableFuture<Void>> chunkLoadFutures = new ReferenceArrayList<>();
     private final AtomicBoolean closing = new AtomicBoolean(false);
 
@@ -113,8 +113,8 @@ public class PlayerNoTickLoader {
             ObjectBidirectionalIterator<Long2ReferenceMap.Entry<ChunkIterator>> iteratorIterator = this.iterators.long2ReferenceEntrySet().fastIterator();
             while (chunkIterator.hasNext()) {
                 long pos = chunkIterator.nextLong();
-                int packedX = ChunkPos.getPackedX(pos);
-                int packedZ = ChunkPos.getPackedZ(pos);
+                int packedX = ChunkPos.getX(pos);
+                int packedZ = ChunkPos.getZ(pos);
 
                 boolean isUsed = false;
                 if (iteratorIterator.hasNext()) {
@@ -145,7 +145,7 @@ public class PlayerNoTickLoader {
         while (iterator.hasNext()) {
             long pos = iterator.nextLong();
 
-            this.removeTicket0(ChunkPos.getPackedX(pos), ChunkPos.getPackedZ(pos));
+            this.removeTicket0(ChunkPos.getX(pos), ChunkPos.getZ(pos));
 
             iterator.remove();
         }
@@ -208,7 +208,7 @@ public class PlayerNoTickLoader {
                 NewChunkStatus.SERVER_ACCESSIBLE_CHUNK_SENDING,
                 null
         );
-        this.noTickSystem.mainBeforeTicketTicks.add(() -> this.tacs.getTicketManager().addTicketWithLevel(VANILLA_TICKET_TYPE, pos, 33, pos));
+        this.noTickSystem.mainBeforeTicketTicks.add(() -> this.tacs.getDistanceManager().addTicket(VANILLA_TICKET_TYPE, pos, 33, pos));
         return holder.getFutureForStatus(NewChunkStatus.SERVER_ACCESSIBLE);
     }
 
@@ -220,7 +220,7 @@ public class PlayerNoTickLoader {
                 pos,
                 NewChunkStatus.SERVER_ACCESSIBLE_CHUNK_SENDING
         );
-        this.noTickSystem.mainBeforeTicketTicks.add(() -> this.tacs.getTicketManager().removeTicketWithLevel(VANILLA_TICKET_TYPE, pos, 33, pos));
+        this.noTickSystem.mainBeforeTicketTicks.add(() -> this.tacs.getDistanceManager().removeTicket(VANILLA_TICKET_TYPE, pos, 33, pos));
     }
 
     public long getPendingLoadsCount() {

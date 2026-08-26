@@ -24,15 +24,34 @@
 
 package com.ishland.c2me.notickvd.common;
 
-import com.ishland.c2me.base.common.config.ModStatuses;
 import com.ishland.c2me.notickvd.ModuleEntryPoint;
-import net.fabricmc.api.ModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-public class NoTickVDInitializer implements ModInitializer {
-    @Override
-    public void onInitialize() {
-        if (ModuleEntryPoint.enabled && Config.enableExtRenderDistanceProtocol && ModStatuses.fabric_networking_api_v1) {
-            ServerExtNetworking.registerListeners();
+/**
+ * Startup for no-tick view distance.
+ *
+ * <p>Upstream also registers the extended-render-distance protocol here: a custom packet that
+ * tells a client to render further than the server simulates. That is not ported, and cannot be
+ * ported as written. It is built on the 1.20.2 configuration phase and on SyncedClientOptions,
+ * a record 1.20.1 does not have -- 1.20.1 stores the client's options as individual fields on
+ * ServerPlayer and has no configuration-phase handler to attach to. The Fabric API networking
+ * calls would need replacing with a Forge channel as well.
+ *
+ * <p>No-tick view distance itself -- keeping chunks loaded past simulation distance without
+ * ticking them, which is what the module is for -- is unaffected. Only the protocol that raises
+ * a client's own render distance to match is missing, so a client sees as far as its own
+ * setting allows. The config option is kept and warns rather than silently doing nothing.
+ */
+public class NoTickVDInitializer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(NoTickVDInitializer.class);
+
+    public static void onInitialize() {
+        if (ModuleEntryPoint.enabled && Config.enableExtRenderDistanceProtocol) {
+            LOGGER.warn("notickvd: enableExtRenderDistanceProtocol is set, but the extended "
+                    + "render distance protocol is not available on 1.20.1 -- it needs the "
+                    + "configuration phase added in 1.20.2. No-tick view distance is unaffected.");
         }
     }
 }

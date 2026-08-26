@@ -48,20 +48,20 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(ServerChunkCache.class)
 public class MixinServerChunkManager {
 
-    @Shadow @Final public ChunkMap chunkLoadingManager;
+    @Shadow @Final public ChunkMap chunkMap;
 
-    @WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;iterateEntities()Ljava/lang/Iterable;"))
+    @WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getAllEntities()Ljava/lang/Iterable;"))
     private Iterable<Entity> redirectIterateEntities(ServerLevel serverWorld, Operation<Iterable<Entity>> op) {
-        Long2ByteMap trackedChunks = ((ISimulationDistanceLevelPropagator) ((IChunkLevelManager) this.chunkLoadingManager.getTicketManager()).getSimulationDistanceLevelPropagator()).getLevels();
-        return new FilteringIterable<>(op.call(serverWorld), entity -> trackedChunks.containsKey(entity.getChunkPos().toLong()));
+        Long2ByteMap trackedChunks = ((ISimulationDistanceLevelPropagator) ((IChunkLevelManager) this.chunkMap.getDistanceManager()).getSimulationDistanceLevelPropagator()).getLevels();
+        return new FilteringIterable<>(op.call(serverWorld), entity -> trackedChunks.containsKey(entity.chunkPosition().toLong()));
     }
 
-    @Redirect(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getWorldChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"))
+    @Redirect(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getTickingChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"))
     private LevelChunk broadcastBorderChunks(ChunkHolder instance) {
         if (instance instanceof IFastChunkHolder fastChunkHolder) {
             return fastChunkHolder.c2me$immediateWorldChunk();
         } else {
-            return instance.getAccessibleFuture().getNow(ChunkHolder.UNLOADED_WORLD_CHUNK).orElse(null);
+            return instance.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null);
         }
     }
 

@@ -28,8 +28,8 @@ import com.ishland.c2me.notickvd.common.Config;
 import com.llamalad7.mixinextras.injector.WrapWithCondition;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.world.OptionalChunk;
-import net.minecraft.server.world.PlayerChunkWatchingManager;
+import com.mojang.datafixers.util.Either;
+import net.minecraft.server.level.PlayerMap;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.util.thread.BlockableEventLoop;
@@ -41,7 +41,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.ishland.c2me.notickvd.common.ChunkLevelManagerExtension;
+import com.ishland.c2me.notickvd.common.NoTickSystem;
+import net.minecraft.server.level.PlayerMap;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -49,20 +53,40 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(ChunkMap.class)
 public abstract class MixinThreadedAnvilChunkStorage {
 
-    @Shadow public abstract List<ServerPlayer> getPlayersWatchingChunk(ChunkPos chunkPos, boolean onlyOnWatchDistanceEdge);
+    @Shadow public abstract List<ServerPlayer> getPlayers(ChunkPos chunkPos, boolean onlyOnWatchDistanceEdge);
 
     @Shadow @Final private BlockableEventLoop<Runnable> mainThreadExecutor;
 
-    @Shadow @Final private PlayerChunkWatchingManager playerChunkWatchingManager;
+    @Shadow @Final private PlayerMap playerMap;
+
+    @Shadow @Final private ChunkMap.DistanceManager distanceManager;
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void createNoTickSystem(CallbackInfo ci) {
+        ((ChunkLevelManagerExtension) this.distanceManager)
+                .c2me$setNoTickSystem(new NoTickSystem((ChunkMap) (Object) this));
+    }
 
     @ModifyArg(method = "setViewDistance", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(III)I"), index = 2)
     private int modifyMaxVD(int max) {
         return Config.maxViewDistance;
     }
 
-    @Redirect(method = "getPostProcessedChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getPostProcessedChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"))
+    /*
+     * The point of the module, in one redirect.
+     *
+     * 1.20.1 sends a chunk to a player from updateChunkTracking, and gets it via
+     * ChunkHolder.getTickingChunk() -- which returns null for anything below BLOCK_TICKING. No-tick
+     * view distance keeps chunks loaded past simulation distance precisely so they are *not*
+     * ticking, so vanilla would decline to send exactly the chunks this module exists to show.
+     * Reading the full-chunk future instead sends them.
+     *
+     * Upstream redirects getPostProcessedChunk in a method of the same name; 1.20.1 has neither,
+     * and the equivalent pair is updateChunkTracking / getTickingChunk.
+     */
+    @Redirect(method = "updateChunkTracking", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;getTickingChunk()Lnet/minecraft/world/level/chunk/LevelChunk;"))
     private LevelChunk redirectSendWatchPacketsGetWorldChunk(ChunkHolder chunkHolder) {
-        return chunkHolder.getAccessibleFuture().getNow(ChunkHolder.UNLOADED_WORLD_CHUNK).orElse(null);
+        return chunkHolder.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().orElse(null);
     }
 
 }

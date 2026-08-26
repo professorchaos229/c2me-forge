@@ -25,11 +25,17 @@
 package com.ishland.c2me.base.mixin.access;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
-import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.TickingTracker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(DistanceManager.FixedPlayerDistanceChunkTracker.class)
+/*
+ * Targets TickingTracker, the simulation-distance tracker (Yarn:
+ * SimulationDistanceLevelPropagator), not DistanceManager.FixedPlayerDistanceChunkTracker.
+ * Both declare a `chunks` Long2ByteMap, so pointing this at the wrong one compiles, applies,
+ * and then throws ClassCastException the first time a tick reads it.
+ */
+@Mixin(TickingTracker.class)
 public interface ISimulationDistanceLevelPropagator {
 
     @Accessor("chunks")

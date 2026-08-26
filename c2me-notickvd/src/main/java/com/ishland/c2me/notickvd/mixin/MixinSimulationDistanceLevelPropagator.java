@@ -24,12 +24,12 @@
 
 package com.ishland.c2me.notickvd.mixin;
 
-import net.minecraft.server.level.DistanceManager$FixedPlayerDistanceChunkTracker;
+import net.minecraft.server.level.TickingTracker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
-@Mixin(DistanceManager$FixedPlayerDistanceChunkTracker.class)
+@Mixin(TickingTracker.class)
 public class MixinSimulationDistanceLevelPropagator {
 
     @ModifyConstant(method = "<init>", constant = {@Constant(intValue = 34), @Constant(intValue = 33)}, require = 2)
@@ -37,7 +37,7 @@ public class MixinSimulationDistanceLevelPropagator {
         return constant + 1;
     }
 
-    @ModifyConstant(method = "getLevel(Lnet/minecraft/util/SortedArraySet;)I", constant = @Constant(intValue = 34))
+    @ModifyConstant(method = "getTicketLevelAt(Lnet/minecraft/util/SortedArraySet;)I", constant = @Constant(intValue = 34))
     private int modifyMax1(int constant) {
         return constant + 1;
     }

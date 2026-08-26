@@ -45,15 +45,18 @@ import it.unimi.dsi.fastutil.shorts.ShortListIterator;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
+import org.apache.commons.lang3.mutable.MutableObject;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.collection.BoundedRegionArray;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.BoundedRegionArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.world.chunk.AbstractChunkHolder;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.chunk.ChunkGenerationSteps;
+import com.ishland.c2me.rewrites.chunksystem.common.compat.ChunkGenerationSteps;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -106,20 +109,29 @@ public class MixinServerAccessibleChunkSending {
             ChunkState state = context.holder().getItem().get();
             ChunkPos chunkPos = context.holder().getKey();
 
-            BoundedRegionArray<AbstractChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunkPos.x, chunkPos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
-            WorldGenRegion chunkRegion = new WorldGenRegion(serverWorld, boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL), state.protoChunk());
+            BoundedRegionArray<ChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunkPos.x, chunkPos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
+            // 1.20.1's WorldGenRegion takes a flat neighbour list, the status being generated, and
+            // the write-radius cutoff, rather than 1.21's region-plus-step pair. Nothing here
+            // writes -- the region exists so canPlaceAt has a level to look at -- but the cutoff
+            // is still taken from the step rather than picked, so it stays in step with the
+            // rest of the port if that table changes.
+            WorldGenRegion chunkRegion = new WorldGenRegion(
+                    serverWorld,
+                    boundedRegionArray.toList(ChunkHolder::getLastAvailable),
+                    ChunkStatus.FULL,
+                    Math.max(0, ChunkGenerationSteps.GENERATION.get(ChunkStatus.FULL).blockStateWriteRadius()));
             ChunkAccess chunk = state.chunk();
 
-            ShortList[] postProcessingLists = chunk.getPostProcessingLists();
+            ShortList[] postProcessingLists = chunk.getPostProcessing();
             for (int i = 0; i < postProcessingLists.length; i++) {
                 if (postProcessingLists[i] != null) {
                     for (ShortListIterator iterator = postProcessingLists[i].iterator(); iterator.hasNext(); ) {
                         short short_ = iterator.nextShort();
-                        BlockPos blockPos = ProtoChunk.joinBlockPos(short_, chunk.sectionIndexToCoord(i), chunkPos);
+                        BlockPos blockPos = ProtoChunk.unpackOffsetCoordinates(short_, chunk.getSectionYFromSectionIndex(i), chunkPos);
                         BlockState blockState = chunk.getBlockState(blockPos);
 
                         if (blockState.getBlock() == Blocks.BROWN_MUSHROOM || blockState.getBlock() == Blocks.RED_MUSHROOM) {
-                            if (!blockState.canPlaceAt(chunkRegion, blockPos)) {
+                            if (!blockState.canSurvive(chunkRegion, blockPos)) {
                                 blocksToRemove.add(blockPos);
                             }
                         }
@@ -137,7 +149,7 @@ public class MixinServerAccessibleChunkSending {
                             ChunkState state = context.holder().getItem().get();
                             ChunkAccess chunk = state.chunk();
                             for (BlockPos blockPos : blocksToRemove) {
-                                serverWorld.setBlockState(blockPos, Blocks.AIR.getDefaultState(), Block.NO_REDRAW | Block.FORCE_STATE);
+                                serverWorld.setBlock(blockPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE);
                             }
                             for (BlockPos blockPos2 : ImmutableList.copyOf(chunk.getBlockEntitiesPos())) {
                                 chunk.getBlockEntity(blockPos2);
@@ -155,9 +167,26 @@ public class MixinServerAccessibleChunkSending {
         NewChunkHolderVanillaInterface holderVanillaInterface = holder.getUserData().get();
         CompletableFuture<?> completableFuturexx = holderVanillaInterface.getPostProcessingFuture();
         if (completableFuturexx.isDone()) {
-            ((IThreadedAnvilChunkStorage) tacs).invokeSendToPlayers(worldChunk);
+            c2me$broadcastChunk(tacs, worldChunk);
         } else {
-            completableFuturexx.thenAcceptAsync(v -> ((IThreadedAnvilChunkStorage) tacs).invokeSendToPlayers(worldChunk), ((IThreadedAnvilChunkStorage) tacs).getMainThreadExecutor());
+            completableFuturexx.thenAcceptAsync(v -> c2me$broadcastChunk(tacs, worldChunk),
+                    ((IThreadedAnvilChunkStorage) tacs).getMainThreadExecutor());
+        }
+    }
+
+    /**
+     * Sends a chunk to everyone watching it.
+     *
+     * <p>1.21 has a single sendToPlayers(WorldChunk) for this. 1.20.1 has no such method -- the
+     * broadcast is open-coded in ChunkMap as a loop over getPlayers() calling playerLoadedChunk,
+     * sharing one MutableObject so the chunk packet is built once and reused for every player.
+     * That sharing is the point of the parameter, so it is reproduced rather than dropped.
+     */
+    @Unique
+    private static void c2me$broadcastChunk(ChunkMap tacs, LevelChunk worldChunk) {
+        final MutableObject<ClientboundLevelChunkWithLightPacket> packetCache = new MutableObject<>();
+        for (ServerPlayer player : ((IThreadedAnvilChunkStorage) tacs).invokeGetPlayers(worldChunk.getPos(), false)) {
+            ((IThreadedAnvilChunkStorage) tacs).invokePlayerLoadedChunk(player, packetCache, worldChunk);
         }
     }
 

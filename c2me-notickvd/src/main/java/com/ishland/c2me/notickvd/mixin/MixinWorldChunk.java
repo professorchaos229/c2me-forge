@@ -33,11 +33,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(LevelChunk.class)
 public class MixinWorldChunk {
 
-    @ModifyArg(method = "runPostProcessing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
+    @ModifyArg(method = "postProcessGeneration", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private int notifyListenersWhenPostProcessing(int flags) {
 //        if (true) return flags;
-        flags &= ~Block.NO_REDRAW; // clear NO_REDRAW
-        flags |= Block.NOTIFY_LISTENERS; // set NOTIFY_LISTENERS
+        flags &= ~Block.UPDATE_INVISIBLE; // clear NO_REDRAW
+        flags |= Block.UPDATE_CLIENTS; // set NOTIFY_LISTENERS
         return flags;
     }
 

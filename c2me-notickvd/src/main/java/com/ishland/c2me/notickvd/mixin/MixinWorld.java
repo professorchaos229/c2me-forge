@@ -35,9 +35,15 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(Level.class)
 public class MixinWorld {
 
-    @Shadow @Final public boolean isClient;
+    @Shadow @Final public boolean isClientSide;
 
-    @ModifyArg(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/FullChunkStatus;isAfter(Lnet/minecraft/server/level/FullChunkStatus;)Z"))
+        /*
+     * Forge, not Mojang, decides where this lives. Vanilla 1.20.1 tests the chunk's full status
+     * inline in Level.setBlock; Forge lifts that whole block into its own markAndNotifyBlock so
+     * other mods can hook it, and the isOrAfter call goes with it. Targeting setBlock finds the
+     * method and none of the call, which Mixin reports as "0/1 succeeded".
+     */
+    @ModifyArg(method = "markAndNotifyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/FullChunkStatus;isOrAfter(Lnet/minecraft/server/level/FullChunkStatus;)Z"))
     private FullChunkStatus modifyLeastStatus(FullChunkStatus levelType) {
         return levelType.ordinal() > FullChunkStatus.FULL.ordinal() ? FullChunkStatus.FULL : levelType;
     }
