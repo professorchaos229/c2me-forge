@@ -264,11 +264,14 @@ dependencies {
 
     // The OpenCL binding, staged for development runs alongside the nested libraries below.
     //
-    // In a built jar the GPU module carries it nested with JarJar and FML extracts it. A
-    // development run has no jar to extract from, and merely putting it on the class path is not
-    // enough: the transforming class loader reads the game layer, not the class path. Without
-    // it the module loads, cannot find org.lwjgl.opencl.CL, and reports no usable device --
-    // which reads exactly like a machine with no OpenCL driver.
+    // The aggregate jar nests it (see the jarJar block below) and FML extracts it from there.
+    // The GPU module's own jar does NOT -- module jars are built by the plain jar task, which
+    // does no nesting, so declaring it only in that module would ship it nowhere.
+    //
+    // A development run has no jar to extract from, and merely putting it on the class path is
+    // not enough: the transforming class loader reads the game layer, not the class path.
+    // Without it the module loads, cannot find org.lwjgl.opencl.CL, and reports no usable
+    // device -- which reads exactly like a machine with no OpenCL driver.
     // Not transitive: LWJGL core comes from Minecraft, and a second copy in the game layer is a
     // known way to break the first.
     devLibrary("org.lwjgl:lwjgl-opencl:${lwjgl_version}") { transitive = false }
@@ -286,6 +289,17 @@ dependencies {
     }
     implementation(jarJar("io.reactivex.rxjava3:rxjava:${rxjava_version}")) {
         jarJar.ranged(it, "[${rxjava_version},)")
+    }
+    // RxJava's own dependency. JarJar does not pull it in transitively, and the chunk system
+    // runs on RxJava, so leaving it out ships a jar that fails the first time a class with a
+    // Publisher in its signature is resolved.
+    implementation(jarJar("org.reactivestreams:reactive-streams:${reactive_streams_version}")) {
+        jarJar.ranged(it, "[${reactive_streams_version},)")
+    }
+    // Nested here rather than in the GPU module, which builds a plain jar and cannot nest.
+    implementation(jarJar("org.lwjgl:lwjgl-opencl:${lwjgl_version}")) {
+        jarJar.ranged(it, "[${lwjgl_version},)")
+        transitive = false
     }
     implementation(jarJar("org.jctools:jctools-core:${jctools_version}")) {
         jarJar.ranged(it, "[${jctools_version},)")
@@ -348,7 +362,16 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
+// Keep the development staging out of BOTH jars.
+//
+// The thin jar never wanted it. The jarJar task is the one that matters: it nests the module
+// jars and generates its own META-INF/jarjar/metadata.json listing them, but it also copies the
+// processed resources -- which contain the development metadata.json, listing only the third-party
+// libraries. That copy wins, and the result is a distributable carrying all 18 module jars inside
+// it with a manifest that mentions none of them. FML extracts only what the metadata lists, so
+// the mod installs, reports itself present, and loads no modules at all. Nothing errors.
 tasks.named('jar', Jar).configure { exclude 'META-INF/jarjar/**' }
+tasks.named('jarJar', Jar).configure { exclude 'META-INF/jarjar/metadata.json' }
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
