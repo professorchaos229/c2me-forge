@@ -203,7 +203,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
         if (chunkLevelType == FullChunkStatus.INACCESSIBLE) {
             return ChunkLevel.byStatus(this.getEffectiveVanillaStatus());
         } else {
-            return ChunkLevel.getLevelFromType(chunkLevelType);
+            return ChunkLevel.byStatus(chunkLevelType);
         }
     }
 

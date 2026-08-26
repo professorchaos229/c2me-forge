@@ -93,7 +93,7 @@ public class ServerAccessible extends NewChunkStatus {
         Assertions.assertTrue(((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor().isSameThread());
 
         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
-            worldChunk.setLevelTypeProvider(context.holder().getUserData().get()::getLevelType);
+            worldChunk.setFullStatus(context.holder().getUserData().get()::getFullStatus);
             ((WorldChunkExtension) worldChunk).c2me$setBlockTicking(false);
             boolean wasFullChunk = protoChunk instanceof ImposterProtoChunk;
 
@@ -119,10 +119,10 @@ public class ServerAccessible extends NewChunkStatus {
     private static void invokeFullChunkEvents(ChunkLoadingContext context, LevelChunk worldChunk, boolean wasFullChunk) {
         ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
         if (!((IWorldChunk) worldChunk).isLoadedToWorld()) {
-            worldChunk.loadEntities();
+            worldChunk.runPostLoad();
             worldChunk.setLoaded(true);
-            worldChunk.updateAllBlockEntities();
-            worldChunk.addChunkTickSchedulers(serverWorld);
+            worldChunk.registerAllBlockEntitiesAfterLevelLoad();
+            worldChunk.registerTickContainerInLevel(serverWorld);
             if (ModStatuses.fabric_lifecycle_events_v1) {
                 LifecycleEventInvoker.invokeChunkLoaded(serverWorld, worldChunk, !wasFullChunk);
             }
@@ -144,7 +144,7 @@ public class ServerAccessible extends NewChunkStatus {
             worldChunk = new LevelChunk(serverWorld, protoChunk, worldChunkx -> {
                 final List<CompoundTag> entities = protoChunk.getEntities();
                 if (!entities.isEmpty()) {
-                    serverWorld.addEntities(EntityType.streamFromNbt(entities, serverWorld));
+                    serverWorld.addWorldGenChunkEntities(EntityType.loadEntitiesRecursive(entities, serverWorld));
                 }
             });
         }
@@ -176,7 +176,7 @@ public class ServerAccessible extends NewChunkStatus {
                         }
                         LithiumChunkStatusTrackerInvoker.invokeOnChunkInaccessible(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), context.holder().getKey());
 
-                        worldChunk.setLevelTypeProvider(null);
+                        worldChunk.setFullStatus(null);
                         context.holder().getItem().set(new ChunkState(state.protoChunk(), state.protoChunk(), ChunkStatus.FULL, true));
                     }
                 })

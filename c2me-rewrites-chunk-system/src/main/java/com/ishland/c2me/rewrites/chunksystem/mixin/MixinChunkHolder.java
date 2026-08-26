@@ -47,11 +47,11 @@ public class MixinChunkHolder {
 
     @Shadow private volatile CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> entityTickingChunkFuture;
 
-    @Shadow private CompletableFuture<?> levelIncreaseFuture;
+    @Shadow private CompletableFuture<?> pendingFullStateConfirmation;
 
-    @Shadow private CompletableFuture<?> savingFuture;
+    @Shadow private CompletableFuture<?> chunkToSave;
 
-    @WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;setLevel(I)V"))
+    @WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;setTicketLevel(I)V"))
     private boolean noopSetLevel(ChunkHolder instance, int level) {
         //noinspection ConstantValue
         return !((Object) this instanceof NewChunkHolderVanillaInterface);
@@ -64,8 +64,8 @@ public class MixinChunkHolder {
             this.fullChunkFuture = null;
             this.tickingChunkFuture = null;
             this.entityTickingChunkFuture = null;
-            this.levelIncreaseFuture = null;
-            this.savingFuture = null;
+            this.pendingFullStateConfirmation = null;
+            this.chunkToSave = null;
         }
     }
 

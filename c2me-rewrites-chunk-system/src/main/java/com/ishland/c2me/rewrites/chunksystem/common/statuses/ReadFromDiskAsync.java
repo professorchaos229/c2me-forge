@@ -99,7 +99,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
     protected Single<ProtoChunk> invokeAsyncLoad(ChunkLoadingContext context) {
         return Single.defer(() -> Single.fromCompletionStage(((IThreadedAnvilChunkStorage) context.tacs()).invokeGetUpdatedChunkNbt(context.holder().getKey())))
                 .map(nbt -> nbt.filter(nbt2 -> {
-                    boolean bl = nbt2.contains("Status", Tag.STRING_TYPE);
+                    boolean bl = nbt2.contains("Status", Tag.TAG_STRING);
                     if (!bl) {
                         LOGGER.error("ChunkAccess file at {} is missing level data, skipping", context.holder().getKey());
                     }
@@ -113,10 +113,9 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                         if (nbt.isPresent()) {
                             ChunkIoMainThreadTaskUtils.push(mainThreadQueue);
                             try {
-                                return Pair.of(mainThreadQueue, ChunkSerializer.deserialize(
+                                return Pair.of(mainThreadQueue, ChunkSerializer.read(
                                         ((IThreadedAnvilChunkStorage) context.tacs()).getWorld(),
                                         ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage(),
-                                        ((IVersionedChunkStorage) context.tacs()).invokeGetStorageKey(),
                                         context.holder().getKey(),
                                         nbt.get()
                                 ));
@@ -134,7 +133,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                         ProtoChunk protoChunk = pair.right();
                         // blending
                         final ChunkPos pos = context.holder().getKey();
-                        protoChunk = protoChunk != null ? protoChunk : new ProtoChunk(pos, UpgradeData.NO_UPGRADE_DATA, world, world.registryAccess().get(Registries.BIOME), null);
+                        protoChunk = protoChunk != null ? protoChunk : new ProtoChunk(pos, UpgradeData.EMPTY, world, world.registryAccess().registryOrThrow(Registries.BIOME), null);
                         if (protoChunk.getBelowZeroRetrogen() != null || protoChunk.getStatus().getChunkType() == ChunkStatus.ChunkType.PROTOCHUNK) {
                             ProtoChunk finalProtoChunk = protoChunk;
                             return Single.defer(() -> Single.fromCompletionStage(BlendingInfoUtil.getBlendingInfos(((IVersionedChunkStorage) context.tacs()).getWorker(), pos)))
@@ -146,9 +145,9 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                     }
                 })
                 .zipWith(
-                        Single.defer(() -> Single.fromCompletionStage(((ISerializingRegionBasedStorage) ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage()).getStorageAccess().read(context.holder().getKey()))),
+                        Single.defer(() -> Single.fromCompletionStage(((ISerializingRegionBasedStorage) ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage()).getStorageAccess().loadAsync(context.holder().getKey()))),
                         (pair, poiNbt) -> {
-                            pair.left().addFirst(() -> ((SerializingRegionBasedStorageExtension) ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage()).update(context.holder().getKey(), poiNbt.orElse(null)));
+                            pair.left().add(0, () -> ((SerializingRegionBasedStorageExtension) ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage()).update(context.holder().getKey(), poiNbt.orElse(null)));
                             return pair;
                         }
                 )
@@ -213,12 +212,12 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                             if (ModStatuses.fabric_lifecycle_events_v1) {
                                 LifecycleEventInvoker.invokeChunkUnload(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), worldChunk);
                             }
-                            ((IThreadedAnvilChunkStorage) context.tacs()).getWorld().unloadEntities(worldChunk);
+                            ((IThreadedAnvilChunkStorage) context.tacs()).getWorld().unload(worldChunk);
                         }
 
                         ((IServerLightingProvider) ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider()).invokeUpdateChunkStatus(chunk.getPos());
-                        ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider().tick();
-                        ((IThreadedAnvilChunkStorage) context.tacs()).getWorldGenerationProgressListener().setChunkStatus(chunk.getPos(), null);
+                        ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider().tryScheduleUpdate();
+                        ((IThreadedAnvilChunkStorage) context.tacs()).getWorldGenerationProgressListener().onStatusChange(chunk.getPos(), null);
                         ((IThreadedAnvilChunkStorage) context.tacs()).getChunkToNextSaveTimeMs().remove(chunk.getPos().toLong());
 
                         ((IPOIUnloading) ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage()).c2me$unloadPoi(context.holder().getKey());
@@ -240,8 +239,8 @@ public class ReadFromDiskAsync extends ReadFromDisk {
 
     private @NonNull Completable asyncSave(ChunkLoadingContext context, ChunkAccess chunk) {
         ChunkMap tacs = context.tacs();
-        ((IThreadedAnvilChunkStorage) tacs).getPointOfInterestStorage().saveChunk(chunk.getPos());
-        if (!chunk.needsSaving()) {
+        ((IThreadedAnvilChunkStorage) tacs).getPointOfInterestStorage().flush(chunk.getPos());
+        if (!chunk.isUnsaved()) {
             return Completable.complete();
         } else {
             chunk.setUnsaved(false);
@@ -263,7 +262,7 @@ public class ReadFromDiskAsync extends ReadFromDisk {
                     .flatMapCompletable((either) -> {
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, false))) {
                             if (either.left().isPresent()) {
-                                tacs.setNbt(chunkPos, either.left().get());
+                                tacs.write(chunkPos, either.left().get());
                             } else {
                                 ((IDirectStorage) ((IVersionedChunkStorage) tacs).getWorker()).setRawChunkData(chunkPos, either.right().get());
                             }

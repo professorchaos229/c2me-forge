@@ -35,10 +35,10 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(PoiManager.class)
 public abstract class MixinPointOfInterestStorage implements IPOIUnloading {
 
-    @Shadow @Final private LongSet preloadedChunks;
+    @Shadow @Final private LongSet loadedChunks;
 
     @Override
     public boolean c2me$shouldUnloadPoi(ChunkPos pos) {
-        return !this.preloadedChunks.contains(pos.toLong());
+        return !this.loadedChunks.contains(pos.toLong());
     }
 }

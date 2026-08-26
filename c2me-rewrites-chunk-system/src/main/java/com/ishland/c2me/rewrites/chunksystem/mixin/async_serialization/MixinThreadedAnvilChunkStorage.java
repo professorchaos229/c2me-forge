@@ -49,7 +49,10 @@ public abstract class MixinThreadedAnvilChunkStorage extends ChunkStorage implem
         super(path, dataFixer, bl);
     }
 
-    @Shadow protected abstract CompoundTag updateChunkNbt(CompoundTag nbt);
+    @Shadow
+    private CompoundTag upgradeChunkTag(CompoundTag nbt) {
+        throw new AssertionError();
+    }
 
     /**
      * @author ishland
@@ -57,12 +60,12 @@ public abstract class MixinThreadedAnvilChunkStorage extends ChunkStorage implem
      */
     @Overwrite
     private CompletableFuture<Optional<CompoundTag>> readChunk(ChunkPos chunkPos) {
-//        return this.getNbt(chunkPos).thenApplyAsync(nbt -> nbt.map(this::updateChunkNbt), Util.getMainWorkerExecutor());
-        return this.getNbt(chunkPos).thenCompose(nbt -> {
+//        return this.read(chunkPos).thenApplyAsync(nbt -> nbt.map(this::updateChunkNbt), Util.backgroundExecutor());
+        return this.read(chunkPos).thenCompose(nbt -> {
             if (nbt.isPresent()) {
                 final CompoundTag compound = nbt.get();
-                if (ChunkStorage.getDataVersion(compound) != SharedConstants.getGameVersion().getSaveVersion().getId()) {
-                    return CompletableFuture.supplyAsync(() -> Optional.of(updateChunkNbt(compound)), Util.getMainWorkerExecutor());
+                if (ChunkStorage.getVersion(compound) != SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
+                    return CompletableFuture.supplyAsync(() -> Optional.of(upgradeChunkTag(compound)), Util.backgroundExecutor());
                 } else {
                     return CompletableFuture.completedFuture(nbt);
                 }

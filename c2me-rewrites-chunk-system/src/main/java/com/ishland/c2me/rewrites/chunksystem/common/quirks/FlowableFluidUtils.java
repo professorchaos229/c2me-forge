@@ -83,8 +83,8 @@ public class FlowableFluidUtils {
     }
 
     private static boolean canSpreadToSidesNormally(LevelReader world, BlockPos pos, BlockState blockState, FluidState fluidState) {
-        int nextFluidLevel = fluidState.getLevel() - ((IFlowableFluid) fluidState.getType()).invokeGetLevelDecreasePerBlock(world);
-        if (fluidState.get(FlowingFluid.FALLING)) {
+        int nextFluidLevel = fluidState.getAmount() - ((IFlowableFluid) fluidState.getType()).invokeGetLevelDecreasePerBlock(world);
+        if (fluidState.getValue(FlowingFluid.FALLING)) {
             nextFluidLevel = 7;
         }
         if (nextFluidLevel > 0) {
@@ -93,8 +93,8 @@ public class FlowableFluidUtils {
 //            Map<Direction, FluidState> map = Maps.newEnumMap(Direction.class);
 //            SpreadCache spreadCache = null;
 
-            for (Direction direction : Direction.Type.HORIZONTAL) {
-                BlockPos offsetPos = pos.offset(direction);
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos offsetPos = pos.relative(direction);
                 BlockState offsetBlockState = world.getBlockState(offsetPos);
                 FluidState offsetFluidState = offsetBlockState.getFluidState();
                 if (canFlowThrough1_21_5((FlowingFluid) fluidState.getType(), world, pos, blockState, direction, offsetPos, offsetBlockState, offsetFluidState)) {
@@ -124,14 +124,14 @@ public class FlowableFluidUtils {
     }
 
     private static boolean canFillWithFluid1_21_5(BlockGetter world, BlockPos pos, BlockState state, Fluid fluid) {
-        return state.getBlock() instanceof LiquidBlockContainer fluidFillable ? fluidFillable.canFillWithFluid(null, world, pos, state, fluid) : true;
+        return state.getBlock() instanceof LiquidBlockContainer fluidFillable ? fluidFillable.canPlaceLiquid(world, pos, state, fluid) : true;
     }
 
     private static boolean canFlowDownTo(FlowingFluid receiver, BlockGetter world, BlockPos pos, BlockState state, BlockPos fromPos, BlockState fromState) {
         if (!((IFlowableFluid) receiver).invokeReceivesFlow(Direction.DOWN, world, pos, state, fromPos, fromState)) {
             return false;
         } else {
-            return fromState.getFluidState().getType().matchesType(receiver) ? true : canFill(world, fromPos, fromState, receiver.getFlowing());
+            return fromState.getFluidState().getType().isSame(receiver) ? true : canFill(world, fromPos, fromState, receiver.getFlowing());
         }
     }
 
@@ -140,7 +140,7 @@ public class FlowableFluidUtils {
         if (block instanceof LiquidBlockContainer) {
             return true; // shortcut
         } else if (!(block instanceof DoorBlock)
-                && !state.isIn(BlockTags.SIGNS)
+                && !state.is(BlockTags.SIGNS)
                 && !state.is(Blocks.LADDER)
                 && !state.is(Blocks.SUGAR_CANE)
                 && !state.is(Blocks.BUBBLE_COLUMN)) {
@@ -148,7 +148,7 @@ public class FlowableFluidUtils {
                     !state.is(Blocks.END_PORTAL) &&
                     !state.is(Blocks.END_GATEWAY) &&
                     !state.is(Blocks.STRUCTURE_VOID)
-                    ? !state.blocksMovement()
+                    ? !state.blocksMotion()
                     : false;
         } else {
             return false;
@@ -158,18 +158,18 @@ public class FlowableFluidUtils {
     private static FluidState getUpdatedState(FlowingFluid receiver, LevelReader world, BlockPos pos, BlockState state) {
         int i = 0;
         int j = 0;
-        BlockPos.Mutable mutable = new BlockPos.Mutable();
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
 
-        for (Direction direction : Direction.Type.HORIZONTAL) {
-            BlockPos blockPos = mutable.set(pos, direction);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos blockPos = mutable.setWithOffset(pos, direction);
             BlockState blockState = world.getBlockState(blockPos);
             FluidState fluidState = blockState.getFluidState();
-            if (fluidState.getType().matchesType(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(direction, world, pos, state, blockPos, blockState)) {
+            if (fluidState.getType().isSame(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(direction, world, pos, state, blockPos, blockState)) {
                 if (fluidState.isSource()) {
                     j++;
                 }
 
-                i = Math.max(i, fluidState.getLevel());
+                i = Math.max(i, fluidState.getAmount());
             }
         }
 
@@ -177,14 +177,14 @@ public class FlowableFluidUtils {
             return null; // to not filter this
         }
 
-        BlockPos blockPos2 = mutable.set(pos, Direction.UP);
+        BlockPos blockPos2 = mutable.setWithOffset(pos, Direction.UP);
         BlockState blockState3 = world.getBlockState(blockPos2);
         FluidState fluidState3 = blockState3.getFluidState();
-        if (!fluidState3.isEmpty() && fluidState3.getType().matchesType(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(Direction.UP, world, pos, state, blockPos2, blockState3)) {
+        if (!fluidState3.isEmpty() && fluidState3.getType().isSame(receiver) && ((IFlowableFluid) receiver).invokeReceivesFlow(Direction.UP, world, pos, state, blockPos2, blockState3)) {
             return receiver.getFlowing(8, true);
         } else {
             int k = i - ((IFlowableFluid) receiver).invokeGetLevelDecreasePerBlock(world);
-            return k <= 0 ? Fluids.EMPTY.defaultBlockState() : receiver.getFlowing(k, false);
+            return k <= 0 ? Fluids.EMPTY.defaultFluidState() : receiver.getFlowing(k, false);
         }
     }
 

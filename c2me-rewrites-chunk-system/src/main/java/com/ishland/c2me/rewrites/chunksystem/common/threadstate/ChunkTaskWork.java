@@ -51,7 +51,7 @@ public record ChunkTaskWork(ServerLevel world, ChunkPos chunkPos, NewChunkStatus
                     "Upgrading chunk %s to %s in world %s (%s elapsed)",
                     chunkPos,
                     status,
-                    world.getRegistryKey().getValue(),
+                    world.dimension().location(),
                     TimeUtil.formatElapsedTime(System.nanoTime() - startTime)
             );
         } else {
@@ -59,7 +59,7 @@ public record ChunkTaskWork(ServerLevel world, ChunkPos chunkPos, NewChunkStatus
                     "Downgrading chunk %s from %s in world %s (%s elapsed)",
                     chunkPos,
                     status,
-                    world.getRegistryKey().getValue(),
+                    world.dimension().location(),
                     TimeUtil.formatElapsedTime(System.nanoTime() - startTime)
             );
         }

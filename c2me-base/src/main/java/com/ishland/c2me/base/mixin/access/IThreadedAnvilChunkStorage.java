@@ -49,6 +49,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Mixin(ChunkMap.class)
@@ -87,6 +88,9 @@ public interface IThreadedAnvilChunkStorage {
      */
     @Invoker("playerLoadedChunk")
     void invokePlayerLoadedChunk(ServerPlayer player, MutableObject<ClientboundLevelChunkWithLightPacket> packetCache, LevelChunk chunk);
+
+    @Invoker("getPlayers")
+    List<ServerPlayer> invokeGetPlayers(ChunkPos pos, boolean onlyOnWatchDistanceEdge);
 
     @Invoker("getUpdatingChunkIfPresent")
     ChunkHolder invokeGetChunkHolder(long pos);

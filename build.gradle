@@ -38,8 +38,7 @@ java {
 ext.moduleProjects = [
         ':c2me-base',
         ':c2me-opts-dfc',
-        // ':c2me-rewrites-chunk-system', // Phase 3 in progress: compiles standalone-clean except
-        // the vanilla-interop seam; kept out of the aggregate build so the rest stays green.
+        ':c2me-rewrites-chunk-system',
         // ':c2me-opts-natives-math',
         ':c2me-opts-accel-gpu',
         ':c2me-opts-math',

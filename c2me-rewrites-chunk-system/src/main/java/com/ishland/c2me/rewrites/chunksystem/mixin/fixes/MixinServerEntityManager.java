@@ -40,13 +40,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinServerEntityManager {
 
     @Mutable
-    @Shadow @Final private LongSet pendingUnloads;
+    @Shadow @Final private LongSet chunksToUnload;
 
-    @Shadow protected abstract boolean unload(long chunkPos);
+    @Shadow
+    private boolean processChunkUnload(long chunkPos) {
+        throw new AssertionError();
+    }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void replacePendingUnloads(CallbackInfo ci) {
-        this.pendingUnloads = new LongLinkedOpenHashSet(this.pendingUnloads);
+        this.chunksToUnload = new LongLinkedOpenHashSet(this.chunksToUnload);
     }
 
     /**
@@ -55,10 +58,10 @@ public abstract class MixinServerEntityManager {
      */
     @Overwrite
     private void processUnloads() {
-        LongSet pendingUnloads = this.pendingUnloads;
+        LongSet pendingUnloads = this.chunksToUnload;
         if (!(pendingUnloads instanceof LongLinkedOpenHashSet)) {
             // set is replaced by someone else, replace it again
-            pendingUnloads = this.pendingUnloads = new LongLinkedOpenHashSet(pendingUnloads);
+            pendingUnloads = this.chunksToUnload = new LongLinkedOpenHashSet(pendingUnloads);
         }
 
         // apparently vanilla also have a `this.trackingStatuses.get(pos) != EntityTrackingStatus.HIDDEN` check?????
@@ -67,7 +70,7 @@ public abstract class MixinServerEntityManager {
         LongLinkedOpenHashSet linkedOpenHashSet = (LongLinkedOpenHashSet) pendingUnloads;
         while (!linkedOpenHashSet.isEmpty()) {
             long pos = linkedOpenHashSet.removeFirstLong();
-            this.unload(pos);
+            this.processChunkUnload(pos);
         }
     }
 

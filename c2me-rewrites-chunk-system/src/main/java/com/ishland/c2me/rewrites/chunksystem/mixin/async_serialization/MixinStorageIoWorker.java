@@ -55,16 +55,17 @@ import java.util.concurrent.locks.LockSupport;
 @Mixin(IOWorker.class)
 public abstract class MixinStorageIoWorker {
 
-    @Shadow public abstract CompletableFuture<Optional<CompoundTag>> readChunkData(ChunkPos pos);
-
-    @Shadow protected abstract boolean needsBlending(CompoundTag nbt);
+    @Shadow
+    private boolean isOldChunk(CompoundTag nbt) {
+        throw new AssertionError();
+    }
 
     @Shadow public abstract CompletableFuture<Void> scanChunk(ChunkPos pos, StreamTagVisitor scanner);
 
     @Shadow @Final private static Logger LOGGER;
     private ExecutorService threadExecutor;
 
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/Util;getIoWorkerExecutor()Ljava/util/concurrent/ExecutorService;"))
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/Util;ioPool()Ljava/util/concurrent/ExecutorService;"))
     private ExecutorService redirectIoWorkerExecutor() {
         return threadExecutor = Executors.newSingleThreadExecutor(ChunkIoThreadingExecutorUtils.ioWorkerFactory);
     }
@@ -83,19 +84,19 @@ public abstract class MixinStorageIoWorker {
      */
     @Overwrite
     private CompletableFuture<BitSet> createOldDataForRegion(int chunkX, int chunkZ) {
-        ChunkPos chunkPos = ChunkPos.fromRegion(chunkX, chunkZ);
-        ChunkPos chunkPos2 = ChunkPos.fromRegionCenter(chunkX, chunkZ);
+        ChunkPos chunkPos = ChunkPos.minFromRegion(chunkX, chunkZ);
+        ChunkPos chunkPos2 = ChunkPos.maxFromRegion(chunkX, chunkZ);
         BitSet bitSet = new BitSet();
-        final CompletableFuture[] futures = ChunkPos.stream(chunkPos, chunkPos2)
+        final CompletableFuture[] futures = ChunkPos.rangeClosed(chunkPos, chunkPos2)
                 .map(chunkPosx -> {
                     CollectFields selectiveNbtCollector = new CollectFields(new FieldSelector(IntTag.TYPE, "DataVersion"), new FieldSelector(CompoundTag.TYPE, "blending_data"));
 
                     return this.scanChunk(chunkPosx, selectiveNbtCollector)
                             .thenRun(() -> {
-                                Tag nbtElement = selectiveNbtCollector.getRoot();
+                                Tag nbtElement = selectiveNbtCollector.getResult();
                                 if (nbtElement instanceof CompoundTag nbtCompound) {
-                                    if (this.needsBlending(nbtCompound)) {
-                                        int i = chunkPosx.getRegionRelativeZ() * 32 + chunkPosx.getRegionRelativeX();
+                                    if (this.isOldChunk(nbtCompound)) {
+                                        int i = chunkPosx.getRegionLocalZ() * 32 + chunkPosx.getRegionLocalX();
                                         synchronized (bitSet) {
                                             bitSet.set(i);
                                         }

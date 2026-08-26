@@ -59,6 +59,9 @@ import net.minecraft.server.level.ChunkHolder;
 import com.ishland.c2me.rewrites.chunksystem.common.compat.ChunkGenerationSteps;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import org.apache.commons.lang3.mutable.MutableObject;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.concurrent.CompletableFuture;
@@ -102,7 +105,7 @@ public class ServerBlockTicking extends NewChunkStatus {
                         final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
                         ServerLevel serverWorld = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
                         chunk.postProcessGeneration();
-                        serverWorld.disableTickSchedulers(chunk);
+                        serverWorld.startTickingChunk(chunk);
                         sendChunkToPlayer(context);
                         ((WorldChunkExtension) chunk).c2me$setBlockTicking(true);
                         ((IThreadedAnvilChunkStorage) context.tacs()).getTotalChunksLoadedCount().incrementAndGet(); // never decremented in vanilla
@@ -119,16 +122,16 @@ public class ServerBlockTicking extends NewChunkStatus {
         ChunkPos pos = context.holder().getKey();
 
         BoundedRegionArray<ChunkHolder> boundedRegionArray = BoundedRegionArray.create(pos.x, pos.z, 1, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
-        Supplier<WorldGenRegion> chunkRegionSupplier = Suppliers.memoize(() -> new WorldGenRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray, ChunkGenerationSteps.GENERATION.get(ChunkStatus.LIGHT), chunk));
+        Supplier<WorldGenRegion> chunkRegionSupplier = Suppliers.memoize(() -> new WorldGenRegion(((IThreadedAnvilChunkStorage) context.tacs()).getWorld(), boundedRegionArray.toList(holder -> holder.getLastAvailable()), ChunkStatus.LIGHT, 1));
 
         int total = 0;
         int eliminated = 0;
-        ShortList[] postProcessingLists = chunk.getPostProcessingLists();
+        ShortList[] postProcessingLists = chunk.getPostProcessing();
         for (int i = 0; i < postProcessingLists.length; i++) {
             if (postProcessingLists[i] != null) {
                 for (ShortListIterator iterator = postProcessingLists[i].iterator(); iterator.hasNext(); ) {
                     Short short_ = iterator.next();
-                    BlockPos blockPos = ProtoChunk.joinBlockPos(short_, chunk.sectionIndexToCoord(i), chunk.getPos());
+                    BlockPos blockPos = ProtoChunk.unpackOffsetCoordinates(short_, chunk.getSectionYFromSectionIndex(i), chunk.getPos());
                     BlockState blockState = chunk.getBlockState(blockPos);
                     FluidState fluidState = blockState.getFluidState();
                     if (!fluidState.isEmpty() && fluidState.getType() instanceof FlowingFluid) {
@@ -147,14 +150,30 @@ public class ServerBlockTicking extends NewChunkStatus {
 //        }
     }
 
+    /**
+     * Sends a chunk to every player watching it.
+     *
+     * <p>1.21 has one method on ChunkMap for this; 1.20.1 does not -- it inlines the loop at each
+     * of its two call sites. The MutableObject is vanilla's packet cache: the chunk packet is
+     * built once on first use and reused for the rest of the watchers, so it must be created per
+     * send and not per player.
+     */
+    private static void sendToWatchers(ChunkLoadingContext context, LevelChunk chunk) {
+        IThreadedAnvilChunkStorage tacs = (IThreadedAnvilChunkStorage) context.tacs();
+        MutableObject<ClientboundLevelChunkWithLightPacket> packetCache = new MutableObject<>();
+        for (ServerPlayer player : tacs.invokeGetPlayers(chunk.getPos(), false)) {
+            tacs.invokePlayerLoadedChunk(player, packetCache, chunk);
+        }
+    }
+
     private static void sendChunkToPlayer(ChunkLoadingContext context) {
         final LevelChunk chunk = (LevelChunk) context.holder().getItem().get().chunk();
         NewChunkHolderVanillaInterface holderVanillaInterface = context.holder().getUserData().get();
         CompletableFuture<?> completableFuturexx = holderVanillaInterface.getPostProcessingFuture();
         if (completableFuturexx.isDone()) {
-            ((IThreadedAnvilChunkStorage) context.tacs()).invokeSendToPlayers(chunk);
+            sendToWatchers(context, chunk);
         } else {
-            completableFuturexx.thenAcceptAsync(v -> ((IThreadedAnvilChunkStorage) context.tacs()).invokeSendToPlayers(chunk), ((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor());
+            completableFuturexx.thenAcceptAsync(v -> sendToWatchers(context, chunk), ((IThreadedAnvilChunkStorage) context.tacs()).getMainThreadExecutor());
         }
     }
 

@@ -37,7 +37,50 @@ toImmutable immutable
 
 # Block state / block
 isOf is
-getDefaultState defaultBlockState
+# getDefaultState is deliberately absent: it is defaultBlockState on a Block and
+# defaultFluidState on a Fluid, and this table cannot see which it is looking at.
 
 # Registry
 getRegistryManager registryAccess
+
+# Fluids and block state, second pass
+matchesType isSame
+blocksMovement blocksMotion
+isIn is
+canFillWithFluid canPlaceLiquid
+offset relative
+
+# Chunk system, third pass
+updateAllBlockEntities registerAllBlockEntitiesAfterLevelLoad
+addChunkTickSchedulers registerTickContainerInLevel
+needsSaving isUnsaved
+streamFromNbt loadEntitiesRecursive
+getRegistryKey dimension
+loadEntities runPostLoad
+getBottomSectionCoord getMinSection
+getTopSectionCoord getMaxSection
+setLevelTypeProvider setFullStatus
+getLevelType getFullStatus
+initForPalette checkConsistencyWithBlocks
+getRegionRelativeX getRegionLocalX
+getRegionRelativeZ getRegionLocalZ
+getDataVersion getVersion
+scheduleFluidTick scheduleTick
+getChunkManager getChunkSource
+isClient isClientSide
+getRoot getResult
+
+# Three entries were tried here and withdrawn, because each resolved to a real 1.20.1 method that
+# was the wrong one -- the failure mode this table exists to avoid:
+#
+#   toLong -> asLong    ChunkPos.toLong() keeps its name; asLong() belongs to BlockPos and
+#                       SectionPos, so this silently moved seven ChunkPos calls onto a method
+#                       that does not exist on them. Caught by the compiler; would not have been
+#                       had ChunkPos also had an asLong().
+#   setNbt -> store     Right for IOWorker, wrong for ChunkMap, which inherits ChunkStorage.write.
+#   saveChunk -> store  SectionStorage.saveChunk is flush in Mojmap. IOWorker.store exists and
+#                       takes the same first argument, so this compiled at some call sites.
+#
+# A rename is only safe to list here when the new name is wrong *everywhere* it could land, not
+# just wrong here. getRegistryKey is the borderline case that stayed: it yields dimension(), and
+# call sites that wanted the identifier need .location() appended by hand.

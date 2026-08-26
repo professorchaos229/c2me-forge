@@ -37,9 +37,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(LevelChunk.class)
 public class MixinWorldChunk {
 
-    @Redirect(method = "runPostProcessing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;onScheduledTick(Lnet/minecraft/world/Level;Lnet/minecraft/core/BlockPos;)V"))
+    @Redirect(method = "postProcessGeneration", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;tick(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
     private void redirectFluidScheduledTick(FluidState instance, Level world, BlockPos pos) {
-        world.scheduleFluidTick(pos, instance.getType(), 1);
+        world.scheduleTick(pos, instance.getType(), 1);
     }
 
 }

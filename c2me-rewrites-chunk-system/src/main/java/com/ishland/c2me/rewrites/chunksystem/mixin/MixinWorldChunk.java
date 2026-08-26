@@ -50,7 +50,7 @@ import java.util.Map;
 @Mixin(LevelChunk.class)
 public class MixinWorldChunk implements WorldChunkExtension {
 
-    @Shadow @Final private Level world;
+    @Shadow @Final Level level;
 
     @Unique
     private boolean c2me$blockTicking;
@@ -70,12 +70,12 @@ public class MixinWorldChunk implements WorldChunkExtension {
         this.c2me$blockTicking = true; // for unmanaged chunks
     }
 
-    @WrapMethod(method = "canTickBlockEntity")
+    @WrapMethod(method = "isTicking")
     private boolean wrapCanTickBlockEntity(BlockPos pos, Operation<Boolean> original) {
-        return (this.world.isClient() || this.c2me$isBlockTicking()) && original.call(pos);
+        return (this.level.isClientSide() || this.c2me$isBlockTicking()) && original.call(pos);
     }
 
-    @ModifyVariable(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$EntityLoader;)V", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;)V", at = @At("HEAD"), argsOnly = true)
     private static LevelChunk.PostLoadProcessor injectEntityLoaderFromProtoChunk(final LevelChunk.PostLoadProcessor entityLoader, final ServerLevel world, final ProtoChunk protoChunk, final LevelChunk.PostLoadProcessor unused) {
         List<BlockEntity> blockEntities = new ArrayList<>(protoChunk.getBlockEntities().values());
         return chunk -> {
@@ -89,7 +89,7 @@ public class MixinWorldChunk implements WorldChunkExtension {
         };
     }
 
-    @Redirect(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$EntityLoader;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ProtoChunk;getBlockEntities()Ljava/util/Map;"))
+    @Redirect(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/ProtoChunk;getBlockEntities()Ljava/util/Map;"))
     private Map<BlockPos, BlockEntity> nukeEarlyBlockEntitiesFromProtoChunk(ProtoChunk instance) {
         return Map.of();
     }

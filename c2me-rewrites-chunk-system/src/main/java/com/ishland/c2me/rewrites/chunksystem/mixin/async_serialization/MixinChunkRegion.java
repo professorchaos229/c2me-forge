@@ -42,7 +42,7 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(WorldGenRegion.class)
 public abstract class MixinChunkRegion implements WorldGenLevel {
 
-    @WrapOperation(method = "setBlockState", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;onBlockChanged(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V"))
+    @WrapOperation(method = "setBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;onBlockStateChange(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V"))
     private void waitForFutureBeforeNotifyChanges(ServerLevel instance, BlockPos pos, BlockState oldBlock, BlockState newBlock, Operation<Void> operation) {
         final ChunkAccess chunk = this.getChunk(pos);
         if (chunk instanceof ProtoChunk protoChunk) {

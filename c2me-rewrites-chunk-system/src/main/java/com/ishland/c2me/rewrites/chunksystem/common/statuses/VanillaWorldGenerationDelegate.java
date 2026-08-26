@@ -90,10 +90,10 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         ObjectArrayList<LockToken> lockTargets = new ObjectArrayList<>(sizeX * sizeZ + 1);
         for (int dx = 0; dx < sizeX; dx++)
             for (int dz = 0; dz < sizeZ; dz++)
-                lockTargets.add(new LockTokenImpl(schedulingManager.getId(), ChunkPos.toLong(baseChunkX + dx, baseChunkZ + dz), LockTokenImpl.Usage.WORLDGEN));
+                lockTargets.add(new LockTokenImpl(schedulingManager.getId(), ChunkPos.asLong(baseChunkX + dx, baseChunkZ + dz), LockTokenImpl.Usage.WORLDGEN));
 
         final ScheduledTask<T> task = new ScheduledTask<>(
-                ChunkPos.toLong(baseChunkX, baseChunkZ),
+                ChunkPos.asLong(baseChunkX, baseChunkZ),
                 action,
                 lockTargets.toArray(LockToken[]::new));
         schedulingManager.enqueue(task);
@@ -149,14 +149,15 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         if (state.reachedStatus().isOrAfter(this.status)) {
             return Completable.complete();
         }
-        final ChunkGenerationContext chunkGenerationContext = ((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext();
+        final ChunkGenerationContext chunkGenerationContext =
+                ChunkGenerationContext.of(context.tacs(), Runnable::run);
         ChunkAccess chunk = state.chunk();
         if (chunk.getStatus().isOrAfter(status)) {
             BoundedRegionArray<ChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x, chunk.getPos().z, this.loadDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
             try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                 return Completable.defer(() -> Completable.fromCompletionStage(
                         ChunkGenerationSteps.LOADING.get(status)
-                                .run(((IThreadedAnvilChunkStorage) context.tacs()).getGenerationContext(), boundedRegionArray, chunk)
+                                .run(chunkGenerationContext, boundedRegionArray.toList(ChunkHolder::getLastAvailable), chunk)
                                 .whenComplete((chunk1, throwable) -> {
                                     if (chunk1 != null) {
                                         context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));
@@ -173,7 +174,7 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
             return Completable.defer(() -> Completable.fromCompletionStage(runTaskWithLockRadius(chunk.getPos(), radius, context.schedulingManager(),
                     () -> {
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
-                            return step.run(chunkGenerationContext, boundedRegionArray, chunk)
+                            return step.run(chunkGenerationContext, boundedRegionArray.toList(ChunkHolder::getLastAvailable), chunk)
                                     .whenComplete((chunk1, throwable) -> {
                                         if (chunk1 != null) {
                                             context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));

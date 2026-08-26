@@ -37,7 +37,7 @@ import java.util.concurrent.ExecutorService;
 @Mixin(ChunkGenerator.class)
 public class MixinChunkGenerator {
 
-    @ModifyArg(method = "populateBiomes", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
+    @ModifyArg(method = "createBiomes", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
     private Executor redirectBiomeExecutor(Executor executor) {
         return Runnable::run;
     }

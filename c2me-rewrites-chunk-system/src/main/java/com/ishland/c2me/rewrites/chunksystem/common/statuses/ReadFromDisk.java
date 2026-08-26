@@ -87,8 +87,7 @@ public class ReadFromDisk extends NewChunkStatus {
     protected @NotNull Completable finalizeLoading(ChunkLoadingContext context, Single<ProtoChunk> single) {
         return single
                 .doOnError(throwable -> {
-                    MinecraftServer server = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld().getServer();
-                    server.execute(() -> server.onChunkLoadFailure(throwable, ((IVersionedChunkStorage) context.tacs()).invokeGetStorageKey(), context.holder().getKey()));
+                    LOGGER.error("Chunk {} failed to load", context.holder().getKey(), throwable);
                 })
                 .onErrorResumeNext(throwable -> {
                     if (Config.recoverFromErrors) {
@@ -110,7 +109,7 @@ public class ReadFromDisk extends NewChunkStatus {
     protected @NonNull Single<ProtoChunk> invokeSyncRead(ChunkLoadingContext context) {
         return Single.defer(() -> Single.fromCompletionStage(((IThreadedAnvilChunkStorage) context.tacs()).invokeGetUpdatedChunkNbt(context.holder().getKey())))
                 .map(nbt -> nbt.filter(nbt2 -> {
-                    boolean bl = nbt2.contains("Status", Tag.STRING_TYPE);
+                    boolean bl = nbt2.contains("Status", Tag.TAG_STRING);
                     if (!bl) {
                         LOGGER.error("ChunkAccess file at {} is missing level data, skipping", context.holder().getKey());
                     }
@@ -121,10 +120,9 @@ public class ReadFromDisk extends NewChunkStatus {
                 .map(nbt -> {
                     try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                         if (nbt.isPresent()) {
-                            ProtoChunk chunk = ChunkSerializer.deserialize(
+                            ProtoChunk chunk = ChunkSerializer.read(
                                     ((IThreadedAnvilChunkStorage) context.tacs()).getWorld(),
                                     ((IThreadedAnvilChunkStorage) context.tacs()).getPointOfInterestStorage(),
-                                    ((IVersionedChunkStorage) context.tacs()).invokeGetStorageKey(),
                                     context.holder().getKey(),
                                     nbt.get()
                             );
@@ -139,7 +137,7 @@ public class ReadFromDisk extends NewChunkStatus {
 
     protected static @NotNull ProtoChunk createEmptyProtoChunk(ChunkLoadingContext context) {
         final ServerLevel world = ((IThreadedAnvilChunkStorage) context.tacs()).getWorld();
-        return new ProtoChunk(context.holder().getKey(), UpgradeData.NO_UPGRADE_DATA, world, world.registryAccess().get(Registries.BIOME), null);
+        return new ProtoChunk(context.holder().getKey(), UpgradeData.EMPTY, world, world.registryAccess().registryOrThrow(Registries.BIOME), null);
     }
 
     @Override
@@ -192,12 +190,12 @@ public class ReadFromDisk extends NewChunkStatus {
                         }
 
                         if (loadedToWorld && chunk instanceof LevelChunk worldChunk) {
-                            ((IThreadedAnvilChunkStorage) context.tacs()).getWorld().unloadEntities(worldChunk);
+                            ((IThreadedAnvilChunkStorage) context.tacs()).getWorld().unload(worldChunk);
                         }
 
                         ((IServerLightingProvider) ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider()).invokeUpdateChunkStatus(chunk.getPos());
-                        ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider().tick();
-                        ((IThreadedAnvilChunkStorage) context.tacs()).getWorldGenerationProgressListener().setChunkStatus(chunk.getPos(), null);
+                        ((IServerLightingProvider) ((IThreadedAnvilChunkStorage) context.tacs()).getLightingProvider()).invokeRunUpdate();
+                        ((IThreadedAnvilChunkStorage) context.tacs()).getWorldGenerationProgressListener().onStatusChange(chunk.getPos(), null);
                         ((IThreadedAnvilChunkStorage) context.tacs()).getChunkToNextSaveTimeMs().remove(chunk.getPos().toLong());
 
                         final ChunkProgressListener listener = ((IThreadedAnvilChunkStorage) context.tacs()).getWorldGenerationProgressListener();
@@ -230,7 +228,7 @@ public class ReadFromDisk extends NewChunkStatus {
                 context.holder().getKey().x,
                 context.holder().getKey().z,
                 () -> 0,
-                ThreadedLevelLightEngine.Stage.POST_UPDATE,
+                ThreadedLevelLightEngine.TaskType.POST_UPDATE,
                 () -> future.complete(null)
         );
         return future;

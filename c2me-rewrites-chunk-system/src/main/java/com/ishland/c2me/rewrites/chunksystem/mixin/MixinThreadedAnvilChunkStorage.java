@@ -56,7 +56,7 @@ import java.util.concurrent.Executor;
 @Mixin(ChunkMap.class)
 public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
 
-    @Shadow @Final private ServerLevel world;
+    @Shadow @Final private ServerLevel level;
     private TheChunkSystem newSystem;
 
     @Inject(method = "<init>", at = @At("RETURN"))
@@ -104,7 +104,7 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
     @Overwrite
     @Nullable
     public ChunkHolder getVisibleChunkIfPresent(long pos) {
-        return this.getCurrentChunkHolder(pos);
+        return this.getUpdatingChunkIfPresent(pos);
     }
 
 //    @Inject(method = "close", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/village/poi/PoiManager;close()V", shift = At.Shift.AFTER))
@@ -117,7 +117,7 @@ public class MixinThreadedAnvilChunkStorage implements IChunkSystemAccess {
         return ChunkStatus.ChunkType.LEVELCHUNK;
     }
 
-    @ModifyReturnValue(method = "shouldDelayShutdown", at = @At("RETURN"))
+    @ModifyReturnValue(method = "hasWork", at = @At("RETURN"))
     private boolean delayShutdown(boolean original) {
         return original || this.newSystem.itemCount() != 0;
     }

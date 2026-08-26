@@ -41,9 +41,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DistanceManager.ChunkTicketTracker.class)
 public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements TicketDistanceLevelPropagatorExtension {
 
-    @Shadow @Final private static int UNLOADED;
-
-    @Shadow @Final private DistanceManager field_18255;
+    @Shadow @Final private static int MAX_LEVEL;
 
     @Unique
     private Long2IntMap c2me$levels;
@@ -54,7 +52,7 @@ public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements Tic
     @Inject(method = "<init>", at = @At("RETURN"))
     private void postInit(CallbackInfo ci) {
         this.c2me$levels = new Long2IntOpenHashMap();
-        this.c2me$levels.defaultReturnValue(UNLOADED + 1);
+        this.c2me$levels.defaultReturnValue(MAX_LEVEL + 1);
         this.c2me$ticketLevelUpdates = new Long2IntLinkedOpenHashMap();
     }
 
@@ -73,7 +71,7 @@ public class MixinChunkTicketManagerTicketDistanceLevelPropagator implements Tic
      */
     @Overwrite
     protected void setLevel(long id, int level) {
-        if (level >= UNLOADED) {
+        if (level >= MAX_LEVEL) {
             this.c2me$levels.remove(id);
         } else {
             this.c2me$levels.put(id, level);

@@ -42,11 +42,11 @@ import java.util.concurrent.CompletableFuture;
 @Mixin(SectionStorage.class)
 public abstract class MixinSerializingRegionBasedStorage<R, P> implements IPOIUnloading {
 
-    @Shadow @Final protected LevelHeightAccessor world;
+    @Shadow @Final protected LevelHeightAccessor levelHeightAccessor;
 
-    @Shadow @Final private Long2ObjectMap<Optional<R>> loadedElements;
+    @Shadow @Final private Long2ObjectMap<Optional<R>> storage;
 
-    @Shadow public abstract void saveChunk(ChunkPos pos);
+    @Shadow public abstract void flush(ChunkPos pos);
 
     @Override
     public void c2me$unloadPoi(ChunkPos pos) {
@@ -56,9 +56,9 @@ public abstract class MixinSerializingRegionBasedStorage<R, P> implements IPOIUn
             return;
         }
 
-        this.saveChunk(pos);
-        for (int i = this.world.getBottomSectionCoord(); i <= this.world.getTopSectionCoord(); i++) {
-            this.loadedElements.remove(SectionPos.asLong(pos.x, i, pos.z));
+        this.flush(pos);
+        for (int i = this.levelHeightAccessor.getMinSection(); i <= this.levelHeightAccessor.getMaxSection(); i++) {
+            this.storage.remove(SectionPos.asLong(pos.x, i, pos.z));
         }
     }
 

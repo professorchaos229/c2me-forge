@@ -44,11 +44,11 @@ import java.util.Map;
 @Mixin(MinecraftServer.class)
 public abstract class MixinMinecraftServer {
 
-    @Shadow public abstract Iterable<ServerLevel> getWorlds();
+    @Shadow public abstract Iterable<ServerLevel> getAllLevels();
 
     @Shadow @Final private static Logger LOGGER;
 
-    @Inject(method = "shutdown", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;runTasksTillTickEnd()V"))
+    @Inject(method = "stopServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;waitUntilNextTick()V"))
     private void onTaskWait(CallbackInfo ci, @Share("c2me:shutdownLastPrint") LocalLongRef lastPrint, @Share("c2me:shutdownFirstPrint") LocalLongRef firstPrint) {
         long now = System.nanoTime();
         if (firstPrint.get() == 0) {
@@ -60,7 +60,7 @@ public abstract class MixinMinecraftServer {
                 builder.append('\n');
                 boolean haveState = false;
                 for (Map.Entry<Thread, ThreadState> entry : ThreadInstrumentation.entrySet()) {
-                    String msg = ThreadInstrumentation.printState(entry.getKey().getName(), entry.getKey().threadId(), entry.getValue());
+                    String msg = ThreadInstrumentation.printState(entry.getKey().getName(), entry.getKey().getId(), entry.getValue());
                     if (msg != null) {
                         builder.append(msg);
                         haveState = true;
@@ -71,10 +71,10 @@ public abstract class MixinMinecraftServer {
                 }
             }
 
-            for (ServerLevel world : this.getWorlds()) {
-                final int itemCount = ((IChunkSystemAccess) world.getChunkManager().chunkLoadingManager).c2me$getTheChunkSystem().itemCount();
+            for (ServerLevel world : this.getAllLevels()) {
+                final int itemCount = ((IChunkSystemAccess) world.getChunkSource().chunkMap).c2me$getTheChunkSystem().itemCount();
                 if (itemCount > 0) {
-                    LOGGER.info("{}/{}: waiting for {} chunks to unload", world, world.getRegistryKey().getValue(), itemCount);
+                    LOGGER.info("{}/{}: waiting for {} chunks to unload", world, world.dimension().location(), itemCount);
                 }
             }
             lastPrint.set(now);

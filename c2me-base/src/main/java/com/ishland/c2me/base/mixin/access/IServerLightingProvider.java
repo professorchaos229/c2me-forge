@@ -40,4 +40,8 @@ public interface IServerLightingProvider {
     @Invoker("addTask")
     void invokeEnqueue(int x, int z, IntSupplier completedLevelSupplier, ThreadedLevelLightEngine.TaskType stage, Runnable task);
 
+    // Private in 1.20.1; the chunk system drains queued light work at points vanilla does not.
+    @Invoker("runUpdate")
+    void invokeRunUpdate();
+
 }

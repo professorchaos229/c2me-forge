@@ -29,6 +29,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.core.RegistryAccess;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
@@ -40,13 +41,16 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(SectionStorage.class)
 public abstract class MixinSerializingRegionBasedStorage implements SerializingRegionBasedStorageExtension {
 
-    @Shadow @Final private RegistryAccess registryManager;
+    @Shadow @Final private RegistryAccess registryAccess;
 
-    @Shadow protected abstract void update(ChunkPos pos, RegistryOps<Tag> ops, @Nullable CompoundTag nbt);
+    @Shadow
+    private <T> void readColumn(ChunkPos pos, DynamicOps<T> ops, @Nullable T nbt) {
+        throw new AssertionError();
+    }
 
     @Override
     public void update(ChunkPos pos, CompoundTag tag) {
-        this.update(pos, RegistryOps.of(NbtOps.INSTANCE, this.registryManager), tag);
+        this.readColumn(pos, RegistryOps.create(NbtOps.INSTANCE, this.registryAccess), (Tag) tag);
     }
 
 }
