@@ -40,17 +40,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Collections;
 import java.util.List;
 
-@Mixin(NetherFortressPieces.Start.class)
+@Mixin(NetherFortressPieces.StartPiece.class)
 public class MixinNetherFortressGeneratorStart {
 
-    @Shadow public List<NetherFortressPieces.PieceData> bridgePieces;
-    @Shadow public List<NetherFortressPieces.PieceData> corridorPieces;
+    @Shadow public List<NetherFortressPieces.PieceWeight> availableBridgePieces;
+    @Shadow public List<NetherFortressPieces.PieceWeight> availableCastlePieces;
 
     @MakeVolatile
-    @Shadow public NetherFortressPieces.PieceData lastPiece;
+    @Shadow public NetherFortressPieces.PieceWeight previousPiece;
 
-    @Redirect(method = "<init>(Lnet/minecraft/util/RandomSource;II)V", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceData;generatedCount:I", opcode = Opcodes.PUTFIELD), require = 2)
-    private void redirectSetPieceDataGeneratedCount(NetherFortressPieces.PieceData pieceData, int value) {
+    @Redirect(method = "<init>(Lnet/minecraft/util/RandomSource;II)V", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceWeight;placeCount:I", opcode = Opcodes.PUTFIELD), require = 2)
+    private void redirectSetPieceDataGeneratedCount(NetherFortressPieces.PieceWeight pieceData, int value) {
         if (value == 0) {
             ((XPieceDataExtension) pieceData).c2me$getGeneratedCountThreadLocal().remove();
         } else {
@@ -60,7 +60,7 @@ public class MixinNetherFortressGeneratorStart {
 
     @Inject(method = "<init>*", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.bridgePieces = Collections.synchronizedList(this.bridgePieces);
-        this.corridorPieces = Collections.synchronizedList(this.corridorPieces);
+        this.availableBridgePieces = Collections.synchronizedList(this.availableBridgePieces);
+        this.availableCastlePieces = Collections.synchronizedList(this.availableCastlePieces);
     }
 }

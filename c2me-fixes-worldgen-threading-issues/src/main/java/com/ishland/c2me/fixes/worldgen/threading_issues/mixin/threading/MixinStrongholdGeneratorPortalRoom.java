@@ -33,6 +33,6 @@ import org.spongepowered.asm.mixin.Shadow;
 public class MixinStrongholdGeneratorPortalRoom {
 
     @MakeVolatile
-    @Shadow private boolean spawnerPlaced;
+    @Shadow private boolean hasPlacedSpawner;
 
 }

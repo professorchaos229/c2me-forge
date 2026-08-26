@@ -37,15 +37,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Collections;
 import java.util.List;
 
-@Mixin(MineshaftPieces.MineshaftRoom.class)
+@Mixin(MineshaftPieces.MineShaftRoom.class)
 public class MixinMineshaftGeneratorMineshaftRoom {
 
     @Mutable
-    @Shadow @Final private List<BoundingBox> entrances;
+    @Shadow @Final private List<BoundingBox> childEntranceBoxes;
 
     @Inject(method = "<init>*", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.entrances = Collections.synchronizedList(this.entrances);
+        this.childEntranceBoxes = Collections.synchronizedList(this.childEntranceBoxes);
     }
 
 }

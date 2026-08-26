@@ -24,21 +24,24 @@
 
 package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading.math;
 
-import net.minecraft.util.math.AffineTransformation;
+import com.mojang.math.Transformation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(AffineTransformation.class)
+@Mixin(Transformation.class)
 public abstract class MixinAffineTransformation {
 
-    @Shadow protected abstract void init();
+    @Shadow
+    private void ensureDecomposed() {
+        throw new AssertionError();
+    }
 
     @Inject(method = "<init>*", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.init(); // run init early
+        this.ensureDecomposed(); // run init early
     }
 
 }

@@ -40,29 +40,29 @@ import java.util.List;
 public class MixinStrongholdGenerator implements IStrongholdGenerator {
 
     @Unique
-    private static final ThreadLocal<List<StrongholdPieces.PieceData>> possiblePiecesThreadLocal = ThreadLocal.withInitial(() -> new ArrayList<>());
+    private static final ThreadLocal<List<StrongholdPieces.PieceWeight>> possiblePiecesThreadLocal = ThreadLocal.withInitial(() -> new ArrayList<>());
     @Unique
     private static final ThreadLocal<Integer> totalWeightThreadLocal = ThreadLocal.withInitial(() -> 0);
     @Unique
-    private static final ThreadLocal<Class<? extends StrongholdPieces.Piece>> activePieceTypeThreadLocal = new ThreadLocal<>();
+    private static final ThreadLocal<Class<? extends StrongholdPieces.StrongholdPiece>> activePieceTypeThreadLocal = new ThreadLocal<>();
 
-    @Redirect(method = "init", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;possiblePieces:Ljava/util/List;", opcode = Opcodes.PUTSTATIC), require = 1)
-    private static void redirectSetPossiblePieces(List<StrongholdPieces.PieceData> value) {
+    @Redirect(method = "resetPieces", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;currentPieces:Ljava/util/List;", opcode = Opcodes.PUTSTATIC), require = 1)
+    private static void redirectSetPossiblePieces(List<StrongholdPieces.PieceWeight> value) {
         possiblePiecesThreadLocal.set(value);
     }
 
-    @Redirect(method = {"init", "checkRemainingPieces", "pickPiece"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;possiblePieces:Ljava/util/List;", opcode = Opcodes.GETSTATIC), require = 4)
-    private static List<StrongholdPieces.PieceData> redirectGetPossiblePieces() {
+    @Redirect(method = {"resetPieces", "updatePieceWeight", "generatePieceFromSmallDoor"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;currentPieces:Ljava/util/List;", opcode = Opcodes.GETSTATIC), require = 4)
+    private static List<StrongholdPieces.PieceWeight> redirectGetPossiblePieces() {
         return possiblePiecesThreadLocal.get();
     }
 
-    @Redirect(method = {"checkRemainingPieces", "pickPiece"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces$PieceData;generatedCount:I", opcode = Opcodes.GETFIELD), require = 2)
-    private static int redirectGetGeneratedCount(StrongholdPieces.PieceData instance) {
+    @Redirect(method = {"updatePieceWeight", "generatePieceFromSmallDoor"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces$PieceWeight;placeCount:I", opcode = Opcodes.GETFIELD), require = 2)
+    private static int redirectGetGeneratedCount(StrongholdPieces.PieceWeight instance) {
         return ((XPieceDataExtension) instance).c2me$getGeneratedCountThreadLocal().get();
     }
 
-    @Redirect(method = {"init", "pickPiece"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces$PieceData;generatedCount:I", opcode = Opcodes.PUTFIELD), require = 2)
-    private static void redirectSetGeneratedCount(StrongholdPieces.PieceData pieceData, int value) {
+    @Redirect(method = {"resetPieces", "generatePieceFromSmallDoor"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces$PieceWeight;placeCount:I", opcode = Opcodes.PUTFIELD), require = 2)
+    private static void redirectSetGeneratedCount(StrongholdPieces.PieceWeight pieceData, int value) {
         if (value == 0) {
             ((XPieceDataExtension) pieceData).c2me$getGeneratedCountThreadLocal().remove();
         } else {
@@ -70,28 +70,28 @@ public class MixinStrongholdGenerator implements IStrongholdGenerator {
         }
     }
 
-    @Redirect(method = "checkRemainingPieces", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;totalWeight:I", opcode = Opcodes.PUTSTATIC))
+    @Redirect(method = "updatePieceWeight", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;totalWeight:I", opcode = Opcodes.PUTSTATIC))
     private static void redirectSetTotalWeight(int value) {
         totalWeightThreadLocal.set(value);
     }
 
-    @Redirect(method = {"pickPiece", "checkRemainingPieces"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;totalWeight:I", opcode = Opcodes.GETSTATIC))
+    @Redirect(method = {"generatePieceFromSmallDoor", "updatePieceWeight"}, at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;totalWeight:I", opcode = Opcodes.GETSTATIC))
     private static int redirectGetTotalWeight() {
         return totalWeightThreadLocal.get();
     }
 
-    @Redirect(method = "pickPiece", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;activePieceType:Ljava/lang/Class;", opcode = Opcodes.PUTSTATIC))
-    private static void redirectSetActivePieceType(Class<? extends StrongholdPieces.Piece> value) {
+    @Redirect(method = "generatePieceFromSmallDoor", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;imposedPiece:Ljava/lang/Class;", opcode = Opcodes.PUTSTATIC))
+    private static void redirectSetActivePieceType(Class<? extends StrongholdPieces.StrongholdPiece> value) {
         activePieceTypeThreadLocal.set(value);
     }
 
-    @Redirect(method = "pickPiece", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;activePieceType:Ljava/lang/Class;", opcode = Opcodes.GETSTATIC))
-    private static Class<? extends StrongholdPieces.Piece> redirectGetActivePieceType() {
+    @Redirect(method = "generatePieceFromSmallDoor", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/StrongholdPieces;imposedPiece:Ljava/lang/Class;", opcode = Opcodes.GETSTATIC))
+    private static Class<? extends StrongholdPieces.StrongholdPiece> redirectGetActivePieceType() {
         return activePieceTypeThreadLocal.get();
     }
 
     @Override
-    public ThreadLocal<Class<? extends StrongholdPieces.Piece>> getActivePieceTypeThreadLocal() {
+    public ThreadLocal<Class<? extends StrongholdPieces.StrongholdPiece>> getActivePieceTypeThreadLocal() {
         return activePieceTypeThreadLocal;
     }
 }

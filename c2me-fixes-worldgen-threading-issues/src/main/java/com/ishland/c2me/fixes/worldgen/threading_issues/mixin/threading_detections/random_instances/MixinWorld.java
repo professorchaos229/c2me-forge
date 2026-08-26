@@ -41,8 +41,8 @@ public class MixinWorld {
 
     @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;create()Lnet/minecraft/util/RandomSource;"))
     private RandomSource redirectWorldRandomInit() {
-//        new CheckedThreadLocalRandom(RandomSupport.getSeed(), () -> new Thread()).nextInt();
-        return new CheckedThreadLocalRandom(RandomSupport.getSeed(), () -> this.thread);
+//        new CheckedThreadLocalRandom(RandomSupport.generateUniqueSeed(), () -> new Thread()).nextInt();
+        return new CheckedThreadLocalRandom(RandomSupport.generateUniqueSeed(), () -> this.thread);
     }
 
 }

@@ -38,15 +38,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-@Mixin(StructureTemplate.PalettedBlockInfoList.class)
+@Mixin(StructureTemplate.Palette.class)
 public class MixinStructurePalettedBlockInfoList {
 
     @Mutable
-    @Shadow @Final private Map<Block, List<StructureTemplate.StructureBlockInfo>> blockToInfos;
+    @Shadow @Final private Map<Block, List<StructureTemplate.StructureBlockInfo>> cache;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.blockToInfos = Collections.synchronizedMap(blockToInfos);
+        this.cache = Collections.synchronizedMap(cache);
     }
 
 }

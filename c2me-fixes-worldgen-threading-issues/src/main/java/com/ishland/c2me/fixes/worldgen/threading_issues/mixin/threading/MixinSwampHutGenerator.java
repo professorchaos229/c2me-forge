@@ -33,9 +33,9 @@ import org.spongepowered.asm.mixin.Shadow;
 public class MixinSwampHutGenerator {
 
     @MakeVolatile
-    @Shadow private boolean hasWitch;
+    @Shadow private boolean spawnedWitch;
 
     @MakeVolatile
-    @Shadow private boolean hasCat;
+    @Shadow private boolean spawnedCat;
 
 }

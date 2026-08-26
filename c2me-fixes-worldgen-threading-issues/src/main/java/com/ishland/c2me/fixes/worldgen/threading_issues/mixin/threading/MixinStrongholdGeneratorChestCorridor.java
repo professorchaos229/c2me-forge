@@ -33,6 +33,6 @@ import org.spongepowered.asm.mixin.Shadow;
 public class MixinStrongholdGeneratorChestCorridor {
 
     @MakeVolatile
-    @Shadow private boolean chestGenerated;
+    @Shadow private boolean hasPlacedChest;
 
 }

@@ -29,10 +29,10 @@ import net.minecraft.world.level.levelgen.structure.structures.MineshaftPieces;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(MineshaftPieces.MineshaftCorridor.class)
+@Mixin(MineshaftPieces.MineShaftCorridor.class)
 public class MixinMineshaftGeneratorMineshaftCorridor {
 
     @MakeVolatile
-    @Shadow private boolean hasSpawner;
+    @Shadow private boolean hasPlacedSpider;
 
 }

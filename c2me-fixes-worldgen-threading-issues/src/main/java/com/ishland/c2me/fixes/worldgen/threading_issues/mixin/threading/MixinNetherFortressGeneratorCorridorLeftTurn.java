@@ -29,10 +29,10 @@ import net.minecraft.world.level.levelgen.structure.structures.NetherFortressPie
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(NetherFortressPieces.CorridorLeftTurn.class)
+@Mixin(NetherFortressPieces.CastleSmallCorridorLeftTurnPiece.class)
 public class MixinNetherFortressGeneratorCorridorLeftTurn {
 
     @MakeVolatile
-    @Shadow private boolean containsChest;
+    @Shadow private boolean isNeedingChest;
 
 }

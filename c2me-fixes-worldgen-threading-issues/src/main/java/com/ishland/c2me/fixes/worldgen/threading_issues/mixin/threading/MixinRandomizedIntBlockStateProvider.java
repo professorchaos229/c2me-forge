@@ -27,7 +27,7 @@ package com.ishland.c2me.fixes.worldgen.threading_issues.mixin.threading;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.math.intprovider.IntProvider;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.stateproviders.RandomizedIntStateProvider;
@@ -46,7 +46,7 @@ public abstract class MixinRandomizedIntBlockStateProvider {
 
     @Shadow
     @Nullable
-    private static IntegerProperty getIntPropertyByName(BlockState state, String propertyName) {
+    private static IntegerProperty findProperty(BlockState state, String propertyName) {
         throw new AbstractMethodError();
     }
 
@@ -59,11 +59,11 @@ public abstract class MixinRandomizedIntBlockStateProvider {
      * @reason ensure proper behavior
      */
     @Overwrite
-    public BlockState get(RandomSource random, BlockPos pos) {
-        BlockState blockState = this.source.get(random, pos);
+    public BlockState getState(RandomSource random, BlockPos pos) {
+        BlockState blockState = this.source.getState(random, pos);
         IntegerProperty propertyLocal = this.property; // used as cache only
-        if (propertyLocal == null || !blockState.contains(propertyLocal)) {
-            IntegerProperty intProperty = getIntPropertyByName(blockState, this.propertyName);
+        if (propertyLocal == null || !blockState.hasProperty(propertyLocal)) {
+            IntegerProperty intProperty = findProperty(blockState, this.propertyName);
             if (intProperty == null) {
                 return blockState;
             }
@@ -71,7 +71,7 @@ public abstract class MixinRandomizedIntBlockStateProvider {
             this.property = propertyLocal = intProperty;
         }
 
-        return blockState.with(propertyLocal, Integer.valueOf(this.values.get(random)));
+        return blockState.setValue(propertyLocal, Integer.valueOf(this.values.sample(random)));
     }
 
 }

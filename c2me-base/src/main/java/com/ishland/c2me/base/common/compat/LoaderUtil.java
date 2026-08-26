@@ -47,6 +47,11 @@ public final class LoaderUtil {
     private LoaderUtil() {
     }
 
+    /** The game directory: FabricLoader.getGameDir() has no Forge counterpart but FMLPaths does. */
+    public static Path getGameDir() {
+        return FMLPaths.GAMEDIR.get();
+    }
+
     public static Path getConfigDir() {
         return FMLPaths.CONFIGDIR.get();
     }

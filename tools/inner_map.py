@@ -65,6 +65,38 @@ INNER = [
     ("SurfaceRules.BlockStateRule", "SurfaceRules.SurfaceRule"),
     ("SurfaceRules.MaterialRule", "SurfaceRules.RuleSource"),
     ("BlockPos.Mutable", "BlockPos.MutableBlockPos"),
+
+    # Structure generators. Yarn and Mojang named these independently, so several pairs cannot
+    # be matched by name at all and were identified by content instead -- noted where that
+    # applies, because the plausible-looking wrong answer is right there in the same file.
+    ("MineshaftPieces.MineshaftCorridor", "MineshaftPieces.MineShaftCorridor"),
+    ("MineshaftPieces.MineshaftRoom", "MineshaftPieces.MineShaftRoom"),
+    # NetherFortressPieces.BridgePlatform is MonsterThrone: identified as the only piece
+    # carrying a blaze-spawner flag (Yarn hasBlazeSpawner, Mojang hasPlacedSpawner), not by
+    # any resemblance between the two names.
+    ("NetherFortressPieces.BridgePlatform", "NetherFortressPieces.MonsterThrone"),
+    ("NetherFortressPieces.CorridorLeftTurn", "NetherFortressPieces.CastleSmallCorridorLeftTurnPiece"),
+    ("NetherFortressPieces.CorridorRightTurn", "NetherFortressPieces.CastleSmallCorridorRightTurnPiece"),
+    ("NetherFortressPieces.PieceData", "NetherFortressPieces.PieceWeight"),
+    ("NetherFortressPieces.Piece", "NetherFortressPieces.NetherBridgePiece"),
+    ("NetherFortressPieces.Start", "NetherFortressPieces.StartPiece"),
+    # StrongholdPieces.SpiralStaircase is StairsDown, identified as the piece that assigns
+    # FiveCrossing to the static imposedPiece field. Mojang also has a StraightStairsDown, and
+    # Yarn also has a StairsDown, so the names cross over.
+    ("StrongholdPieces.SpiralStaircase", "StrongholdPieces.StairsDown"),
+    ("StrongholdPieces.PieceData", "StrongholdPieces.PieceWeight"),
+    ("StrongholdPieces.Piece", "StrongholdPieces.StrongholdPiece"),
+    ("StrongholdPieces.Start", "StrongholdPieces.StartPiece"),
+    ("OceanMonumentPieces.PieceSetting", "OceanMonumentPieces.RoomDefinition"),
+    # OceanMonumentPieces.Base is MonumentBuilding, the main building -- not the abstract
+    # OceanMonumentPiece its name suggests. It holds the two RoomDefinition fields the mixin
+    # shadows (Yarn coreRoomPieceSetting/entryPieceSetting, Mojang coreRoom/sourceRoom), which
+    # the abstract base does not.
+    ("OceanMonumentPieces.Base", "OceanMonumentPieces.MonumentBuilding"),
+    ("WoodlandMansionPieces.MansionParameters", "WoodlandMansionPieces.MansionGrid"),
+    ("WoodlandMansionPieces.GenerationPiece", "WoodlandMansionPieces.PlacementData"),
+    ("WoodlandMansionPieces.FlagMatrix", "WoodlandMansionPieces.SimpleGrid"),
+    ("StructureTemplate.PalettedBlockInfoList", "StructureTemplate.Palette"),
 ]
 
 target = sys.argv[1]

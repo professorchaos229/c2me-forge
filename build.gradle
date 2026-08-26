@@ -50,6 +50,7 @@ ext.moduleProjects = [
         ':c2me-opts-chunkio',
         ':c2me-fixes-worldgen-vanilla-bugs',
         ':c2me-opts-allocs',
+        ':c2me-fixes-worldgen-threading-issues',
 ]
 
 minecraft {

@@ -29,16 +29,16 @@ import net.minecraft.world.level.levelgen.structure.structures.OceanMonumentPiec
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(OceanMonumentPieces.PieceSetting.class)
+@Mixin(OceanMonumentPieces.RoomDefinition.class)
 public class MixinOceanMonumentGeneratorPieceSetting {
 
     @MakeVolatile
-    @Shadow private boolean used;
+    @Shadow private boolean claimed;
 
     @MakeVolatile
-    @Shadow private boolean entrance;
+    @Shadow private boolean isSource;
 
     @MakeVolatile
-    @Shadow private int entranceDistance;
+    @Shadow private int scanIndex;
 
 }

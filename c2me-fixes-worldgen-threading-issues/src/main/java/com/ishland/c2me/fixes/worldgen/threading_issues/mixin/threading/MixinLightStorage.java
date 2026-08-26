@@ -42,7 +42,7 @@ public class MixinLightStorage<M extends DataLayerStorageMap<M>> {
     @Final
     protected Long2ObjectMap<DataLayer> queuedSections;
 
-    @WrapMethod(method = "updateLight")
+    @WrapMethod(method = "markNewInconsistencies")
     private void wrapUpdateLight(LightEngine<M, ?> lightProvider, Operation<Void> original) {
         synchronized (this.queuedSections) { // protect the iterator
             original.call(lightProvider);

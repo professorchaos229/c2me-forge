@@ -33,22 +33,22 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(NetherFortressPieces.PieceData.class)
+@Mixin(NetherFortressPieces.PieceWeight.class)
 public class MixinNetherFortressGeneratorPieceData implements XPieceDataExtension {
 
     @Unique
     private final ThreadLocal<Integer> generatedCountThreadLocal = ThreadLocal.withInitial(() -> 0);
 
     @Dynamic
-    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceData;generatedCount:I", opcode = Opcodes.GETFIELD))
-    private int redirectGetGeneratedCount(NetherFortressPieces.PieceData pieceData) {
+    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceWeight;placeCount:I", opcode = Opcodes.GETFIELD))
+    private int redirectGetGeneratedCount(NetherFortressPieces.PieceWeight pieceData) {
         return this.generatedCountThreadLocal.get();
     }
 
     @SuppressWarnings("MixinAnnotationTarget")
     @Dynamic
-    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceData;generatedCount:I", opcode = Opcodes.PUTFIELD), require = 0, expect = 0)
-    private void redirectSetGeneratedCount(NetherFortressPieces.PieceData pieceData, int value) {
+    @Redirect(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces$PieceWeight;placeCount:I", opcode = Opcodes.PUTFIELD), require = 0, expect = 0)
+    private void redirectSetGeneratedCount(NetherFortressPieces.PieceWeight pieceData, int value) {
         if (value == 0) {
             generatedCountThreadLocal.remove();
         } else {

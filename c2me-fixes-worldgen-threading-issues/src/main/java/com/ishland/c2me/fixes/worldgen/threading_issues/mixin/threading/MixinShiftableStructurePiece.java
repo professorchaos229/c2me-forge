@@ -33,6 +33,6 @@ import org.spongepowered.asm.mixin.Shadow;
 public class MixinShiftableStructurePiece {
 
     @MakeVolatile
-    @Shadow protected int hPos;
+    @Shadow protected int heightPosition;
 
 }

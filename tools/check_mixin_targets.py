@@ -37,9 +37,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.environ.get("MC_SOURCES", os.path.join(os.path.dirname(ROOT), "mc-1.20.1-sources"))
 
 # "Lnet/minecraft/a/B;" or "Lnet/minecraft/a/B$C;"
-CLASS_REF = re.compile(r"L(net/minecraft/[A-Za-z0-9_$/]+);")
+CLASS_REF = re.compile(r"L((?:net/minecraft|com/mojang)/[A-Za-z0-9_$/]+);")
 # "Lowner;member(" or "Lowner;field:"
-MEMBER_REF = re.compile(r"L(net/minecraft/[A-Za-z0-9_$/]+);([A-Za-z0-9_$<>]+)\s*([(:])")
+MEMBER_REF = re.compile(r"L((?:net/minecraft|com/mojang)/[A-Za-z0-9_$/]+);([A-Za-z0-9_$<>]+)\s*([(:])")
 ANNOTATION_STRING = re.compile(r'"([^"\n]*)"')
 AT_NEW = re.compile(r'value\s*=\s*"NEW"[^)]*?target\s*=\s*"([A-Za-z0-9_$/]+)"', re.S)
 METHOD_ARG = re.compile(r'method\s*=\s*(\{[^}]*\}|"[^"\n]*")', re.S)
@@ -72,7 +72,7 @@ def declares_inner(text, inner):
 
 def class_exists(path):
     """True if the path resolves, False if it does not, None if it is not ours to judge."""
-    if not path.startswith("net/minecraft/"):
+    if not path.startswith(("net/minecraft/", "com/mojang/")):
         return None
     # An anonymous class -- CompoundTag$1 -- has no declaration in the sources to look for, and
     # its number depends on compilation order, so nothing here can confirm or deny it.

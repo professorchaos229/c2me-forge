@@ -50,7 +50,7 @@ public class MixinStructureStart {
      * @reason atomic operation
      */
     @Overwrite
-    public void incrementReferences() {
+    public void addReference() {
         this.referencesAtomic.incrementAndGet();
     }
 

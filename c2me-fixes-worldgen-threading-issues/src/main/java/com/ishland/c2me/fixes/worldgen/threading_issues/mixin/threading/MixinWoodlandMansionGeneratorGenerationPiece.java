@@ -31,7 +31,7 @@ import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(WoodlandMansionPieces.GenerationPiece.class)
+@Mixin(WoodlandMansionPieces.PlacementData.class)
 public class MixinWoodlandMansionGeneratorGenerationPiece {
 
     @MakeVolatile
@@ -41,6 +41,6 @@ public class MixinWoodlandMansionGeneratorGenerationPiece {
     @Shadow public BlockPos position;
 
     @MakeVolatile
-    @Shadow public String template;
+    @Shadow public String wallType;
 
 }

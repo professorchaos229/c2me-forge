@@ -39,21 +39,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Collections;
 import java.util.List;
 
-@Mixin(StrongholdPieces.Start.class)
+@Mixin(StrongholdPieces.StartPiece.class)
 public class MixinStrongholdGeneratorStart {
 
     @Mutable
-    @Shadow @Final public List<StructurePiece> pieces;
+    @Shadow @Final public List<StructurePiece> pendingChildren;
 
     @MakeVolatile
-    @Shadow public volatile StrongholdPieces.PieceData lastPiece;
+    @Shadow public volatile StrongholdPieces.PieceWeight previousPiece;
 
     @MakeVolatile
-    @Shadow @Nullable public StrongholdPieces.@Nullable PortalRoom portalRoom;
+    @Shadow @Nullable public StrongholdPieces.@Nullable PortalRoom portalRoomPiece;
 
     @Inject(method = "<init>*", at = @At("RETURN"))
     private void onInit(CallbackInfo info) {
-        this.pieces = Collections.synchronizedList(pieces);
+        this.pendingChildren = Collections.synchronizedList(this.pendingChildren);
     }
 
 }
