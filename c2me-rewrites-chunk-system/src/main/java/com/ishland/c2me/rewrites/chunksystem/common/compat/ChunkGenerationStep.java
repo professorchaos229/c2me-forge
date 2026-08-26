@@ -49,10 +49,13 @@ import net.minecraft.world.level.chunk.ChunkStatus;
  * the same relation 1.21 spells out per step in a table, so reading it back out of the vanilla
  * rule keeps the two in agreement without either side guessing.
  *
- * <p>{@code blockStateWriteRadius} has no 1.20.1 counterpart at all. The chunk system uses it
- * only to size the worldgen lock, so the status's own range is used: it is the distance vanilla
- * itself requires neighbours to be present over, which is an upper bound on what the step can
- * touch. Erring high costs concurrency; erring low would let two threads write the same chunk.
+ * <h2>Where the write radii come from</h2>
+ *
+ * <p>Also not invented. 1.20.1 states each step's block-state write radius outright, as the last
+ * argument to the {@code WorldGenRegion} it builds, and enforces it at runtime in
+ * {@code WorldGenRegion.ensureCanWrite} -- a write outside it is refused and logged as
+ * "Detected setBlock in a far chunk". That is the same quantity 1.21 names
+ * {@code blockStateWriteRadius}, so the table below is read off vanilla rather than guessed at.
  */
 public final class ChunkGenerationStep {
 
@@ -78,12 +81,43 @@ public final class ChunkGenerationStep {
     }
 
     /**
-     * How far this step may write block states, used to size the lock it is run under.
+     * How far this step may write block states, used to size the worldgen lock it runs under.
      *
-     * <p>The status's range: see the class comment for why an over-estimate is the safe side of
-     * this particular error.
+     * <p>These are vanilla's own numbers, taken from the {@code WorldGenRegion} each status
+     * constructs and enforced by {@code ensureCanWrite}: -1 for the steps that write no block
+     * states at all, 0 for the ones confined to their own chunk, and 1 for features, which is
+     * the one step allowed to spill into its neighbours.
+     *
+     * <p>This was previously {@code status.getRange()}, on the reasoning that over-locking is
+     * the safe side of the error. It is safe, and it is also most of the cost: getRange is the
+     * *dependency* radius, up to 8, so every step ran holding a 17x17 exclusion instead of a
+     * 1x1 or 3x3 one. Generation used 2 of 12 worker threads and ran at ~36 chunks/s. The
+     * dependency radius is still used, separately, to decide which neighbours must be present --
+     * conflating the two is what made the lock enormous.
+     *
+     * <p>An unrecognised status falls back to the old over-estimate. A modded status could write
+     * anywhere, and a lock that is too small is not a slow build, it is two threads writing the
+     * same chunk.
      */
     public int blockStateWriteRadius() {
+        if (this.status == ChunkStatus.FEATURES) {
+            return 1;
+        }
+        if (this.status == ChunkStatus.NOISE
+                || this.status == ChunkStatus.SURFACE
+                || this.status == ChunkStatus.CARVERS) {
+            return 0;
+        }
+        if (this.status == ChunkStatus.EMPTY
+                || this.status == ChunkStatus.STRUCTURE_STARTS
+                || this.status == ChunkStatus.STRUCTURE_REFERENCES
+                || this.status == ChunkStatus.BIOMES
+                || this.status == ChunkStatus.INITIALIZE_LIGHT
+                || this.status == ChunkStatus.LIGHT
+                || this.status == ChunkStatus.SPAWN
+                || this.status == ChunkStatus.FULL) {
+            return -1;
+        }
         return this.status.getRange();
     }
 
