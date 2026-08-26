@@ -41,13 +41,13 @@ public abstract class MixinNbtCompound1 implements TagType<CompoundTag> {
 
     @SuppressWarnings("UnnecessaryQualifiedMemberReference")
     @ModifyVariable(method = "Lnet/minecraft/nbt/CompoundTag$1;load(Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)Lnet/minecraft/nbt/CompoundTag;", at = @At(value = "INVOKE_ASSIGN", target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;", remap = false))
-    private static Map<String, Tag> modifyMap(Map<String, Tag> map) {
+    private Map<String, Tag> modifyMap(Map<String, Tag> map) {
         return new Object2ObjectOpenHashMap<>();
     }
 
     @SuppressWarnings("UnnecessaryQualifiedMemberReference")
     @Redirect(method = "Lnet/minecraft/nbt/CompoundTag$1;load(Ljava/io/DataInput;ILnet/minecraft/nbt/NbtAccounter;)Lnet/minecraft/nbt/CompoundTag;", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;", remap = false))
-    private static  <K, V> HashMap<K, V> redirectNewHashMap() {
+    private <K, V> HashMap<K, V> redirectNewHashMap() {
         return null; // avoid double map creation
     }
 

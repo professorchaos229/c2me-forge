@@ -42,7 +42,7 @@ import java.util.Map;
 @Mixin(CompoundTag.class)
 public class MixinNbtCompound {
 
-    @Shadow @Final private Map<String, Tag> entries;
+    @Shadow @Final private Map<String, Tag> tags;
 
     /**
      * @author ishland
@@ -50,7 +50,7 @@ public class MixinNbtCompound {
      */
     @Overwrite
     public CompoundTag copy() {
-        Map<String, Tag> map = new Object2ObjectOpenHashMap<>(Maps.transformValues(this.entries, Tag::copy));
+        Map<String, Tag> map = new Object2ObjectOpenHashMap<>(Maps.transformValues(this.tags, Tag::copy));
         return new CompoundTag(map);
     }
 

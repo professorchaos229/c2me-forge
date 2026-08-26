@@ -17,7 +17,8 @@ What is checked, per annotation string:
   * class paths (`Lnet/minecraft/...;` and @At NEW's bare form) resolve to a source file, with
     `Outer$Inner` requiring `Outer.java` to actually declare `Inner`;
   * member names after an owner (`L<owner>;<name>(`) appear in that owner or a supertype;
-  * `method = "..."` names appear in the enclosing @Mixin target or a supertype.
+  * `method = "..."` names appear in the enclosing @Mixin target or a supertype;
+  * every @Shadow field and method is declared in the target or a supertype.
 
 Supertypes are walked from the sources so an inherited method is not reported. Where a type
 cannot be resolved at all -- a Forge class, a library, one of ours -- the reference is skipped
@@ -43,6 +44,12 @@ ANNOTATION_STRING = re.compile(r'"([^"\n]*)"')
 AT_NEW = re.compile(r'value\s*=\s*"NEW"[^)]*?target\s*=\s*"([A-Za-z0-9_$/]+)"', re.S)
 METHOD_ARG = re.compile(r'method\s*=\s*(\{[^}]*\}|"[^"\n]*")', re.S)
 MIXIN_TARGET = re.compile(r'@Mixin\(\s*(?:value\s*=\s*)?\{?\s*([A-Za-z0-9_.]+)\.class')
+# @Shadow, then any further annotations, then the declaration it applies to. A method is the
+# identifier before "(", a field the one before ";" or "=".
+SHADOW = re.compile(
+    r"@Shadow\b(?P<mods>(?:\s*@\w+(?:\([^)]*\))?|\s*(?:public|protected|private|static|final"
+    r"|abstract|volatile|transient|synchronized))*)\s+(?P<decl>[^;{]*?)"
+    r"(?P<name>[A-Za-z0-9_$]+)\s*(?P<kind>[(;=])", re.S)
 
 _source_cache = {}
 
@@ -162,6 +169,13 @@ def member_exists(owner, name, kind="method"):
                                     header.group(1)):
                 return True
         else:
+            # A record's components are its private final fields, and like its accessors they
+            # are declared only in the header. @Shadow on one works at runtime; only this
+            # checker could not see it.
+            header = re.search(r"\brecord\s+" + re.escape(simple) + r"\s*\(([^)]*)\)", text, re.S)
+            if header and re.search(r"[\w>\]]\s+" + re.escape(name) + r"\s*(?:,|$)",
+                                    header.group(1)):
+                return True
             # An enum constant is a bare name in the constant list, with no type before it.
             if re.search(r"\benum\s+" + re.escape(simple) + r"\b", text) and re.search(
                     r"(?<![.\w$])" + re.escape(name) + r"\s*[;,({]", text):
@@ -180,6 +194,22 @@ def mixin_target_of(text):
     path = imp.group(1).replace(".", "/")
     rest = m.group(1).split(".")[1:]
     return path + ("$" + "$".join(rest) if rest else "")
+
+
+def check_shadows(text, owner, rel, report):
+    """Every @Shadow name must be declared in the target class or one of its supertypes."""
+    skipped = 0
+    for m in SHADOW.finditer(text):
+        name = m.group("name")
+        kind = "method" if m.group("kind") == "(" else "field"
+        if name in ("<init>", "<clinit>"):
+            continue
+        verdict = member_exists(owner, name, kind)
+        if verdict is False:
+            report(rel, "@Shadow %s '%s' not in %s" % (kind, name, owner.replace("/", ".")))
+        elif verdict is None:
+            skipped += 1
+    return skipped
 
 
 def check_file(path, module, root, report):
@@ -206,6 +236,7 @@ def check_file(path, module, root, report):
 
     owner = mixin_target_of(text)
     if owner and class_exists(owner) is True:
+        skipped += check_shadows(text, owner, rel, report)
         for group in METHOD_ARG.findall(text):
             for name in ANNOTATION_STRING.findall(group):
                 name = name.split("(")[0].strip()
