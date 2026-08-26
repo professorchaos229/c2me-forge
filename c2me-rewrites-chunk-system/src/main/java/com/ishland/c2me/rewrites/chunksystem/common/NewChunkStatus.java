@@ -64,6 +64,18 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
     public static final NewChunkStatus SERVER_ACCESSIBLE_CHUNK_SENDING;
     public static final NewChunkStatus BLOCK_TICKING;
     public static final NewChunkStatus ENTITY_TICKING;
+    /*
+     * Every level bound below comes from Yarn's ChunkLevels.INACCESSIBLE, whose name is a trap:
+     * it is 33 + ChunkStatus.maxDistance(), the highest level that is still LOADED, and it is
+     * the same number as Mojang's ChunkLevel.MAX_LEVEL. Vanilla's own predicate says so --
+     * 1.20.1's ChunkLevel.isLoaded is `level <= MAX_LEVEL`.
+     *
+     * Translating it as MAX_LEVEL + 1 compiles, generates terrain, and saves it. What it breaks
+     * is unloading: vanilla releases a chunk by setting its level to MAX_LEVEL + 1, which the
+     * off-by-one then classified as still-loaded, so no holder was ever released. The server
+     * booted, generated, and then hung forever on shutdown waiting for chunks to unload -- a
+     * count that never moved, with nothing in any log.
+     */
     public static final NewChunkStatus[] vanillaLevelToStatus;
 
     static {
@@ -91,7 +103,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
 
             @Override
             public int toVanillaLevel() {
-                return (ChunkLevel.MAX_LEVEL + 1) + 1;
+                return ChunkLevel.MAX_LEVEL + 1;
             }
 
             @Override
@@ -128,7 +140,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
         ENTITY_TICKING = new ServerEntityTicking(statuses.size());
         statuses.add(ENTITY_TICKING);
 
-        vanillaLevelToStatus = IntStream.range(0, (ChunkLevel.MAX_LEVEL + 1) + 2)
+        vanillaLevelToStatus = IntStream.range(0, ChunkLevel.MAX_LEVEL + 2)
                 .mapToObj(NewChunkStatus::fromVanillaStatus0).toArray(NewChunkStatus[]::new);
         ALL_STATUSES = statuses.toArray(NewChunkStatus[]::new);
     }
@@ -138,7 +150,7 @@ public abstract class NewChunkStatus implements ItemStatus<ChunkPos, ChunkState,
             case INACCESSIBLE -> {
                 final ChunkStatus vanillaStatus = ChunkLevel.generationStatus(level);
                 if (vanillaStatus == null || vanillaStatus == ChunkStatus.EMPTY) {
-                    if (level > (ChunkLevel.MAX_LEVEL + 1)) {
+                    if (level > ChunkLevel.MAX_LEVEL) {
                         yield NEW;
                     } else {
                         yield DISK;

@@ -67,7 +67,7 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     private NewChunkStatus loadedDeferredStatus = null;
 
     public NewChunkHolderVanillaInterface(TheChunkSystem chunkSystem, ItemHolder<ChunkPos, ChunkState, ChunkLoadingContext, NewChunkHolderVanillaInterface> newHolder, LevelHeightAccessor world, LevelLightEngine lightingProvider, ChunkHolder.PlayerProvider playersWatchingChunkProvider) {
-        super(newHolder.getKey(), ChunkLevel.MAX_LEVEL + 1, world, lightingProvider, (pos1, levelGetter, targetLevel, levelSetter) -> {}, playersWatchingChunkProvider);
+        super(newHolder.getKey(), ChunkLevel.MAX_LEVEL, world, lightingProvider, (pos1, levelGetter, targetLevel, levelSetter) -> {}, playersWatchingChunkProvider);
         this.chunkSystem = chunkSystem;
         this.newHolder = newHolder;
     }
@@ -350,6 +350,31 @@ public class NewChunkHolderVanillaInterface extends ChunkHolder implements IFast
     @Override
     public boolean wasAccessibleSinceLastSave() {
         return this.newHolder.getStatus().ordinal() >= NewChunkStatus.SERVER_ACCESSIBLE.ordinal();
+    }
+
+    /**
+     * The chunk vanilla should write, taken from the new system rather than vanilla's field.
+     *
+     * <p>Upstream's 1.21 counterpart is {@code AbstractChunkHolder.getLatest()}; 1.20.1 has no
+     * such accessor, and every vanilla save path reads this method instead --
+     * {@code ChunkMap.saveAllChunks} joins it and drops anything that is not an ImposterProtoChunk
+     * or a LevelChunk, and the per-tick {@code saveChunkIfNeeded} does the same.
+     *
+     * <p>Without this override those filters see the completed-null future the field is
+     * initialised to and quietly discard every chunk. Nothing throws, `save-all flush` still
+     * answers "Saved the game", and the region files stay zero bytes while entities and POI --
+     * which the new system writes on its own path -- save normally. Terrain is regenerated from
+     * the seed on the next boot, so even the world looks intact until something in the pack
+     * generates differently than it did the first time.
+     *
+     * <p>The vanilla periodic save is left to run rather than suppressed, matching upstream:
+     * both it and the new system's own save go through the same IOWorker, which orders writes per
+     * chunk position.
+     */
+    @Override
+    public CompletableFuture<ChunkAccess> getChunkToSave() {
+        final ChunkState state = this.newHolder.getItem().get();
+        return CompletableFuture.completedFuture(state != null ? state.chunk() : null);
     }
 
 

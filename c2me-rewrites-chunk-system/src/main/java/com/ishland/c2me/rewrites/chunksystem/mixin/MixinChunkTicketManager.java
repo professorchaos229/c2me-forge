@@ -67,7 +67,7 @@ public abstract class MixinChunkTicketManager {
         }
     }
 
-    @Inject(method = "runAllUpdates", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$ChunkTicketTracker;runUpdates(I)I", shift = At.Shift.AFTER))
+    @Inject(method = "runAllUpdates", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$ChunkTicketTracker;runDistanceUpdates(I)I", shift = At.Shift.AFTER))
     private void postTicketPropagator(ChunkMap chunkLoadingManager, CallbackInfoReturnable<Boolean> cir) {
         if (this.ticketTracker != null) { // ignore if replaced
             Long2IntLinkedOpenHashMap updates = ((TicketDistanceLevelPropagatorExtension) this.ticketTracker).c2me$getTicketLevelUpdates();

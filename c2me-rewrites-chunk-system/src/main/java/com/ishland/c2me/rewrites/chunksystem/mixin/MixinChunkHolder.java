@@ -49,8 +49,6 @@ public class MixinChunkHolder {
 
     @Shadow private CompletableFuture<?> pendingFullStateConfirmation;
 
-    @Shadow private CompletableFuture<?> chunkToSave;
-
     @WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkHolder;setTicketLevel(I)V"))
     private boolean noopSetLevel(ChunkHolder instance, int level) {
         //noinspection ConstantValue
@@ -65,7 +63,14 @@ public class MixinChunkHolder {
             this.tickingChunkFuture = null;
             this.entityTickingChunkFuture = null;
             this.pendingFullStateConfirmation = null;
-            this.chunkToSave = null;
+            // Upstream also nulls savingFuture here. 1.20.1 has no counterpart: the nearest
+            // field, chunkToSave, is not a save-in-progress marker but the chunk itself, and
+            // vanilla still reads it -- ChunkMap.processUnloads walks visibleChunkMap every
+            // tick and calls saveChunkIfNeeded, which dereferences it. Left at the completed
+            // null future vanilla initialises it to, that check declines the save on its own,
+            // which is the wanted outcome: the new system saves through ReadFromDiskAsync, and
+            // vanilla's periodic save must stay out of it. Nulling it instead crashed the
+            // server on its first tick after generation.
         }
     }
 
