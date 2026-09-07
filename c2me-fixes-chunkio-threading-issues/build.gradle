@@ -21,7 +21,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_fixes_chunkio_threading_issues",
             mod_name            : "Concurrent Chunk Management Engine (Fixes/Chunk IO/Threading Issues)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Fixes threading issues related to chunk IO",
     ]

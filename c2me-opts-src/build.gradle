@@ -21,7 +21,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_opts_src",
             mod_name            : "Concurrent Chunk Management Engine (Optimizations/Surface Rule Compiler)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Optimizations for surface rules used in world generation",
     ]

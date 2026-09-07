@@ -28,6 +28,9 @@ import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.BlendedNoiseAccess;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.ImprovedNoiseAccess;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.PerlinNoiseAccess;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.ImprovedNoise;
 import net.minecraft.world.level.levelgen.synth.PerlinNoise;
@@ -62,14 +65,15 @@ public final class CLBlendedTable {
         int index = this.descriptors.size() / DESC_STRIDE;
         this.indices.put(noise, index);
 
-        append((PerlinNoise) CLNoiseTable.field(noise, "minLimitNoise"),
-               (PerlinNoise) CLNoiseTable.field(noise, "maxLimitNoise"),
-               (PerlinNoise) CLNoiseTable.field(noise, "mainNoise"),
-               (double) CLNoiseTable.field(noise, "xzMultiplier"),
-               (double) CLNoiseTable.field(noise, "yMultiplier"),
-               (double) CLNoiseTable.field(noise, "xzFactor"),
-               (double) CLNoiseTable.field(noise, "yFactor"),
-               (double) CLNoiseTable.field(noise, "smearScaleMultiplier"));
+        BlendedNoiseAccess access = (BlendedNoiseAccess) (Object) noise;
+        append(access.c2me$minLimitNoise(),
+               access.c2me$maxLimitNoise(),
+               access.c2me$mainNoise(),
+               access.c2me$xzMultiplier(),
+               access.c2me$yMultiplier(),
+               access.c2me$xzFactor(),
+               access.c2me$yFactor(),
+               access.c2me$smearScaleMultiplier());
         return index;
     }
 
@@ -103,7 +107,7 @@ public final class CLBlendedTable {
 
     /** @return {permOffset, originsOffset, maskOffset, octaveCount} */
     private int[] appendPerlin(PerlinNoise noise) {
-        ImprovedNoise[] levels = (ImprovedNoise[]) CLNoiseTable.field(noise, "noiseLevels");
+        ImprovedNoise[] levels = ((PerlinNoiseAccess) (Object) noise).c2me$noiseLevels();
         int permOffset = this.permutations.size();
         int maskOffset = this.masks.size();
         int originsOffset = this.doubles.size();
@@ -121,7 +125,7 @@ public final class CLBlendedTable {
         }
         for (ImprovedNoise level : levels) {
             this.masks.add((byte) (level == null ? 0 : 1));
-            byte[] p = level == null ? new byte[256] : (byte[]) CLNoiseTable.field(level, "p");
+            byte[] p = level == null ? new byte[256] : ((ImprovedNoiseAccess) (Object) level).c2me$p();
             for (byte b : p) this.permutations.add(b);
         }
         return new int[]{permOffset, originsOffset, maskOffset, levels.length};

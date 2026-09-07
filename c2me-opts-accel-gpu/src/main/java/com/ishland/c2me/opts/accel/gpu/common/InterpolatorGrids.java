@@ -25,6 +25,7 @@
 package com.ishland.c2me.opts.accel.gpu.common;
 
 import com.google.common.collect.MapMaker;
+import com.ishland.c2me.opts.accel.gpu.runtime.BatchCoalescer;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.EvalType;
 import com.ishland.c2me.opts.dfc.common.ast.opto.OptoPasses;
@@ -66,22 +67,71 @@ public final class InterpolatorGrids {
     /** One flattened corner grid per interpolator, or null where that one stays on the CPU. */
     private final double[][] grids;
 
+    /** The recorded graph each interpolator interpolates, or null; identity is the key. */
+    private final AstNode[] raws;
+
     private final int firstCellX;
     private final int firstCellZ;
     private final int cellCountXZ;
     private final int cellCountY;
     private final int cellWidth;
 
-    private InterpolatorGrids(NoiseChunk.NoiseInterpolator[] interpolators, double[][] grids,
+    private InterpolatorGrids(NoiseChunk.NoiseInterpolator[] interpolators, double[][] grids, AstNode[] raws,
                               int firstCellX, int firstCellZ, int cellCountXZ, int cellCountY,
                               int cellWidth) {
         this.interpolators = interpolators;
         this.grids = grids;
+        this.raws = raws;
         this.firstCellX = firstCellX;
         this.firstCellZ = firstCellZ;
         this.cellCountXZ = cellCountXZ;
         this.cellCountY = cellCountY;
         this.cellWidth = cellWidth;
+    }
+
+    /** Number of interpolators the chunk has, computed here or not. */
+    public int count() {
+        return this.interpolators.length;
+    }
+
+    /** True when every interpolator has a grid, so no per-block value will need the CPU. */
+    public boolean complete() {
+        for (double[] grid : this.grids) {
+            if (grid == null) return false;
+        }
+        return true;
+    }
+
+    /** Index of the interpolator whose recorded graph is {@code raw}, by identity, or -1. */
+    public int indexOfRaw(AstNode raw) {
+        for (int i = 0; i < this.raws.length; i++) {
+            if (this.raws[i] == raw) return i;
+        }
+        return -1;
+    }
+
+    /** One interpolator's flattened corner grid; null where it stayed on the CPU. */
+    public double[] grid(int index) {
+        return this.grids[index];
+    }
+
+    /** Values per grid: corner columns squared times corner rows. */
+    public int gridLength() {
+        return (this.cellCountXZ + 1) * (this.cellCountXZ + 1) * (this.cellCountY + 1);
+    }
+
+    /**
+     * The recorded graph behind an interpolator, by the same route as {@link #graphOf}, but
+     * without optimising it: identity of the recorded object is what the block fill keys on.
+     */
+    public static AstNode rawGraphOf(NoiseChunk.NoiseInterpolator interpolator,
+                                     Map<DensityFunction, DensityFunction> wrapped) {
+        for (Map.Entry<DensityFunction, DensityFunction> entry : wrapped.entrySet()) {
+            if (entry.getValue() == interpolator && entry.getKey() instanceof IFastCacheLike key) {
+                return CacheLikeAsts.get(key);
+            }
+        }
+        return null;
     }
 
     /**
@@ -97,6 +147,10 @@ public final class InterpolatorGrids {
                                             int cellWidth, int cellHeight) {
         if (interpolators.isEmpty()) return null;
         if (GpuBackend.device() == null) return null;
+        if (isCpuChunk(firstCellX, firstCellZ)) {
+            GpuBackend.countCpuFill();
+            return null;
+        }
 
         int side = cellCountXZ + 1;
         int height = cellCountY + 1;
@@ -122,32 +176,69 @@ public final class InterpolatorGrids {
         NoiseChunk.NoiseInterpolator[] array =
                 interpolators.toArray(NoiseChunk.NoiseInterpolator[]::new);
         double[][] grids = new double[array.length][];
-        boolean any = false;
+        AstNode[] raws = new AstNode[array.length];
+
+        // Every interpolator with a compilable graph goes into ONE program and ONE dispatch.
+        // They all sample the same corner lattice, so evaluated separately each launch carried
+        // 1,225 positions -- far below where dispatch overhead stops dominating -- and a chunk
+        // paid that overhead nine times. Merged, one launch carries positions x graphs work
+        // items, and the coalescer's cross-chunk merging multiplies that further.
+        java.util.List<AstNode> graphs = new java.util.ArrayList<>(array.length);
+        int[] merged = new int[array.length];
+        java.util.Arrays.fill(merged, -1);
         for (int i = 0; i < array.length; i++) {
+            raws[i] = rawGraphOf(array[i], wrapped);
             AstNode graph = graphOf(array[i], wrapped);
             if (graph == null) continue;
-            GpuBackend.CoalescedProgram program = GpuBackend.programFor(graph, "interpolated density");
-            if (program == null) continue;
-            if (SlowKernelGuard.isDisabled(program)) {
-                GpuBackend.countCpuFill();
-                continue;
-            }
-
-            double[] grid = new double[count];
-            if (program.coalescer().submit(xs, ys, zs, grid, count)) {
-                grids[i] = grid;
-                any = true;
-                GpuBackend.countGpuFill();
-                if (SlowKernelGuard.wantsSample(program)) {
-                    sampleCpu(program, array[i], xs, ys, zs, count);
-                }
-            } else {
-                GpuBackend.countCpuFill();
-            }
+            merged[i] = graphs.size();
+            graphs.add(graph);
         }
-        if (!any) return null;
-        return new InterpolatorGrids(array, grids, firstCellX, firstCellZ, cellCountXZ,
+        if (graphs.isEmpty()) return null;
+
+        GpuBackend.CoalescedProgram program =
+                GpuBackend.programFor(graphs, "interpolated density");
+        if (program == null) return null;
+        if (SlowKernelGuard.isDisabled(program)) {
+            GpuBackend.countCpuFill();
+            return null;
+        }
+
+        double[] out = new double[count * graphs.size()];
+        if (!program.coalescer().submit(xs, ys, zs, out, count)) {
+            GpuBackend.countCpuFill();
+            return null;
+        }
+        for (int i = 0; i < array.length; i++) {
+            if (merged[i] < 0) continue;
+            double[] grid = new double[count];
+            System.arraycopy(out, merged[i] * count, grid, 0, count);
+            grids[i] = grid;
+        }
+        GpuBackend.countGpuFill();
+        if (SlowKernelGuard.wantsSample(program)) {
+            sampleCpu(program, array, merged, xs, ys, zs, count);
+        }
+        return new InterpolatorGrids(array, grids, raws, firstCellX, firstCellZ, cellCountXZ,
                 cellCountY, cellWidth);
+    }
+
+    /** The share reserved for the CPU, as a fraction; read once. */
+    private static final double CPU_SHARE = Math.min(1.0, Config.cpuSharePercent / 100.0);
+
+    /**
+     * Whether this chunk is one of the share reserved for the CPU.
+     *
+     * <p>Decided from the position rather than from a counter or from the state of the device,
+     * so that the same world generates the same way twice and so that neighbouring chunks do
+     * not all land on the same side. A chunk falls to the CPU when the top bits of its mixed
+     * cell position sit below the configured share.
+     */
+    private static boolean isCpuChunk(int firstCellX, int firstCellZ) {
+        if (CPU_SHARE <= 0.0) return false;
+        if (CPU_SHARE >= 1.0) return true;
+        long key = ((long) firstCellX << 32) ^ (firstCellZ & 0xFFFFFFFFL);
+        long mixed = it.unimi.dsi.fastutil.HashCommon.mix(key);
+        return (mixed >>> 11) * 0x1.0p-53 < CPU_SHARE;
     }
 
     /**
@@ -163,16 +254,27 @@ public final class InterpolatorGrids {
      * and the caller does not depend on this.
      */
     private static void sampleCpu(GpuBackend.CoalescedProgram program,
-                                  NoiseChunk.NoiseInterpolator interpolator,
+                                  NoiseChunk.NoiseInterpolator[] interpolators, int[] merged,
                                   int[] xs, int[] ys, int[] zs, int count) {
         try {
-            DensityFunction cpu = ((IFastCacheLike) interpolator).c2me$getDelegate();
-            if (cpu == null) return;
+            // Everything the merged program computed, so the two sides cover the same work:
+            // the GPU's stats count positions x graphs, and so must this.
             double[] reference = new double[count];
-            long began = System.nanoTime();
-            cpu.fillArray(reference, new EachApplierVanillaInterface(xs, ys, zs, EvalType.NORMAL));
-            SlowKernelGuard.recordCpu(program, System.nanoTime() - began, count,
-                    "interpolated density");
+            int values = 0;
+            long nanos = 0;
+            for (int i = 0; i < interpolators.length; i++) {
+                if (merged[i] < 0) continue;
+                DensityFunction cpu = ((IFastCacheLike) interpolators[i]).c2me$getDelegate();
+                if (cpu == null) continue;
+                long began = System.nanoTime();
+                cpu.fillArray(reference,
+                        new EachApplierVanillaInterface(xs, ys, zs, EvalType.NORMAL));
+                nanos += System.nanoTime() - began;
+                values += count;
+            }
+            if (values > 0) {
+                SlowKernelGuard.recordCpu(program, nanos, values, "interpolated density");
+            }
         } catch (Throwable t) {
             warnOnce("could not time the CPU reference for a kernel; it will not be assessed: "
                     + t);
@@ -281,20 +383,23 @@ public final class InterpolatorGrids {
             return null;
         }
 
-        Object cached = GRAPH_CACHE.get(raw);
-        if (cached != null) return cached == NO_GRAPH ? null : (AstNode) cached;
-
-        AstNode graph;
-        try {
-            // The OpenCL pass set matters: it strips caches nested inside a flat cache, which
-            // are redundant once the position has been quantised and would otherwise turn into
-            // generated code that does nothing.
-            graph = OptoPasses.optimizeOCL(raw).optimized();
-        } catch (Throwable t) {
-            LOGGER.warn("Could not read an interpolated density function; it stays on the CPU", t);
-            graph = null;
-        }
-        GRAPH_CACHE.put(raw, graph == null ? NO_GRAPH : graph);
-        return graph;
+        // One optimised graph per recorded graph, whoever asks first. This has to be atomic:
+        // the program cache downstream is keyed on the identity of these objects, and when a
+        // warm world starts fourteen workers at once on a cold cache, a get-then-put race gave
+        // each of them its own optimised copy -- fourteen distinct keys, fourteen compiles of
+        // the same kernel, fourteen device contexts, and every chunk on the CPU meanwhile.
+        Object cached = GRAPH_CACHE.computeIfAbsent(raw, key -> {
+            try {
+                // The OpenCL pass set matters: it strips caches nested inside a flat cache,
+                // which are redundant once the position has been quantised and would
+                // otherwise turn into generated code that does nothing.
+                AstNode graph = OptoPasses.optimizeOCL((AstNode) key).optimized();
+                return graph == null ? NO_GRAPH : graph;
+            } catch (Throwable t) {
+                LOGGER.warn("Could not read an interpolated density function; it stays on the CPU", t);
+                return NO_GRAPH;
+            }
+        });
+        return cached == NO_GRAPH ? null : (AstNode) cached;
     }
 }

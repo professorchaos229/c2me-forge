@@ -23,6 +23,40 @@ dependencies {
     }
 }
 
+// LWJGL core and its natives, carried as inert bytes for LwjglBootstrap to install.
+//
+// A dedicated server ships no LWJGL, so the OpenCL binding nested above has nothing to bind
+// to: a machine with a perfectly good driver reports no usable device, exactly as a machine
+// with no driver does. Nesting LWJGL core instead would fix the server and break the client,
+// which already has one -- two cores in a JVM is a known way to break the first.
+//
+// So they ship under c2me/lwjgl/, which is on no class path and in no module graph. Nothing
+// loads them; LwjglBootstrap copies them into the server's own libraries directory when it
+// finds a driver present and LWJGL absent. They live in THIS jar rather than the aggregate
+// one because that is the jar the class reading them is in, and a nested module jar cannot
+// rely on reaching resources in the jar that nests it.
+//
+// Bundled rather than downloaded on demand deliberately: a game server may sit behind a
+// firewall with no route to Maven Central, and a feature that repairs a server's own launch
+// configuration should not be conditional on the network being up. About a megabyte.
+configurations {
+    lwjglPayload
+}
+
+dependencies {
+    // Both platforms a Minecraft dedicated server is realistically run on; anything else is
+    // told, in the log, to install LWJGL itself.
+    lwjglPayload("org.lwjgl:lwjgl:${lwjgl_version}") { transitive = false }
+    lwjglPayload("org.lwjgl:lwjgl:${lwjgl_version}:natives-linux") { transitive = false }
+    lwjglPayload("org.lwjgl:lwjgl:${lwjgl_version}:natives-windows") { transitive = false }
+}
+
+tasks.named('jar', Jar).configure {
+    from(project.configurations.lwjglPayload) {
+        into 'c2me/lwjgl'
+    }
+}
+
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
             minecraft_version   : minecraft_version,
@@ -33,7 +67,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_opts_accel_gpu",
             mod_name            : "Concurrent Chunk Management Engine (GPU Acceleration)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "OpenCL-accelerated density function evaluation",
     ]
@@ -67,6 +101,48 @@ tasks.register('benchmarkGpu', JavaExec) {
         languageVersion = JavaLanguageVersion.of(17)
     }
     systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+}
+
+// The subset that runs without the game: the graph it generates references no noise, so it
+// needs neither the mixin-applied accessors nor a bootstrapped registry. Seconds, not a world.
+tasks.register('checkCodegen', JavaExec) {
+    group = 'verification'
+    description = 'Checks the OpenCL code generator, including outlining, against Java.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.CodegenParityMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+}
+
+// Times the driver on a kernel dumped by -Dc2me.gpu.dumpKernelSource, without a game around it.
+tasks.register('compileKernel', JavaExec) {
+    group = 'verification'
+    description = 'Compiles a dumped .cl kernel and reports how long the driver took.'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.KernelCompileMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    args = [project.findProperty('kernel') ?: '', project.findProperty('timeout') ?: '1800']
+}
+
+// Times a dumped kernel against synthetic noise state -- see KernelTimeMain for what the
+// zero/random table comparison isolates.
+tasks.register('timeKernel', JavaExec) {
+    group = 'verification'
+    description = 'Times a dumped .cl kernel with synthetic tables (zero or random).'
+    dependsOn tasks.named('classes')
+    mainClass = 'com.ishland.c2me.opts.accel.gpu.runtime.KernelTimeMain'
+    classpath = sourceSets.main.runtimeClasspath + configurations.parityRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    systemProperties = System.getProperties().findAll { k, v -> k.toString().startsWith('c2me.') }
+    args = [project.findProperty('kernel') ?: '', project.findProperty('tables') ?: 'zero']
 }
 
 tasks.register('checkNoiseParity', JavaExec) {

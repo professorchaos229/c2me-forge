@@ -18,7 +18,32 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 
 group = mod_group_id
-version = mod_version
+// Build number, bumped once per build and kept out of gradle.properties.
+//
+// Every jar was called build1 because mod_version is a static string, so two jars a day apart
+// were indistinguishable on disk, in a log line or in a mods folder -- and this project spends
+// a lot of its time asking which build a server is actually running. The counter lives in its
+// own file so that bumping it does not rewrite gradle.properties under the daemon, and it is
+// read at configuration time so `version` is settled before any task runs.
+//
+// It advances when a jar is actually assembled, not on every `gradle` invocation: a `clean` or
+// a `tasks` listing should not burn a number.
+ext.buildNumberFile = file('build_number.txt')
+ext.buildNumber = buildNumberFile.exists() ? buildNumberFile.text.trim() : '1'
+if (!buildNumberFile.exists()) buildNumberFile.text = ext.buildNumber
+
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.name in ['jar', 'jarJar', 'reobfJarJar', 'assemble', 'build'] }) {
+        gradle.buildFinished {
+            buildNumberFile.text = String.valueOf((buildNumber as int) + 1)
+        }
+    }
+}
+
+// mod_version carries a literal 'buildN' suffix; replace the N with the counter.
+ext.resolvedModVersion = mod_version.replaceFirst(/build\d+$/, "build${buildNumber}")
+
+version = resolvedModVersion
 
 base {
     archivesName = "${archives_base_name}-mc${minecraft_version}"
@@ -163,7 +188,7 @@ allprojects {
     apply plugin: 'java-library'
 
     group = mod_group_id
-    version = mod_version
+    version = resolvedModVersion
 
     repositories {
         mavenCentral()
@@ -180,6 +205,19 @@ allprojects {
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
         options.release = 17
+        // Incremental compilation loses the mixin annotation processor's output.
+        //
+        // The AP writes the refmap and the reobf mappings into build/tmp/compileJava, which
+        // Gradle treats as its own scratch space: an incremental recompile stages the task
+        // through a compileTransaction and the two files simply disappear. What is left is a
+        // module whose @Shadow members were never renamed -- which builds green, runs correctly
+        // in development, and binds nothing on a server.
+        //
+        // It also means the shipped artifact depends on build history rather than on the
+        // sources, so the same tree can produce a working jar or a broken one. A full recompile
+        // of this tree costs seconds; that is a good trade for an artifact that is the same
+        // every time.
+        options.incremental = false
     }
 }
 
@@ -203,6 +241,78 @@ subprojects {
         // One shared AT, shipped by c2me-base. ForgeGradle applies it to each subproject's
         // own Minecraft artifact, so every module has to point at it to compile.
         accessTransformer = rootProject.file('c2me-base/src/main/resources/META-INF/accesstransformer.cfg')
+    }
+
+    // Keep the refmap somewhere Gradle will not wipe.
+    //
+    // MixinGradle points the annotation processor at build/tmp/compileJava, which is a scratch
+    // directory: Gradle cleans it, and when compileJava is up to date the processor does not run
+    // to recreate it. The refmap then quietly disappears from the jar while everything still
+    // builds. In a development run nothing notices, because the runtime is Mojang-named and the
+    // names in the mixins already match. In production it is fatal and the message names the
+    // wrong culprit --
+    //
+    //     @Shadow method getAllLevels was not located in the target class MinecraftServer.
+    //     No refMap loaded.
+    //
+    // -- which reads like a wrong member name rather than a missing file. This is what made
+    // "build it twice" appear to work: the second build recompiled and regenerated it.
+    //
+    // Copying to a directory Gradle does not clean means an up-to-date compile keeps the last
+    // good refmap instead of losing it. EXCLUDE lets MixinGradle's own copy win when it is
+    // there, so this only fills the gap.
+    def refmapDir = project.layout.buildDirectory.dir('refmaps')
+    tasks.named('compileJava').configure {
+        doLast {
+            // Take the newest of the two refmaps the build produces, not a fixed one.
+            //
+            // The annotation processor writes compileJava-refmap.json while compiling; MixinGradle
+            // later puts a copy at <module>.refmap.json, and "later" is after this doLast. Reading
+            // the named one therefore captured the PREVIOUS build's refmap, which MixinGradle then
+            // overwrote a moment afterwards -- the snapshot and the shipped jar ended up one build
+            // behind the sources. That is invisible until a mixin whose target changed fails to
+            // bind in production, naming a method the current sources no longer mention.
+            def candidates = [
+                    new File(project.buildDir, "tmp/compileJava/compileJava-refmap.json"),
+                    new File(project.buildDir, "tmp/compileJava/${project.name}.refmap.json"),
+            ].findAll { it.isFile() }
+            def src = candidates.max { it.lastModified() }
+            if (src != null) {
+                def dst = refmapDir.get().file("${project.name}.refmap.json").asFile
+                dst.parentFile.mkdirs()
+                dst.bytes = src.bytes
+            }
+        }
+    }
+    tasks.named('jar', Jar).configure {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(refmapDir) { include "${project.name}.refmap.json" }
+    }
+
+    // Give reobf the mixin annotation processor's mappings.
+    //
+    // reobf renames member *references* using ForgeGradle's Mojang->SRG mappings, which covers
+    // ordinary code. A mixin's @Shadow is different: `serverThread` is a field DECLARED on the
+    // mixin class, so nothing in the MC mappings mentions it and reobf leaves it alone. The
+    // result binds nothing on a real server, while a development run -- which is Mojang-named
+    // throughout -- works perfectly:
+    //
+    //     @Shadow field serverThread was not located in the target class MinecraftServer
+    //
+    // The mixin AP already emits exactly the mapping needed, in CSRG:
+    //
+    //     com/ishland/.../MixinMinecraftServer serverThread f_129725_
+    //
+    // and ForgeGradle merges every file in reobfJar.extraMappings into the mapping set it uses.
+    // The two are simply never introduced: MixinGradle 0.7 hooks itself to ForgeGradle 5's
+    // `project.reobf` extension, and ForgeGradle 6 does not have one, so its wiring no-ops in
+    // silence. Nothing warns, extraMappings stays empty, and the build is green.
+    //
+    // Filtered on existence because a module whose mixins shadow nothing gets no such file.
+    def apMappings = layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+    tasks.matching { it.name == 'reobfJar' }.configureEach {
+        it.extraMappings.from(files(apMappings).filter { f -> f.isFile() && f.length() > 0 })
+        it.dependsOn tasks.named('compileJava')
     }
 
     // Snapshot the reobfuscated jar after reobf has produced it.
@@ -280,6 +390,7 @@ subprojects {
 // Libraries a development run needs in the game layer but that ship nested in a module jar.
 configurations {
     devLibrary
+
 }
 
 dependencies {
@@ -300,6 +411,7 @@ dependencies {
     // Not transitive: LWJGL core comes from Minecraft, and a second copy in the game layer is a
     // known way to break the first.
     devLibrary("org.lwjgl:lwjgl-opencl:${lwjgl_version}") { transitive = false }
+
 
     // Shipped libraries, nested with JarJar so each module can resolve them at runtime.
     //
@@ -348,6 +460,50 @@ dependencies {
 }
 
 jarJar.enable()
+
+// Cap the reobfuscator's heap.
+//
+// Each reobf task forks a JVM, and a JVM with no -Xmx sizes its maximum heap at a quarter of
+// physical RAM and reserves that address space up front. Gradle runs these in parallel across
+// eighteen modules, so the machine is asked for several such reservations at once -- and this
+// repository's own test loop runs a 12G Minecraft server alongside them. The result was a build
+// that failed perhaps one time in three, on a different module each time:
+//
+//     Execution failed for task ':c2me-opts-chunkio:reobfJar'.
+//     > Process 'command '...\java.exe'' finished with non-zero exit value 1
+//
+// with the real cause only in build/reobfJar/log.txt:
+//
+//     # There is insufficient memory for the Java Runtime Environment to continue.
+//     # Native memory allocation (mmap) failed to map 662700032 bytes. Error detail: G1 virtual space
+//
+// Renaming one module jar needs a small fraction of that. Left unfixed this is worse than a
+// nuisance: a failed reobf leaves the previous jar in place, so a script that carries on past a
+// red build deploys and measures stale code -- which is exactly what happened once.
+// A build service exists only to cap how many of these run at once. Gradle's parallelism is the
+// CPU count -- 24 here -- and every reobf task forks its own JVM, so capping the heap was not
+// enough on its own: twenty-four 2G reservations against 32G of RAM still failed to map, just
+// later and less often than the unbounded default did.
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+
+abstract class ReobfThrottle implements BuildService<BuildServiceParameters.None> {}
+
+def reobfThrottle = gradle.sharedServices.registerIfAbsent('reobfThrottle', ReobfThrottle) {
+    maxParallelUsages = 4
+}
+
+gradle.projectsEvaluated {
+    allprojects { p ->
+        p.tasks.matching { it.name == 'reobfJar' || it.name == 'reobfJarJar' }.configureEach {
+            // 1G rather than 2G: the renamer reads one module jar plus the libraries it needs for
+            // inheritance data, and measured peak is far below either number. The default -- a
+            // quarter of physical RAM, reserved up front -- is what made this fail at random.
+            it.jvmArgs.set(['-Xmx1g'])
+            it.usesService(reobfThrottle)
+        }
+    }
+}
 
 // Nest the *reobfuscated* module jars, not the freshly compiled ones.
 //
@@ -502,6 +658,116 @@ tasks.matching { it.name == 'reobfJarJar' }.configureEach {
                 }
             }
         }
+        // A mixin config naming a refmap that is not beside it is how this jar has failed
+        // twice now, and it fails in production only: a development run does not read refmaps
+        // at all, so the build and every dev test stay green while the shipped artifact cannot
+        // bind a single @Shadow. Cheap to check here, where the finished jar is in hand.
+        def missingRefmaps = []
+        new java.util.zip.ZipFile(target).withCloseable { zip ->
+            for (entry in zip.entries()) {
+                if (!entry.name.startsWith('META-INF/jarjar/') || !entry.name.endsWith('.jar')) continue
+                def bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                def names = []
+                def contents = [:]
+                new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes)).withCloseable { is ->
+                    def e
+                    while ((e = is.nextEntry) != null) {
+                        names << e.name
+                        if (e.name.endsWith('.mixins.json')) contents[e.name] = new String(is.readAllBytes(), 'UTF-8')
+                    }
+                }
+                contents.each { cfgName, text ->
+                    def m = (text =~ /"refmap"\s*:\s*"([^"]+)"/)
+                    if (m.find() && !names.contains(m.group(1))) {
+                        missingRefmaps << "${entry.name.split('/').last()} declares ${m.group(1)}"
+                    }
+                }
+            }
+        }
+        // A module that shadows anything must have annotation-processor mappings to replay.
+        //
+        // Checked separately because the replay below cannot see this one: with no mappings file
+        // there is nothing to replay, and a vacuous pass looks exactly like a clean one. That is
+        // how two modules shipped unrenamed while the check was green.
+        def noMappings = []
+        moduleProjects.each { path ->
+            Project m = project(path)
+            def sources = m.file('src/main/java')
+            if (!sources.isDirectory()) return
+            boolean shadows = false
+            sources.eachFileRecurse { f ->
+                if (!shadows && f.isFile() && f.name.endsWith('.java')
+                        && f.getText('UTF-8').contains('@Shadow')) shadows = true
+            }
+            if (!shadows) return
+            def f = m.layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+                    .get().asFile
+            if (!f.isFile() || f.length() == 0) noMappings << m.name
+        }
+        if (!noMappings.isEmpty()) {
+            throw new GradleException('These modules declare @Shadow but produced no reobf '
+                    + 'mappings, so their shadows ship unrenamed. Rebuild them from clean:\n  '
+                    + noMappings.join('\n  '))
+        }
+
+        // And check every @Shadow the annotation processor mapped actually got renamed.
+        //
+        // This is the one failure that survives a green build and a working development run and
+        // then binds nothing on a server (see the extraMappings wiring in the subprojects block).
+        // Rather than guess from the presence of SRG names -- a module that shadows nothing has
+        // none legitimately -- each module's AP mappings are replayed against the shipped class:
+        // if the AP said serverThread becomes f_129725_, then f_129725_ has to be in there.
+        def unrenamed = []
+        def apMappings = [:]
+        moduleProjects.each { path ->
+            Project m = project(path)
+            def f = m.layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+                    .get().asFile
+            if (!f.isFile()) return
+            f.eachLine('UTF-8') { line ->
+                def parts = line.trim().split(' ')
+                // CSRG: <owner> <oldName> <newName> for a field, plus a descriptor for a method.
+                if (parts.length == 3) apMappings.get(parts[0], []) << [parts[1], parts[2]]
+                else if (parts.length == 4) apMappings.get(parts[0], []) << [parts[1], parts[3]]
+            }
+        }
+        if (!apMappings.isEmpty()) {
+            new java.util.zip.ZipFile(target).withCloseable { zip ->
+                for (entry in zip.entries()) {
+                    if (!entry.name.startsWith('META-INF/jarjar/c2me-forge-')) continue
+                    if (!entry.name.endsWith('.jar')) continue
+                    def bytes = zip.getInputStream(entry).withCloseable { it.readAllBytes() }
+                    new java.util.zip.ZipInputStream(new ByteArrayInputStream(bytes)).withCloseable { zis ->
+                        def e
+                        while ((e = zis.nextEntry) != null) {
+                            def data = zis.readAllBytes()
+                            if (!e.name.endsWith('.class')) continue
+                            def owner = e.name.substring(0, e.name.length() - 6)
+                            def expected = apMappings[owner]
+                            if (expected == null) continue
+                            def text = new String(data, 'ISO-8859-1')
+                            for (pair in expected) {
+                                if (!text.contains(pair[1])) {
+                                    unrenamed << "${owner.split('/').last()}.${pair[0]} " +
+                                            "should have become ${pair[1]}"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (!unrenamed.isEmpty()) {
+            throw new GradleException('These @Shadow members were never reobfuscated, so they '
+                    + 'would bind to nothing on a real server:\n  ' + unrenamed.join('\n  '))
+        }
+
+        if (!missingRefmaps.isEmpty()) {
+            throw new GradleException('Mixin configs name a refmap that is not in their jar, so '
+                    + 'every @Shadow in them would fail to bind in production:\n  '
+                    + missingRefmaps.join('\n  '))
+        }
+
         if (stripped == 0) {
             tmp.delete()
             throw new GradleException(
@@ -526,7 +792,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : mod_id,
             mod_name            : mod_name,
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : mod_description,
     ]
@@ -549,4 +815,3 @@ tasks.named('jar', Jar).configure {
     }
     finalizedBy 'reobfJar'
 }
-

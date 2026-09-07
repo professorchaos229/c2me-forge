@@ -32,6 +32,19 @@ public class Config {
 
     static final Logger LOGGER = LoggerFactory.getLogger("C2ME Opts/ChunkIO Config");
 
+    /**
+     * Whether section block states and biomes are written to NBT directly rather than through
+     * their codecs. Default on; the tag is the same one the codecs build.
+     */
+    public static final boolean fastSectionNbt = new ConfigSystem.ConfigAccessor()
+            .key("ioSystem.fastSectionNbt")
+            .comment("""
+                    Whether a chunk's section block states and biomes are written to NBT
+                    directly instead of through their DataFixerUpper codecs when the chunk is
+                    saved. Produces the same tag; skips the codec machinery, which was more than
+                    half the cost of saving a freshly generated chunk.""")
+            .getBoolean(true, false);
+
     public static final long chunkDataCacheSoftLimit = new ConfigSystem.ConfigAccessor()
             .key("ioSystem.chunkDataCacheSoftLimit")
             .comment("Soft limit for io worker nbt cache")

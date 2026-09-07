@@ -5,6 +5,10 @@ base {
 mixin {
     add sourceSets.main, "c2me-opts-worldgen-vanilla.refmap.json"
     config "c2me-opts-worldgen-vanilla.mixins.json"
+    // The compat mixins target other mods' classes, which are not on the compile classpath;
+    // the annotation processor would otherwise refuse the build over the unresolved targets.
+    // Targets are still validated when the mixins are applied at runtime.
+    disableTargetValidator = true
 }
 
 dependencies {
@@ -22,7 +26,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_opts_worldgen_vanilla",
             mod_name            : "Concurrent Chunk Management Engine (Optimizations/Vanilla WorldGen)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Optimizations targeting vanilla world generation",
     ]

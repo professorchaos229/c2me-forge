@@ -26,8 +26,12 @@ package com.ishland.c2me.opts.worldgen.vanilla;
 
 import com.ishland.c2me.base.common.ModuleMixinPlugin;
 import com.ishland.c2me.opts.worldgen.vanilla.common.Config;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class MixinPlugin extends ModuleMixinPlugin {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("C2ME Modules Manager");
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
@@ -36,12 +40,48 @@ public class MixinPlugin extends ModuleMixinPlugin {
         if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.aquifer."))
             return Config.optimizeAquifer;
 
+        if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.preliminary_surface."))
+            return Config.cachePreliminarySurfaceLevels;
         if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.the_end_biome_cache."))
             return Config.useEndBiomeCache;
 
         if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.structure_weight_sampler."))
             return Config.optimizeStructureWeightSampler;
 
+        if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.block_access."))
+            return Config.fastBlockAccess;
+
+        if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.compat.lithostitched."))
+            return Config.cacheLithostitchedWiring && isModPresent("lithostitched");
+
+        if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.feature_scan."))
+            return Config.fastLayerScan;
+
+        if (mixinClassName.startsWith("com.ishland.c2me.opts.worldgen.vanilla.mixin.feature_sculk."))
+            return Config.sculkSpreaderLoops;
+
+        if (mixinClassName.endsWith(".fast_features.MixinOreFeatureStamped"))
+            return Config.approximateOres;
+        if (mixinClassName.endsWith(".fast_features.MixinReplaceBlobsFeatureFast"))
+            return Config.fastBlobWrites;
+
         return true;
+    }
+
+    /**
+     * Whether a mod is in the loading list, asked at mixin-application time.
+     *
+     * <p>Mixins into another mod's classes are applied only when that mod is present; a mixin
+     * whose target cannot be found is otherwise an error in a required config. The mod list is
+     * complete by the time targets are resolved, because the configs themselves were read out
+     * of the mods' manifests.
+     */
+    private static boolean isModPresent(String modId) {
+        try {
+            return net.minecraftforge.fml.loading.LoadingModList.get().getModFileById(modId) != null;
+        } catch (Throwable t) {
+            LOGGER.warn("Could not tell whether {} is loaded; leaving its compatibility mixins off", modId, t);
+            return false;
+        }
     }
 }

@@ -34,7 +34,12 @@
 // accurate than evaluating the two operations separately -- and therefore wrong here, because
 // Java does not fuse and the results must match bit for bit. Leaving this on shows up as a
 // relative error around 1e-11 that accumulates through the octave loop.
+//
+// Unless the host has explicitly given up vanilla parity (config vanillaParity = false, which
+// defines C2ME_FAST_MATH): then fusing is pure speed and the accuracy difference is accepted.
+#ifndef C2ME_FAST_MATH
 #pragma OPENCL FP_CONTRACT OFF
+#endif
 
 // SimplexNoise.GRADIENT, flattened to 3 ints per entry.
 __constant int C2ME_GRADIENT[16][3] = {
@@ -494,4 +499,101 @@ static inline C2ME_REAL c2me_end_islands(__global const int* p, int blockX, int 
         }
     }
     return ((C2ME_REAL) f - 8.0) / 128.0;
+}
+
+// --- splines ------------------------------------------------------------------------------
+//
+// A spline whose control values are all constants is data, not code. The kernel generator used
+// to emit every one as an unrolled if/else chain with the control points as literals, and
+// terrain splines nest -- a spline's values are often other splines -- so the expansion is
+// combinatorial. On a modded pack that produced a 61.8 MB kernel with 74,517 branches in a
+// single function, which the driver had not finished compiling after fifty minutes
+// (docs/gpu-kernel-is-branches-not-math.md).
+//
+// This evaluates the same spline from a table instead: constant, so it costs no registers, and
+// the segment search is a bounded loop with a ternary rather than a branch tree, so lanes that
+// land in different segments do not serialise.
+//
+// The arithmetic below is copied statement for statement from the unrolled emitter, in the same
+// order, because FP_CONTRACT is off and terrain has to stay bit-exact. Do not "simplify" it.
+//
+// Layout: locations[n], then values[n], then derivatives[n], one flat array.
+static inline float c2me_spline_tab(float x, __constant const float* tab, int n) {
+    __constant const float* loc = tab;
+    __constant const float* val = tab + n;
+    __constant const float* der = tab + 2 * n;
+
+    // Below the first point, and at or beyond the last: linear extension off that point.
+    // The emitter omits the multiply when the derivative is zero; 0*finite is 0, so the value
+    // is identical either way.
+    if (x < loc[0]) {
+        return val[0] + der[0] * (x - loc[0]);
+    }
+    if (x >= loc[n - 1]) {
+        return val[n - 1] + der[n - 1] * (x - loc[n - 1]);
+    }
+
+    // Largest i in [0, n-2] with x >= loc[i]. The unrolled form finds the same interval with an
+    // else-if chain; this is the branchless equivalent.
+    int i = 0;
+    for (int k = 1; k <= n - 2; k++) {
+        i = (x >= loc[k]) ? k : i;
+    }
+
+    float loc0 = loc[i];
+    float loc1 = loc[i + 1];
+    float t = (x - loc0) / (loc1 - loc0);
+    float v0 = val[i];
+    float v1 = val[i + 1];
+    float span = loc1 - loc0;
+    float a = der[i] * span - (v1 - v0);
+    float b = -der[i + 1] * span + (v1 - v0);
+    float lerpV = v0 + t * (v1 - v0);
+    float lerpD = a + t * (b - a);
+    return lerpV + t * (1.0f - t) * lerpD;
+}
+
+// The same spline, for control values that are computed rather than constant.
+//
+// Splines nest: a spline's control values are usually other splines or small arithmetic graphs,
+// and those cannot go in a __constant table. The unrolled if/else chain exists so that only the
+// one or two values the chosen interval needs are evaluated -- genuine laziness when a value
+// hides a noise sample.
+//
+// When the values are cheap that trade is backwards on a GPU. Lanes in a wavefront land in
+// different intervals, so the chain runs most of its arms anyway with lanes masked off, and the
+// laziness saves nothing while the divergence still costs. Evaluating every value into a small
+// private array and indexing it is then both shorter and faster. The caller decides which case
+// it is; see CLGenContext.isCheap.
+//
+// Layout: locations[n] then derivatives[n] in the constant table; values passed separately.
+// Arithmetic identical to c2me_spline_tab above, for the same bit-exactness reason.
+static inline float c2me_spline_dyn(float x, const float* val,
+                                    __constant const float* locder, int n) {
+    __constant const float* loc = locder;
+    __constant const float* der = locder + n;
+
+    if (x < loc[0]) {
+        return val[0] + der[0] * (x - loc[0]);
+    }
+    if (x >= loc[n - 1]) {
+        return val[n - 1] + der[n - 1] * (x - loc[n - 1]);
+    }
+
+    int i = 0;
+    for (int k = 1; k <= n - 2; k++) {
+        i = (x >= loc[k]) ? k : i;
+    }
+
+    float loc0 = loc[i];
+    float loc1 = loc[i + 1];
+    float t = (x - loc0) / (loc1 - loc0);
+    float v0 = val[i];
+    float v1 = val[i + 1];
+    float span = loc1 - loc0;
+    float a = der[i] * span - (v1 - v0);
+    float b = -der[i + 1] * span + (v1 - v0);
+    float lerpV = v0 + t * (v1 - v0);
+    float lerpD = a + t * (b - a);
+    return lerpV + t * (1.0f - t) * lerpD;
 }

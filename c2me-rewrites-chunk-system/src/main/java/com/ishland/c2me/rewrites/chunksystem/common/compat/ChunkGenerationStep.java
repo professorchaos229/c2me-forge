@@ -77,7 +77,7 @@ public final class ChunkGenerationStep {
     }
 
     public GenerationDependencies directDependencies() {
-        return new GenerationDependencies(this.status);
+        return new GenerationDependencies(this.status, this.loading);
     }
 
     /**

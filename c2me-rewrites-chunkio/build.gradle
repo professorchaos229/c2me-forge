@@ -21,7 +21,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_rewrites_chunkio",
             mod_name            : "Concurrent Chunk Management Engine (Rewrites/Chunk IO)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "An alternative chunk IO system focused on overall throughput",
     ]

@@ -112,7 +112,16 @@ gradle-app.setting
 **/build/
 
 # Common working directory
-run*/
+#
+# Anchored. Without the leading slash this matches a directory called run<anything> at
+# ANY depth, which silently excluded c2me-opts-accel-gpu/.../gpu/runtime/ -- the whole
+# clean-room OpenCL backend, 13 files, untracked and invisible in git status.
+/run*/
+
+# Log output from JavaExec verification tasks (benchmarkGpu, checkNoiseParity).
+# 51 of these are tracked at HEAD; `git rm -r --cached */logs` clears them out.
+*/logs/
+
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar

@@ -44,6 +44,24 @@ public class MixinPlugin extends ModuleMixinPlugin {
         if (mixinClassName.startsWith("com.ishland.c2me.rewrites.chunksystem.mixin.fluid_postprocessing"))
             return Config.fluidPostProcessingToScheduledTick;
 
+        // Step-timing instrumentation. Checking the flag inside the handler would be enough to
+        // make it free, but it would not make it absent: these wrap getStartForStructure and
+        // iterateNoiseColumn with method = "*", so on a pack with structure mods they are extra
+        // injections into methods other mods also patch, for no benefit to anyone not measuring.
+        // The conflict this pack already shows between betterchunkloading and notickvd is the
+        // reminder. Not applied unless someone asked for the numbers.
+        // Read as a property rather than through StepTiming.ENABLED: a mixin config plugin runs
+        // before mixins are applied, and touching a class that names Minecraft types can pull one
+        // of them into the class loader too early to be patched.
+        // The serialised write path, only where neighbours' features run at once: under the
+        // 3x3 lock the extra monitors would be uncontended and pointless.
+        if (mixinClassName.startsWith("com.ishland.c2me.rewrites.chunksystem.mixin.concurrent_features."))
+            return Integer.getInteger("c2me.featuresLockRadius", (int) Config.featuresLockRadius) == 0;
+        if (mixinClassName.endsWith(".debug.MixinThreadingDetectorUnsafe"))
+            return Boolean.getBoolean("c2me.unsafeIgnoreThreadingDetector");
+        if (mixinClassName.startsWith("com.ishland.c2me.rewrites.chunksystem.mixin.debug."))
+            return Boolean.getBoolean("c2me.debug.stepTiming");
+
         return true;
     }
 

@@ -4,8 +4,21 @@
   "refmap": "c2me-opts-worldgen-vanilla.refmap.json",
   "package": "com.ishland.c2me.opts.worldgen.vanilla.mixin",
   "plugin": "com.ishland.c2me.opts.worldgen.vanilla.MixinPlugin",
+  "mixinextras": {
+    "minVersion": "0.5.0-beta.5"
+  },
   "mixins": [
     "aquifer.MixinAquiferSamplerImpl",
+    "block_access.MixinProtoChunk",
+    "block_access.MixinWorldGenRegion",
+    "compat.lithostitched.INoiseWiringHelperAccess",
+    "compat.lithostitched.MixinSampleDensityPlacementCondition",
+    "feature_scan.MixinCountOnEveryLayerPlacement",
+    "feature_sculk.MixinMultifaceSpreader",
+    "fast_features.MixinOreFeatureStamped",
+    "fast_features.MixinReplaceBlobsFeatureFast",
+    "height_cache.MixinNoiseBasedChunkGeneratorHeightCache",
+    "preliminary_surface.MixinNoiseChunkPreliminarySurface",
     "structure_weight_sampler.MixinStructureWeightSampler",
     "the_end_biome_cache.MixinTheEndBiomeSource",
     "tlcache.MixinBlock"

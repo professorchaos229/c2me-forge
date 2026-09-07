@@ -22,7 +22,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_notickvd",
             mod_name            : "Concurrent Chunk Management Engine (No Tick View Distance)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Faster alternative implementation of simulation distance supporting view distance up to 65535 chunks",
     ]

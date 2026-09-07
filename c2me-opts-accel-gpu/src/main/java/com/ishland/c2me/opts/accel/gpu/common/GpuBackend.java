@@ -33,6 +33,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -76,7 +77,7 @@ public final class GpuBackend {
      * <p>Null values are remembered too: a graph that could not be compiled must not be tried
      * again on the next chunk, and the reason is logged only the first time.
      */
-    private static final Map<AstNode, CoalescedProgram> PROGRAMS = new ConcurrentHashMap<>();
+    private static final Map<Object, CoalescedProgram> PROGRAMS = new ConcurrentHashMap<>();
 
     /** Marker for a graph known not to compile. ConcurrentHashMap will not hold a null value. */
     private static final CoalescedProgram UNCOMPILABLE =
@@ -122,7 +123,7 @@ public final class GpuBackend {
     }
 
     /** Graphs a compile has been started for, so it is started exactly once. */
-    private static final Set<AstNode> COMPILING = ConcurrentHashMap.newKeySet();
+    private static final Set<Object> COMPILING = ConcurrentHashMap.newKeySet();
 
     /**
      * Where kernels are built.
@@ -155,25 +156,74 @@ public final class GpuBackend {
      *         or the kernel may simply still be building. Either way the caller uses the CPU.
      */
     public static CoalescedProgram programFor(AstNode graph, String what) {
-        CoalescedProgram existing = PROGRAMS.get(graph);
+        return programFor(graph, java.util.List.of(graph), what);
+    }
+
+    /**
+     * One program evaluating all of {@code graphs} in a single dispatch.
+     *
+     * <p>The graphs of one dimension's interpolators share both their positions -- every
+     * interpolator samples the same corner lattice -- and most of their structure, so one
+     * program for all of them turns a chunk's nine-ish launches into one, and the shared
+     * outlining plan emits their common sub-graphs once.
+     *
+     * <p>Keyed by the identity of the graph list's elements: {@code graphOf} caches the
+     * optimised graph per recorded graph, so the same dimension presents the same objects
+     * every chunk, and comparing them by identity avoids a deep graph comparison per lookup.
+     */
+    public static CoalescedProgram programFor(List<AstNode> graphs, String what) {
+        return programFor(new MergedKey(graphs), graphs, what);
+    }
+
+    private static CoalescedProgram programFor(Object key, List<AstNode> graphs, String what) {
+        CoalescedProgram existing = PROGRAMS.get(key);
         if (existing != null) return existing.usable() ? existing : null;
 
         CLDevices.DeviceInfo dev = device();
         if (dev == null) return null;
 
-        if (COMPILING.add(graph)) {
+        if (COMPILING.add(key)) {
             COMPILER.execute(() -> {
                 try {
-                    PROGRAMS.put(graph, build(dev, graph, what));
+                    PROGRAMS.put(key, build(dev, graphs, what));
                 } catch (Throwable t) {
                     LOGGER.warn("{} could not be built; staying on the CPU", what, t);
-                    PROGRAMS.put(graph, UNCOMPILABLE);
+                    PROGRAMS.put(key, UNCOMPILABLE);
                 } finally {
-                    COMPILING.remove(graph);
+                    COMPILING.remove(key);
                 }
             });
         }
         return null;
+    }
+
+    /** Identity over the element list; see {@link #programFor(List, String)}. */
+    private static final class MergedKey {
+        private final List<AstNode> graphs;
+        private final int hash;
+
+        MergedKey(List<AstNode> graphs) {
+            this.graphs = List.copyOf(graphs);
+            int h = this.graphs.size();
+            for (AstNode graph : this.graphs) h = h * 31 + System.identityHashCode(graph);
+            this.hash = h;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof MergedKey other) || other.graphs.size() != this.graphs.size()) {
+                return false;
+            }
+            for (int i = 0; i < this.graphs.size(); i++) {
+                if (this.graphs.get(i) != other.graphs.get(i)) return false;
+            }
+            return true;
+        }
+
+        @Override
+        public int hashCode() {
+            return this.hash;
+        }
     }
 
     /**
@@ -186,16 +236,18 @@ public final class GpuBackend {
      */
     private static final Set<String> reported = ConcurrentHashMap.newKeySet();
 
-    private static CoalescedProgram build(CLDevices.DeviceInfo dev, AstNode graph, String what) {
-        Set<String> unsupported = CLKernelGen.unsupportedTypes(graph);
-        if (!unsupported.isEmpty()) {
-            if (reported.add(what + unsupported)) {
-                LOGGER.info("{} stays on the CPU; no OpenCL emitter for: {}", what, unsupported);
+    private static CoalescedProgram build(CLDevices.DeviceInfo dev, List<AstNode> graphs, String what) {
+        for (AstNode graph : graphs) {
+            Set<String> unsupported = CLKernelGen.unsupportedTypes(graph);
+            if (!unsupported.isEmpty()) {
+                if (reported.add(what + unsupported)) {
+                    LOGGER.info("{} stays on the CPU; no OpenCL emitter for: {}", what, unsupported);
+                }
+                return UNCOMPILABLE;
             }
-            return UNCOMPILABLE;
         }
         long began = System.nanoTime();
-        CLDensityProgram program = CLDensityProgram.compile(dev, graph, MAX_BATCH);
+        CLDensityProgram program = CLDensityProgram.compile(dev, graphs, MAX_BATCH);
         if (program == null) {
             LOGGER.info("{} stays on the CPU; the kernel could not be built", what);
             return UNCOMPILABLE;
@@ -212,6 +264,10 @@ public final class GpuBackend {
         if (n % REPORT_EVERY == 0) {
             LOGGER.info("{}", describe());
             if (GpuVerification.ENABLED) LOGGER.info("{}", GpuVerification.describe());
+            LOGGER.info("{}", GpuFill.describe());
+            if (com.ishland.c2me.opts.accel.gpu.runtime.PipelineProfile.ENABLED) {
+                LOGGER.info("{}", com.ishland.c2me.opts.accel.gpu.runtime.PipelineProfile.describe());
+            }
         }
     }
 
@@ -232,7 +288,7 @@ public final class GpuBackend {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("%d grids on GPU, %d on CPU (%.1f%%)",
                 gpu, cpu, 100.0 * gpu / (gpu + cpu)));
-        for (Map.Entry<AstNode, CoalescedProgram> entry : PROGRAMS.entrySet()) {
+        for (Map.Entry<Object, CoalescedProgram> entry : PROGRAMS.entrySet()) {
             if (entry.getValue().usable()) {
                 sb.append("; ").append(entry.getValue().coalescer().describeStats());
             }

@@ -32,6 +32,9 @@ public class MixinPlugin extends ModuleMixinPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (!super.shouldApplyMixin(targetClassName, mixinClassName)) return false;
 
+        if (mixinClassName.startsWith("com.ishland.c2me.opts.chunkio.mixin.fast_section_nbt."))
+            return com.ishland.c2me.opts.chunkio.common.Config.fastSectionNbt;
+
         return true;
     }
 }

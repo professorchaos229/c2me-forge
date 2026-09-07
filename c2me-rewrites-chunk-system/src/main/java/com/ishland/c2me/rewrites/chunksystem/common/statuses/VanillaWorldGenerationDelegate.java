@@ -84,7 +84,42 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
     }
 
     public static <T> CompletableFuture<T> runTaskWithLockRadius(ChunkPos target, int radius, SchedulingManager schedulingManager, Supplier<CompletableFuture<T>> action) {
+        // A radius of zero touches only the chunk itself and never contends; tiles would only
+        // make it exclude its neighbours for nothing.
+        if (com.ishland.c2me.rewrites.chunksystem.common.Config.tileLocking && radius > 0) {
+            return runTaskWithTileLock(target, radius, schedulingManager, action);
+        }
         return runTaskWithLockArea(target.x - radius, target.z - radius, radius * 2 + 1, radius * 2 + 1, schedulingManager, action);
+    }
+
+    /**
+     * Locks the tiles this step's writes reach into, rather than the chunks.
+     *
+     * <p>The write area is the same square the per-chunk lock covers; this just names it by the
+     * tiles it overlaps, which is one token when the chunk is in a tile's interior and up to four
+     * at a corner. Strictly more conservative than locking the chunks: two overlapping write
+     * areas share a chunk, that chunk belongs to exactly one tile, and both tasks lock it.
+     */
+    public static <T> CompletableFuture<T> runTaskWithTileLock(ChunkPos target, int radius, SchedulingManager schedulingManager, Supplier<CompletableFuture<T>> action) {
+        final int shift = com.ishland.c2me.rewrites.chunksystem.common.Config.tileShift;
+        final int minTileX = (target.x - radius) >> shift;
+        final int maxTileX = (target.x + radius) >> shift;
+        final int minTileZ = (target.z - radius) >> shift;
+        final int maxTileZ = (target.z + radius) >> shift;
+        ObjectArrayList<LockToken> lockTargets =
+                new ObjectArrayList<>((maxTileX - minTileX + 1) * (maxTileZ - minTileZ + 1));
+        for (int tileX = minTileX; tileX <= maxTileX; tileX++) {
+            for (int tileZ = minTileZ; tileZ <= maxTileZ; tileZ++) {
+                lockTargets.add(new LockTokenImpl(schedulingManager.getId(),
+                        ChunkPos.asLong(tileX, tileZ), LockTokenImpl.Usage.WORLDGEN_TILE));
+            }
+        }
+        final ScheduledTask<T> task = new ScheduledTask<>(
+                ChunkPos.asLong(target.x, target.z),
+                action,
+                lockTargets.toArray(LockToken[]::new));
+        schedulingManager.enqueue(task);
+        return task.getFuture();
     }
 
     public static <T> CompletableFuture<T> runTaskWithLockArea(int baseChunkX, int baseChunkZ, int sizeX, int sizeZ, SchedulingManager schedulingManager, Supplier<CompletableFuture<T>> action) {
@@ -100,6 +135,24 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
         schedulingManager.enqueue(task);
         return task.getFuture();
     }
+
+    /**
+     * {@code -Dc2me.unsafeLockRadius=N} forces every worldgen step's lock radius to N.
+     *
+     * <p>-1, the default, means "use the step's real block-state write radius", which is the only
+     * correct setting. See the comment at the use site.
+     */
+    private static final int UNSAFE_LOCK_RADIUS =
+            Integer.getInteger("c2me.unsafeLockRadius", -1);
+
+    /**
+     * {@code -Dc2me.featuresLockRadius=N} sets the features step's lock radius alone. 1 is
+     * vanilla's write radius and the default; larger values over-lock, which is safe and is how
+     * the cost of the lock is measured (a run at 2 against a run at 1); 0 is the unsafe radius
+     * described above, for that step only.
+     */
+    private static final int FEATURES_LOCK_RADIUS =
+            com.ishland.c2me.rewrites.chunksystem.common.compat.VanillaWorldGenerationDelegateConfig.FEATURES_LOCK_RADIUS;
 
     private final ChunkStatus status;
     private final KeyStatusPair<ChunkPos, ChunkState, ChunkLoadingContext>[] genDeps;
@@ -171,21 +224,60 @@ public class VanillaWorldGenerationDelegate extends NewChunkStatus {
 
             BoundedRegionArray<ChunkHolder> boundedRegionArray = BoundedRegionArray.create(chunk.getPos().x, chunk.getPos().z, this.genDepsRadius, (x, z) -> context.theChunkSystem().getHolder(new ChunkPos(x, z)).getUserData().get());
 
-            int radius = Math.max(0, step.blockStateWriteRadius());
+            // DIAGNOSTIC ONLY, and deliberately incorrect when set. The worldgen lock covers
+            // the square a step may write block states into, so shrinking it lets neighbouring
+            // chunks write the same blocks concurrently -- a data race on chunk storage and
+            // corrupt terrain. It exists to put a number on what lock contention actually costs:
+            // if generation is no faster with the locks gone, no scheme for loosening them can
+            // pay, and the question is closed without designing one. Never set this on a world.
+            // With neighbours' features running at once (features radius 0), a chunk's light
+            // initialisation reads the chunk's blocks while a neighbour's features may still write
+            // into it; locking the 3x3 for that short step keeps the two apart, which vanilla's
+            // ladder cannot be asked to do (a neighbour reaches no status past its ticket level).
+            int radius = Math.max(0, UNSAFE_LOCK_RADIUS >= 0
+                    ? UNSAFE_LOCK_RADIUS
+                    : this.status == ChunkStatus.FEATURES ? FEATURES_LOCK_RADIUS
+                    : this.status == ChunkStatus.INITIALIZE_LIGHT && FEATURES_LOCK_RADIUS == 0 ? 1
+                    : step.blockStateWriteRadius());
+            // The gap between here and the task's first instruction is what a module that can
+            // prepare something for the step -- on another thread or device -- gets to use.
+            if (this.status == ChunkStatus.STRUCTURE_STARTS) {
+                com.ishland.c2me.base.common.GenerationHooks.onStructureStartsScheduled(
+                        chunkGenerationContext.level(), chunk.getPos());
+            }
             return Completable.defer(() -> Completable.fromCompletionStage(runTaskWithLockRadius(chunk.getPos(), radius, context.schedulingManager(),
                     () -> {
                         try (var ignored = ThreadInstrumentation.getCurrent().begin(new ChunkTaskWork(context, this, true))) {
                             final long c2meStepBegan = StepTiming.ENABLED ? System.nanoTime() : 0L;
-                            return step.run(chunkGenerationContext, boundedRegionArray.toList(ChunkHolder::getLastAvailable), chunk)
-                                    .whenComplete((chunk1, throwable) -> {
-                                        if (StepTiming.ENABLED) {
-                                            StepTiming.record(this.status, System.nanoTime() - c2meStepBegan);
-                                        }
-                                        if (chunk1 != null) {
-                                            context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));
-                                        }
-                                    }).thenAccept(__ -> {
-                                    });
+                            // Naming the step for the duration of the call, so that a phase timer
+                            // on a call site shared between steps -- getStartForStructure is used
+                            // by structure_starts and structure_references both -- can say which
+                            // one it is under. Only the synchronous part of the step is covered,
+                            // which is where the structure work happens.
+                            final ChunkStatus c2mePreviousStep = StepTiming.enterStep(this.status);
+                            try {
+                                return step.run(chunkGenerationContext, boundedRegionArray.toList(ChunkHolder::getLastAvailable), chunk)
+                                        .whenComplete((chunk1, throwable) -> {
+                                            if (StepTiming.ENABLED) {
+                                                long c2meStepEnded = System.nanoTime();
+                                                StepTiming.record(this.status, c2meStepEnded - c2meStepBegan);
+                                                StepTiming.recordChunkStep(chunk.getPos().toLong(), this.status,
+                                                        c2meStepBegan, c2meStepEnded);
+                                            }
+                                            // The blocks are final once the neighbours' features are done, which
+                                            // initialize-light waits for under concurrent features.
+                                            if (ChunkValidation.ENABLED && chunk1 != null
+                                                    && this.status == ChunkStatus.INITIALIZE_LIGHT) {
+                                                ChunkValidation.validate(chunk1);
+                                            }
+                                            if (chunk1 != null) {
+                                                context.holder().getItem().set(new ChunkState(chunk1, (ProtoChunk) chunk1, this.status, chunk1 instanceof ImposterProtoChunk));
+                                            }
+                                        }).thenAccept(__ -> {
+                                        });
+                            } finally {
+                                StepTiming.exitStep(c2mePreviousStep);
+                            }
                         }
                     }
             )));

@@ -48,7 +48,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Aquifer.NoiseBasedAquifer.class)
-public abstract class MixinAquiferSamplerImpl {
+public abstract class MixinAquiferSamplerImpl implements com.ishland.c2me.base.common.theinterface.IAquiferCellTable {
 
     @Shadow
     @Final
@@ -362,12 +362,6 @@ public abstract class MixinAquiferSamplerImpl {
             }
         }
 
-//        this.c2me$dist1 = A >> 20;
-//        this.c2me$dist2 = B >> 20;
-//        this.c2me$dist3 = C >> 20;
-//        this.c2me$pos1 = this.aquiferLocationCache[A & 0xffff];
-//        this.c2me$pos2 = this.aquiferLocationCache[B & 0xffff];
-//        this.c2me$pos3 = this.aquiferLocationCache[C & 0xffff];
         this.c2me$packed1 = A;
         this.c2me$packed2 = B;
         this.c2me$packed3 = C;
@@ -379,17 +373,136 @@ public abstract class MixinAquiferSamplerImpl {
         return this.c2me$getWaterLevel1_21_9(index);
     }
 
+    @Override
+    public int c2me$cellCount() {
+        return this.aquiferLocationCache.length;
+    }
+
+    /**
+     * Every cell's status at once, for the GPU block fill. Goes through the same per-index
+     * path the block loop uses, so the cross-chunk cache serves it and the identities of the
+     * shared picker statuses survive.
+     */
+    @Override
+    public boolean c2me$fillCellTable(int[] out, BlockState defaultFluid,
+                                      Aquifer.FluidStatus sharedWater, Aquifer.FluidStatus sharedLava) {
+        final long[] positions = this.aquiferLocationCache;
+        final BlockState lava = Blocks.LAVA.defaultBlockState();
+        for (int i = 0; i < positions.length; i++) {
+            final Aquifer.FluidStatus status = this.c2me$getWaterLevelIndexed(i);
+            final int type;
+            if (status.fluidType == lava) type = 1;
+            else if (status.fluidType == defaultFluid) type = 0;
+            else return false;
+            final int identity = status == sharedWater ? 1 : status == sharedLava ? 2 : 0;
+            final long position = positions[i];
+            out[i * 4] = BlockPos.getX(position);
+            out[i * 4 + 1] = BlockPos.getY(position);
+            out[i * 4 + 2] = BlockPos.getZ(position);
+            out[i * 4 + 3] = (status.fluidLevel << 3) | (identity << 1) | type;
+        }
+        return true;
+    }
+
+    @Override
+    public void c2me$seedCellTable(int[] cells, BlockState defaultFluid,
+                                   Aquifer.FluidStatus sharedWater, Aquifer.FluidStatus sharedLava) {
+        if (cells.length != this.aquiferLocationCache.length * 4) return;
+        Aquifer.FluidStatus[] statuses = com.ishland.c2me.base.common.AquiferCellCache.seed(
+                this.positionalRandomFactory, cells, defaultFluid, sharedWater, sharedLava);
+        for (int i = 0; i < statuses.length; i++) {
+            if (this.aquiferCache[i] == null) this.aquiferCache[i] = statuses[i];
+        }
+    }
+
+    /**
+     * Fluid statuses shared across chunks and across worker threads, per dimension.
+     *
+     * <p>The per-chunk {@code aquiferCache} above deduplicates queries within one chunk, but the
+     * cells live on a seed-jittered grid that neighbouring chunks share: every chunk whose
+     * aquifer probes reach a cell recomputes that cell's status from scratch. Computing one is
+     * far from free -- it evaluates erosion and depth at the cell for the deep-dark check plus
+     * the floodedness/spread/lava noises, and on a pack with deep continental noise stacks that
+     * was measured (JFR, GPU-assisted run) at roughly a third of all worldgen CPU, concentrated
+     * in two shifted-noise stacks.
+     *
+     * <p>Shared across threads, and that is not a nicety: the redundancy is between
+     * *neighbouring chunks*, which land on different workers, so a per-thread cache was measured
+     * to recover only a fifth of the waste -- a cell's reuse window almost never stays on one
+     * thread. Sharing needs no locks: the table is a fixed-size array of immutable (key, status)
+     * pairs behind volatile reads, so a race costs at worst a recomputation of a value that is a
+     * pure function of its key, never a wrong answer. Collisions simply overwrite -- eviction by
+     * hash, which suits a generation front that moves through space and does not revisit.
+     *
+     * <p>Correctness rests on the same argument as the structure height cache: the status is a
+     * pure function of the jittered cell position and the world's random state. The key is the
+     * packed jittered position -- deterministic per seed -- and tables are chosen per
+     * {@link PositionalRandomFactory} identity so two dimensions can never share an entry.
+     * {@link Aquifer.FluidStatus} is immutable, so sharing instances is safe.
+     */
+
+    /**
+     * Hit-rate accounting, off unless asked for.
+     *
+     * <p>The counters are on the hot path across every worker, so they are behind a static final
+     * flag the JIT folds away when unset -- and they exist at all because the first version of
+     * this cache looked like it was working while leaving two thirds of the win on the table.
+     * A hit rate is the difference between knowing that and inferring it.
+     */
+    @Unique
+    private static final boolean C2ME$FLUID_CACHE_STATS = Boolean.getBoolean("c2me.aquiferCacheStats");
+
+    @Unique
+    private static final java.util.concurrent.atomic.AtomicLong c2me$fluidCacheHits =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    @Unique
+    private static final java.util.concurrent.atomic.AtomicLong c2me$fluidCacheMisses =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    @Unique
+    private static void c2me$recordFluidCache(boolean hit) {
+        long misses;
+        if (hit) {
+            c2me$fluidCacheHits.incrementAndGet();
+            return;
+        }
+        misses = c2me$fluidCacheMisses.incrementAndGet();
+        if (misses % 250_000 == 0) {
+            long hits = c2me$fluidCacheHits.get();
+            org.slf4j.LoggerFactory.getLogger("C2ME").info(
+                    "aquifer fluid cache: {} hits, {} misses ({}% hit rate), {} slots",
+                    hits, misses, Math.round(100.0 * hits / (hits + misses)),
+                    com.ishland.c2me.base.common.AquiferCellCache.SIZE);
+        }
+    }
+
     @Unique
     private Aquifer.FluidStatus c2me$getWaterLevel1_21_9(final int index) {
         Aquifer.FluidStatus oldStatus = this.aquiferCache[index];
         if (oldStatus != null) {
             return oldStatus;
-        } else {
-            long location = this.aquiferLocationCache[index];
+        }
+        long location = this.aquiferLocationCache[index];
+        if (!com.ishland.c2me.opts.worldgen.vanilla.common.Config.cacheAquiferFluidStatus) {
             Aquifer.FluidStatus status = this.computeFluid(BlockPos.getX(location), BlockPos.getY(location), BlockPos.getZ(location));
             this.aquiferCache[index] = status;
             return status;
         }
+
+        java.util.concurrent.atomic.AtomicReferenceArray<com.ishland.c2me.base.common.AquiferCellCache.Entry> shared =
+                com.ishland.c2me.base.common.AquiferCellCache.table(this.positionalRandomFactory);
+        Aquifer.FluidStatus cached = com.ishland.c2me.base.common.AquiferCellCache.get(shared, location);
+        if (cached != null) {
+            if (C2ME$FLUID_CACHE_STATS) c2me$recordFluidCache(true);
+            this.aquiferCache[index] = cached;
+            return cached;
+        }
+        if (C2ME$FLUID_CACHE_STATS) c2me$recordFluidCache(false);
+        Aquifer.FluidStatus status = this.computeFluid(BlockPos.getX(location), BlockPos.getY(location), BlockPos.getZ(location));
+        com.ishland.c2me.base.common.AquiferCellCache.put(shared, location, status);
+        this.aquiferCache[index] = status;
+        return status;
     }
 
     /**

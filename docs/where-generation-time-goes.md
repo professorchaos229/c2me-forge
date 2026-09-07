@@ -31,16 +31,26 @@ That is the only route to the 300 chunks/s goal post found so far, and it needs 
 attach where many chunks' noise can be evaluated in one dispatch, not per chunk. See
 `gpu-why-it-loses.md` for why per-chunk dispatches cannot get there.
 
+**Corrected since.** The `48 M pos/s aggregate` above assumes 12 worldgen threads; the development
+machine runs 24, which doubles the CPU side and takes the GPU's edge on that slice from 3.8x to
+about 1.9x. The overall figure falls with it. `where-the-cpu-goes-now.md` has the current
+arithmetic, measured after the height cache changed the shares this table describes.
+
 ## The surprise: lighting is bigger than noise
 
 `initialize_light` plus `light` is **40.2%**, more than density evaluation. This run had no
 Starlight -- the log shows C2ME's threading-lighting module probing for
 `ca.spottedleaf.starlight.common.thread.SchedulingUtil` and not finding it.
 
-Amarena ships Starlight, so its profile differs from this table: lighting shrinks and noise
-becomes proportionally the largest remaining cost, which strengthens the case for GPU batching
-there rather than weakening it. Worth re-measuring on the pack rather than assuming this table
-transfers.
+Amarena ships Starlight, so its profile differs from this table. It has since been measured on
+the real pack (`structure-starts-cost.md`): lighting falls from 40.2% to **2.3%** — Starlight does
+not so much reduce that cost as remove it from this path — and what fills the gap is not `noise`
+alone. `noise` lands at 39.7% and `structure_starts` at **40.3%**, a step that is 0.5% here.
+
+So the prediction in this paragraph was half right. Noise does become proportionally larger, but
+it does not become the largest remaining cost, and the GPU case is not strengthened as much as
+this implied: there is now a second cost of equal size next to it that density offload does not
+address.
 
 ## Caveat on `noise`
 

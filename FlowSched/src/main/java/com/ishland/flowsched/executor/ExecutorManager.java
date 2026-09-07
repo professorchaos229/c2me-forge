@@ -14,6 +14,55 @@ public class ExecutorManager {
     private final BucketTaskPriorityQueue globalWorkQueue;
     private final ConcurrentMap<LockToken, FreeableTaskList> lockListeners = new ConcurrentHashMap<>();
     private final WorkerThread[] workerThreads;
+
+    // Diagnostics. "About twelve chunks generate at once" was inferred from thread-state
+    // sampling and never traced to a cause; these separate the candidates. A task that cannot
+    // take its locks is put back rather than run, so a deep queue beside idle workers means lock
+    // contention, while an empty queue means nothing was eligible and the ceiling is the
+    // dependency pyramid rather than anything in the executor.
+    private final java.util.concurrent.atomic.AtomicLong locksTaken =
+            new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong locksRefused =
+            new java.util.concurrent.atomic.AtomicLong();
+    /** Nanoseconds tasks spent parked on a lock, and how many such waits ended. */
+    private final java.util.concurrent.atomic.AtomicLong parkedNanos =
+            new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong parkedWaits =
+            new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicInteger running =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Tasks queued but not yet taken by a worker. */
+    public int queueSize() {
+        return this.globalWorkQueue.size();
+    }
+
+    /** Workers inside a task body right now. */
+    public int runningTasks() {
+        return this.running.get();
+    }
+
+    public int workerCount() {
+        return this.workerThreads.length;
+    }
+
+    /** {@code {locks taken, locks refused}} since start. */
+    /** {@code {nanoseconds parked on locks, waits that ended}} since start. */
+    public long[] parkedStats() {
+        return new long[]{this.parkedNanos.get(), this.parkedWaits.get()};
+    }
+
+    public long[] lockStats() {
+        return new long[]{this.locksTaken.get(), this.locksRefused.get()};
+    }
+
+    void taskBegan() {
+        this.running.incrementAndGet();
+    }
+
+    void taskEnded() {
+        this.running.decrementAndGet();
+    }
     public final Semaphore waitObj = new Semaphore(0);
 
     /**
@@ -70,6 +119,7 @@ public class ExecutorManager {
                 LockToken token = lockTokens[i];
                 final FreeableTaskList present = this.lockListeners.putIfAbsent(token, listenerSet);
                 if (present != null) {
+                    this.locksRefused.incrementAndGet();
                     for (int j = 0; j < i; j++) {
                         this.lockListeners.remove(lockTokens[j], listenerSet);
                     }
@@ -78,12 +128,14 @@ public class ExecutorManager {
                         if (present.freed) {
                             continue retry;
                         } else {
+                            task.parkedAt = System.nanoTime();
                             present.add(task);
                         }
                     }
                     return false;
                 }
             }
+            this.locksTaken.incrementAndGet();
             return true;
         }
     }
@@ -115,7 +167,15 @@ public class ExecutorManager {
         synchronized (listeners) {
             listeners.freed = true;
             if (listeners.isEmpty()) return;
+            long now = 0L;
             for (Task listener : listeners) {
+                long parked = listener.parkedAt;
+                if (parked != 0L) {
+                    if (now == 0L) now = System.nanoTime();
+                    this.parkedNanos.addAndGet(now - parked);
+                    this.parkedWaits.incrementAndGet();
+                    listener.parkedAt = 0L;
+                }
                 listener.reset();
                 this.reschedule0(listener, listener.pendingPriority);
             }

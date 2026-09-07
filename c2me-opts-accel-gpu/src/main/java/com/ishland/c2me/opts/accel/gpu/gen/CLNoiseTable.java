@@ -26,6 +26,9 @@ package com.ishland.c2me.opts.accel.gpu.gen;
 
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.ImprovedNoiseAccess;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.NormalNoiseAccess;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.PerlinNoiseAccess;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -69,9 +72,9 @@ public final class CLNoiseTable {
     public int intern(NormalNoise noise) {
         int existing = this.indices.getInt(noise);
         if (existing >= 0) return existing;
-        int index = append((PerlinNoise) field(noise, "first"),
-                           (PerlinNoise) field(noise, "second"),
-                           (double) field(noise, "valueFactor"));
+        int index = append(((NormalNoiseAccess) (Object) noise).c2me$first(),
+                           ((NormalNoiseAccess) (Object) noise).c2me$second(),
+                           ((NormalNoiseAccess) (Object) noise).c2me$valueFactor());
         this.indices.put(noise, index);
         return index;
     }
@@ -89,10 +92,10 @@ public final class CLNoiseTable {
         int[] descSecond = appendPerlin(second);
 
         int factorOffset = this.doubles.size();
-        this.doubles.add((double) field(first, "lowestFreqInputFactor"));
-        this.doubles.add((double) field(first, "lowestFreqValueFactor"));
-        this.doubles.add((double) field(second, "lowestFreqInputFactor"));
-        this.doubles.add((double) field(second, "lowestFreqValueFactor"));
+        this.doubles.add(((PerlinNoiseAccess) (Object) first).c2me$lowestFreqInputFactor());
+        this.doubles.add(((PerlinNoiseAccess) (Object) first).c2me$lowestFreqValueFactor());
+        this.doubles.add(((PerlinNoiseAccess) (Object) second).c2me$lowestFreqInputFactor());
+        this.doubles.add(((PerlinNoiseAccess) (Object) second).c2me$lowestFreqValueFactor());
         this.doubles.add(noiseValueFactor);
 
         for (int v : descFirst) this.descriptors.add(v);
@@ -105,8 +108,8 @@ public final class CLNoiseTable {
      * @return {permOffset, originsOffset, amplitudesOffset, maskOffset, octaveCount}
      */
     private int[] appendPerlin(PerlinNoise noise) {
-        ImprovedNoise[] levels = (ImprovedNoise[]) field(noise, "noiseLevels");
-        DoubleList amplitudes = (DoubleList) field(noise, "amplitudes");
+        ImprovedNoise[] levels = ((PerlinNoiseAccess) (Object) noise).c2me$noiseLevels();
+        DoubleList amplitudes = ((PerlinNoiseAccess) (Object) noise).c2me$amplitudes();
 
         int permOffset = this.permutations.size();
         int maskOffset = this.masks.size();
@@ -134,7 +137,7 @@ public final class CLNoiseTable {
             // Vanilla allows a null octave; the mask is what lets the kernel skip it rather
             // than reading zeroed permutation data and producing a wrong contribution.
             this.masks.add((byte) (level == null ? 0 : 1));
-            byte[] p = level == null ? new byte[256] : (byte[]) field(level, "p");
+            byte[] p = level == null ? new byte[256] : ((ImprovedNoiseAccess) (Object) level).c2me$p();
             for (byte b : p) this.permutations.add(b);
         }
 
@@ -167,18 +170,16 @@ public final class CLNoiseTable {
      * <p>Reflection rather than the c2me-base mixin accessors so this is usable from the
      * standalone parity harness, which runs outside any mixin environment.
      */
-    static Object field(Object target, String name) {
-        for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) {
-            try {
-                Field f = c.getDeclaredField(name);
-                f.setAccessible(true);
-                return f.get(target);
-            } catch (NoSuchFieldException ignored) {
-                // walk up
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException("Cannot read " + name + " from " + target.getClass(), e);
-            }
-        }
-        throw new IllegalStateException("No field " + name + " on " + target.getClass());
-    }
+    // The reflective field() helper that used to live here has been removed.
+    //
+    // It read Minecraft's noise internals by their Mojang names, which works in a development run
+    // and cannot work anywhere else. reobf renames those fields; reflection by name does not
+    // follow it. The failure was invisible until the kernel generator was handed a real world's
+    // density graph on an SRG-named server, where it threw
+    //
+    //     IllegalStateException: No field first on class NormalNoise
+    //
+    // and the module reported "the device could not run the benchmark kernel" -- which reads like
+    // a hardware problem and is not one. The fields are opened in c2me-base's access transformer
+    // instead, so the accesses below are compiled and reobfuscated like any other field read.
 }

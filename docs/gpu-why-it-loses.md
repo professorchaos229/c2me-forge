@@ -1,5 +1,13 @@
 # Why the GPU loses, measured again after the chunk system got 4.4x faster
 
+> **Superseded, and kept for the reasoning rather than the numbers.** This was measured in the
+> twelve-worker era, before this pack became the test subject, and against a generator that
+> kept only sixty-four requests outstanding. The verdict has since flipped twice: see
+> `gpu-block-fill.md` for the merged program and `what-the-gpu-is-worth.md` for the current
+> result, which is 2.1x. In particular the closing figure below -- 234 chunks/s on CPU alone --
+> is **not** a number this 283-mod pack has ever produced; its CPU-only time is 40-55 s for the
+> same 4,225 chunks, depending on the driver. Do not quote it as a CPU baseline.
+
 ## The hypothesis worth re-testing
 
 The GPU was benchmarked as a net loss (16s vs 12s) and shipped disabled. That measurement was

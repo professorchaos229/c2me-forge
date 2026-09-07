@@ -22,7 +22,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_threading_lighting",
             mod_name            : "Concurrent Chunk Management Engine (Threading/Lighting)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Makes lighting onto its dedicated thread",
     ]

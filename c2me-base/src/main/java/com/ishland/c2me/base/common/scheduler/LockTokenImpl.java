@@ -85,6 +85,15 @@ public final class LockTokenImpl implements LockToken {
     public enum Usage {
         WORLDGEN,
         LIGHTING,
+        /**
+         * A whole tile of the fixed grid, rather than a single chunk.
+         *
+         * <p>Distinct from {@link #WORLDGEN} because a tile is identified by its tile
+         * coordinates while a chunk is identified by its chunk coordinates, and both are packed
+         * the same way -- without this, tile (3, 4) and chunk (3, 4) would be the same token and
+         * two unrelated tasks would exclude each other.
+         */
+        WORLDGEN_TILE,
     }
 
 }

@@ -21,7 +21,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_opts_worldgen_general",
             mod_name            : "Concurrent Chunk Management Engine (Optimizations/General WorldGen)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Optimizations for general world generation performance",
     ]

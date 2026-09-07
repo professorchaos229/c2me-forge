@@ -21,7 +21,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id              : "c2me_client_uncapvd",
             mod_name            : "Concurrent Chunk Management Engine (Client/Uncap View Distance)",
             mod_license         : mod_license,
-            mod_version         : mod_version,
+            mod_version         : rootProject.resolvedModVersion,
             mod_authors         : mod_authors,
             mod_description     : "Client-side module for modifying maximum view distance",
     ]

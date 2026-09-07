@@ -37,7 +37,7 @@ public final class GenerationDependencies {
 
     private final ChunkStatus status;
 
-    GenerationDependencies(ChunkStatus status) {
+    GenerationDependencies(ChunkStatus status, boolean loading) {
         this.status = status;
     }
 
@@ -46,7 +46,14 @@ public final class GenerationDependencies {
         return this.status.getRange();
     }
 
-    /** The status a neighbour at Chebyshev distance {@code level} must have reached. */
+    /**
+     * The status a neighbour at Chebyshev distance {@code level} must have reached.
+     *
+     * <p>Not to be raised above vanilla's ladder: a neighbour's reachable status is bounded by
+     * its ticket level, so a requirement above the ladder waits forever. Concurrent neighbour
+     * features keep a chunk's light initialisation apart from its neighbours' features with a
+     * lock instead (see {@code VanillaWorldGenerationDelegate}).
+     */
     public ChunkStatus get(int level) {
         if (level == 0) {
             return this.status.getParent();

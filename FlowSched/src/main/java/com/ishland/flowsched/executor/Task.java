@@ -7,6 +7,16 @@ public abstract class Task {
 
     public static final int P_REMOVED = -2, P_UNINITIALIZED = -1;
 
+    /**
+     * When this task was parked waiting for a lock another task holds, or zero.
+     *
+     * <p>A refused task does not hold a worker: it is put on the holder's listener list and the
+     * worker takes the next task instead. So the cost of a lock conflict is not a blocked thread,
+     * it is the delay until the holder releases -- and whether that delay matters depends on
+     * whether there was other work meanwhile. This is what makes the delay measurable.
+     */
+    public volatile long parkedAt;
+
     int priority = P_UNINITIALIZED, pendingPriority = P_UNINITIALIZED;
 
     public abstract void run(Runnable releaseLocks);

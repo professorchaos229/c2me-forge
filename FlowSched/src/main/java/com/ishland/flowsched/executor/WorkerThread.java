@@ -45,6 +45,7 @@ public class WorkerThread extends Thread {
         if (!this.executorManager.tryLock(task)) {
             return true;
         }
+        this.executorManager.taskBegan();
         try {
             AtomicBoolean released = new AtomicBoolean(false);
             try {
@@ -73,6 +74,8 @@ public class WorkerThread extends Thread {
         } catch (Throwable t) {
             LOGGER.error("Exception thrown while executing task", t);
             return true;
+        } finally {
+            this.executorManager.taskEnded();
         }
     }
 

@@ -1,7 +1,6 @@
 {
   "parent": "c2me.mixins.json",
   "required": true,
-  "refmap": "c2me-opts-src.refmap.json",
   "package": "com.ishland.c2me.opts.src.mixin",
   "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
   "mixins": [

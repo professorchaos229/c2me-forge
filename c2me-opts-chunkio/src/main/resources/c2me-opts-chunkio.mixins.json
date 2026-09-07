@@ -4,7 +4,11 @@
   "refmap": "c2me-opts-chunkio.refmap.json",
   "package": "com.ishland.c2me.opts.chunkio.mixin",
   "plugin": "com.ishland.c2me.opts.chunkio.MixinPlugin",
+  "mixinextras": {
+    "minVersion": "0.5.0-beta.5"
+  },
   "mixins": [
+    "fast_section_nbt.MixinChunkSerializer",
     "hide_sync_disk_writes_behind_flag.MixinRegionBasedStorage",
     "limit_nbt_cache.MixinStorageIoWorker"
   ]

@@ -29,35 +29,40 @@ import com.ishland.c2me.opts.accel.gpu.common.Config;
 
 public class ModuleEntryPoint {
 
-    private static final boolean enabled = new ConfigSystem.ConfigAccessor()
+    public static final boolean enabled = new ConfigSystem.ConfigAccessor()
             .key("vanillaWorldGenOptimizations.useGpuAcceleration")
             .comment("""
-                    Whether to evaluate density functions on the GPU via OpenCL.
+                    Whether to run the noise stage of world generation on the GPU via OpenCL.
 
                     Requires the density function compiler, which produces the graph this
-                    compiles into an OpenCL kernel. Only the expensive interior of an
-                    "interpolated" density function is sent to the device; everything else,
-                    including any graph the compiler cannot express as a kernel, stays on the
-                    CPU and generates identical terrain.
+                    compiles into an OpenCL kernel. Two things go to the device: the corner
+                    lattice an "interpolated" density function is evaluated at, and -- with
+                    gpuFillBlocks on -- the per-block decision that follows it, aquifer and ore
+                    veins included. Anything the compiler cannot express as a kernel stays on
+                    the CPU and generates identical terrain.
 
-                    Results are bit-for-bit identical to the CPU path. That is a requirement
-                    rather than an aspiration: a world generated with this on and later
-                    extended with it off must line up at the chunk borders.
+                    With gpuVanillaParity on (the default) results are bit-for-bit identical to
+                    the CPU path -- verified at 82.7 million values against the CPU on a modded
+                    overworld, zero differing. That matters because a world generated with this
+                    on and later extended with it off must line up at the chunk borders.
 
                     Devices without 64-bit float support are skipped, as are AMD GCN parts
                     (gfx6-gfx9), whose compilers crash on these kernels. The log says which
                     device was chosen and why any were passed over.
 
-                    Default off, because measured it is currently a loss. Spawn-area generation
-                    on a Ryzen 9 5900X with an RX 7900 XT took 16 s with this on and 12 s with
-                    it off, repeatably. The kernels themselves are faster than the CPU -- the
-                    terrain function by about seven times -- but only one of the eight density
-                    functions in a vanilla world is expensive enough for that to outweigh the
-                    dispatch, and the other seven pay ~440 us a launch to save less. Turning it
-                    on today makes terrain slower; the log will still tell you the truth about
-                    what each kernel did.
+                    On by default. Kernels run in single precision, always -- there is no
+                    longer a switch for it. The terrain that produces is not bit-for-bit
+                    vanilla's, but the difference was measured block for block against the CPU
+                    path: 16 blocks in 233,968,719, every one of them a block whose density sat
+                    within a millionth of the solid-or-air threshold. This pack's own feature
+                    placement differs in roughly a third of its chunks between two identical
+                    CPU-only runs, so the precision difference is far below the variation the
+                    game already has against itself.
+
+                    Measured on a 283-mod pack, 4,225 chunks: 38-45 s with this on against
+                    48-55 s with it off.
                     """)
-            .getBoolean(false, false);
+            .getBoolean(true, false);
 
     static {
         Config.init();

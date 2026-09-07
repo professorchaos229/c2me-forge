@@ -24,6 +24,8 @@
 
 package com.ishland.c2me.opts.accel.gpu.gen;
 
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.EndIslandAccess;
+import com.ishland.c2me.opts.accel.gpu.common.ducks.INoiseInternals.SimplexNoiseAccess;
 import com.ishland.c2me.opts.dfc.common.ast.AstNode;
 import com.ishland.c2me.opts.dfc.common.ast.binary.AddNode;
 import com.ishland.c2me.opts.dfc.common.ast.binary.DivNode;
@@ -153,6 +155,10 @@ public class CLKernelGen {
                 ctx.declare("const", literal(node.getValue())));
         register(ConstantF32Node.class, (node, ctx) ->
                 ctx.declare("constf", literal(node.getValue())));
+        // The block fill hands every interpolated value in as an array; a slot of it is what
+        // an interpolated marker means to the outer graph. See InterpolatedGridNode.
+        register(InterpolatedGridNode.class, (node, ctx) ->
+                ctx.declare("interp", "c2me_interp[" + node.index() + "]"));
         register(CoordinateNode.class, (node, ctx) -> switch (node.axis) {
             case X -> ctx.declare("cx", "(C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_X) + ")");
             case Y -> ctx.declare("cy", "(C2ME_REAL)(" + ctx.coordinate(CLGenContext.AXIS_Y) + ")");
@@ -174,9 +180,20 @@ public class CLKernelGen {
 
         // Short-circuiting min/max: vanilla skips evaluating the right operand when the left
         // already decides the result. That is not just an optimisation -- the right operand can
-        // be an expensive noise lookup -- so the branch is preserved rather than flattened.
+        // be an expensive noise lookup -- so the branch is preserved when the operand is costly.
+        //
+        // When it is cheap the branch is pure loss, and dropping it needs no reasoning about
+        // approximation because the two forms are the *same value*. rightMin is a lower bound on
+        // the right operand, so whenever the guard fails -- l < rightMin -- it follows that
+        // l < rightMin <= r, and fmin(l, r) is l, which is exactly what the guarded form returns.
+        // The branch only ever avoided work, never changed an answer, so computing it
+        // unconditionally is bit-identical. The same argument mirrors for max.
         register(MinShortNode.class, (node, ctx) -> {
             String l = emit(node.left, ctx);
+            if (ctx.isCheap(node.right)) {
+                String r = emit(node.right, ctx);
+                return ctx.declare("minsh", "fmin(" + l + ", " + r + ")");
+            }
             String out = ctx.nextVar("minsh");
             ctx.append("C2ME_REAL " + out + " = " + l + ";");
             ctx.append("if (" + l + " >= " + literal(node.rightMin) + ") {");
@@ -189,6 +206,10 @@ public class CLKernelGen {
         });
         register(MaxShortNode.class, (node, ctx) -> {
             String l = emit(node.left, ctx);
+            if (ctx.isCheap(node.right)) {
+                String r = emit(node.right, ctx);
+                return ctx.declare("maxsh", "fmax(" + l + ", " + r + ")");
+            }
             String out = ctx.nextVar("maxsh");
             ctx.append("C2ME_REAL " + out + " = " + l + ";");
             ctx.append("if (" + l + " <= " + literal(node.rightMax) + ") {");
@@ -240,6 +261,21 @@ public class CLKernelGen {
         // --- control flow --------------------------------------------------------------------
         register(RangeChoiceNode.class, (node, ctx) -> {
             String in = emit(node.input, ctx);
+
+            // Both arms cheap: compute both and select. A wavefront straddling the range boundary
+            // executes both sides regardless, so the branch was buying nothing and costing the
+            // divergence -- and range boundaries follow terrain features, which is exactly where
+            // neighbouring positions disagree. Unlike the min/max case this genuinely evaluates
+            // work that the branch would have skipped; it is a win only because the arms are
+            // small, which is what isCheap is for.
+            if (ctx.isCheap(node.whenInRange) && ctx.isCheap(node.whenOutOfRange)) {
+                String whenIn = emit(node.whenInRange, ctx);
+                String whenOut = emit(node.whenOutOfRange, ctx);
+                return ctx.declare("range", "(" + in + " >= " + literal(node.minInclusive)
+                        + " && " + in + " < " + literal(node.maxExclusive)
+                        + ") ? " + whenIn + " : " + whenOut);
+            }
+
             String out = ctx.nextVar("range");
             ctx.append("C2ME_REAL " + out + ";");
             ctx.append("if (" + in + " >= " + literal(node.minInclusive)
@@ -316,8 +352,8 @@ public class CLKernelGen {
         // End islands. Only the End reaches this, but without it any End graph would report
         // itself unsupported and generate on the CPU.
         register(EndIslandsNode.class, (node, ctx) -> {
-            int[] perm = (int[]) CLNoiseTable.field(
-                    CLNoiseTable.field(node.endIslands, "islandNoise"), "p");
+            int[] perm = ((SimplexNoiseAccess) (Object)
+                    ((EndIslandAccess) (Object) node.endIslands).c2me$islandNoise()).c2me$simplexP();
             return ctx.sampleEndIslands(node.endIslands, perm);
         });
 
@@ -331,6 +367,50 @@ public class CLKernelGen {
         // where values.get(i).apply() is called lazily. Those values can be whole noise
         // sub-graphs, so evaluating all of them would be both wrong and very slow.
         register(SplineNormalNode.class, (node, ctx) -> {
+            // A spline whose control values are all constants is data, and emitting it as data
+            // instead of as an unrolled branch chain is the single biggest thing that keeps this
+            // kernel compilable. Terrain splines nest -- a spline's values are usually other
+            // splines -- so unrolling multiplies, and on Amarena's graph it produced a 61.8 MB
+            // kernel with 74,517 branches that the driver had not compiled in fifty minutes.
+            //
+            // Only the all-constant case can be converted. Where a value is a sub-graph the
+            // branches are doing lazy evaluation: exactly one arm is computed, and a table would
+            // force all of them, which is the same explosion moved from compile time to run time.
+            // Those keep the chain below. In practice the leaves of a nested spline are the
+            // constant ones and there are far more of them than of the branching kind.
+            float[] constants = constantSplineTable(node);
+            if (constants != null) {
+                String coordC = emit(node.coordinate, ctx);
+                String coordF = ctx.declareFloat("splc", "(float)(" + coordC + ")");
+                String table = ctx.internTable("spl", constants);
+                return ctx.declare("splr", "(C2ME_REAL) c2me_spline_tab(" + coordF + ", "
+                        + table + ", " + node.locations.length + ")");
+            }
+
+            // Values that are computed but cheap: evaluate them all into a small array and index
+            // it, instead of the branch chain. Same reasoning as the range choice above -- the
+            // chain's laziness is worth nothing to a wavefront whose lanes sit in different
+            // intervals, and terrain splines are precisely where neighbouring positions differ.
+            if (allCheap(node.values, ctx)) {
+                String coordC2 = emit(node.coordinate, ctx);
+                String coordF2 = ctx.declareFloat("splc", "(float)(" + coordC2 + ")");
+                int n = node.locations.length;
+                float[] locDer = new float[n * 2];
+                for (int i = 0; i < n; i++) {
+                    locDer[i] = node.locations[i];
+                    locDer[n + i] = node.derivatives[i];
+                }
+                String table = ctx.internTable("spld", locDer);
+                String array = ctx.nextVar("splvals");
+                ctx.append("float " + array + "[" + n + "];");
+                for (int i = 0; i < n; i++) {
+                    String v = emit(node.values[i], ctx);
+                    ctx.append(array + "[" + i + "] = (float)(" + v + ");");
+                }
+                return ctx.declare("splr", "(C2ME_REAL) c2me_spline_dyn(" + coordF2 + ", "
+                        + array + ", " + table + ", " + n + ")");
+            }
+
             String coordD = emit(node.coordinate, ctx);
             String coord = ctx.declareFloat("splc", "(float)(" + coordD + ")");
             String out = ctx.nextVar("spl");
@@ -421,6 +501,44 @@ public class CLKernelGen {
      * arithmetic: {@code v + 0 * (coord - loc)} is not identical to {@code v} when
      * {@code coord - loc} is infinite or NaN, and spline coordinates do reach extremes.
      */
+    /**
+     * The spline as a flat {@code locations|values|derivatives} table, or null if it has to stay
+     * as code.
+     *
+     * <p>Null whenever any control value is something other than a constant, because then the
+     * unrolled branches are load-bearing -- see the note at the call site.
+     */
+    private static float[] constantSplineTable(SplineNormalNode node) {
+        int n = node.locations.length;
+        if (n < 2) return null;  // a one-point spline is all linear extension; leave it alone
+        float[] out = new float[n * 3];
+        for (int i = 0; i < n; i++) {
+            AstNode value = node.values[i];
+            float v;
+            if (value instanceof ConstantF32Node c) {
+                v = c.getValue();
+            } else if (value instanceof ConstantNode c) {
+                // The unrolled path casts the double to float at the same point, so this matches.
+                v = (float) c.getValue();
+            } else {
+                return null;
+            }
+            out[i] = node.locations[i];
+            out[n + i] = v;
+            out[2 * n + i] = node.derivatives[i];
+        }
+        return out;
+    }
+
+    /** True if every control value is cheap enough to evaluate speculatively. */
+    private static boolean allCheap(AstNode[] values, CLGenContext ctx) {
+        if (values.length < 2) return false;  // one point is all linear extension; leave it alone
+        for (AstNode value : values) {
+            if (!ctx.isCheap(value)) return false;
+        }
+        return true;
+    }
+
     private static void emitLinearExtend(CLGenContext ctx, String out, String coord,
                                          SplineNormalNode node, int i) {
         String v = emit(node.values[i], ctx);
@@ -500,20 +618,60 @@ public class CLKernelGen {
     /**
      * Emits {@code node}, reusing an existing variable if the node was already emitted.
      *
+     * <p>Three ways a node can be satisfied, in order of preference: a variable already holding
+     * its value in an open scope; a call to a function generated for its shape; or emitting the
+     * code inline. The middle one is what keeps a modded graph's kernel to a size a driver will
+     * compile -- see {@link CLGenContext} for why scope-limited reuse alone is not enough.
+     *
      * @return name of the variable holding the node's value
      * @throws UnsupportedNodeException if any node in the graph has no emitter
      */
-    @SuppressWarnings("unchecked")
     public static String emit(AstNode node, CLGenContext ctx) {
         String existing = ctx.lookup(node);
         if (existing != null) return existing;
 
-        CLEmitter<AstNode> emitter = (CLEmitter<AstNode>) EMITTERS.get(node.getClass());
-        if (emitter == null) throw new UnsupportedNodeException(node);
+        if (ctx.shouldOutline(node)) {
+            String function = ctx.outlinedFunction(node);
+            if (function == null) function = outline(node, ctx);
+            // Bound to a variable rather than left as a call expression, so that a second use in
+            // the same scope reuses the value instead of calling again.
+            String var = ctx.declare("call", ctx.callOutlined(function));
+            ctx.remember(node, var);
+            return var;
+        }
 
-        String var = emitter.emit(node, ctx);
+        String var = emitInline(node, ctx);
         ctx.remember(node, var);
         return var;
+    }
+
+    /**
+     * Generates the function for {@code node} and returns its name.
+     *
+     * <p>The body is built in its own frame, so everything it emits -- including the functions
+     * its children need -- lands inside it rather than in whatever body was open at the call
+     * site. Children finish first, which is what puts the definitions in dependency order.
+     */
+    private static String outline(AstNode node, CLGenContext ctx) {
+        String name = ctx.beginFunction(node);
+        String result;
+        try {
+            result = emitInline(node, ctx);
+        } catch (RuntimeException | Error e) {
+            // Leaving a half-built frame open would corrupt every body above it, and the
+            // unsupported-node path throws through here routinely.
+            ctx.abortFunction(node);
+            throw e;
+        }
+        ctx.endFunction(name, result);
+        return name;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String emitInline(AstNode node, CLGenContext ctx) {
+        CLEmitter<AstNode> emitter = (CLEmitter<AstNode>) EMITTERS.get(node.getClass());
+        if (emitter == null) throw new UnsupportedNodeException(node);
+        return emitter.emit(node, ctx);
     }
 
     /** True if every node in the graph has an OpenCL emitter. */
@@ -561,17 +719,33 @@ public class CLKernelGen {
         }
     }
 
-    /** Generates a complete kernel evaluating {@code root} at one position. */
-    public static GeneratedKernel generate(AstNode root, String functionName) {
-        CLGenContext ctx = new CLGenContext();
+    /**
+     * Emits {@code root} into {@code ctx} and assembles the translation unit around it.
+     *
+     * <p>The one way to build source. Every caller went through its own copy of these three
+     * steps until outlining needed a planning pass ahead of emission, and three of the four
+     * copies were by then already missing the constant-table preamble -- so the duplication had
+     * cost something before it cost anything again.
+     */
+    public static String generate(CLGenContext ctx, AstNode root, String functionName) {
+        ctx.planOutlining(root);
         String result = emit(root, ctx);
-        String source = "C2ME_REAL " + functionName + "(" + CLGenContext.KERNEL_PARAMS + ") {\n"
-                + ctx.getBody()
-                + "    return " + result + ";\n"
-                + "}\n";
-        return new GeneratedKernel(source, ctx.buildConstantPool());
+        return ctx.assemble(functionName, result);
     }
 
-    public record GeneratedKernel(String source, float[] constantPool) {
+    /**
+     * Generates one program evaluating several graphs fused: one function computes every root
+     * at a position, sharing sub-graph results between them.
+     *
+     * <p>One program for a dimension's interpolators instead of one per interpolator, and one
+     * evaluation of each shared sub-graph instead of one per root that mentions it -- measured
+     * at 2.8x redundancy on Amarena's nine. The shared outlining plan already emits common
+     * code once; the fused body is what makes the *work* shared too.
+     */
+    public static String generateDispatch(CLGenContext ctx, java.util.List<AstNode> roots,
+                                          String functionName) {
+        ctx.planOutlining(roots);
+        ctx.emitRootsFused(roots, functionName, node -> emit(node, ctx));
+        return ctx.assembleFused(roots.size());
     }
 }
