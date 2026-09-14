@@ -190,6 +190,40 @@ class GeneratedChunkIndexTest {
         assertEquals((long) threads * perThread, index.markedChunks());
     }
 
+    /**
+     * Saving happens on a timer while chunks are still completing, so the writer always races the
+     * markers. The file records its own region count in the header, so a region appearing between
+     * counting and writing would make that count a lie and the next load would hit EOF and throw
+     * the whole index away.
+     */
+    @Test
+    void savingWhileMarkingProducesALoadableFile() throws Exception {
+        final GeneratedChunkIndex index = index();
+        final int chunks = 20_000;
+        final CountDownLatch done = new CountDownLatch(1);
+        final Thread marker = new Thread(() -> {
+            //Spread wide so new regions keep appearing underneath the saves.
+            for (int i = 0; i < chunks; i++) {
+                index.mark(i * 17, i * 31);
+            }
+            done.countDown();
+        });
+        marker.start();
+        while (!done.await(2, TimeUnit.MILLISECONDS)) {
+            index.save();
+        }
+        marker.join();
+        index.save();
+
+        final GeneratedChunkIndex read = index();
+        read.load();
+        assertEquals(chunks, read.markedChunks(),
+                "the final save did not round-trip every mark");
+        for (int i = 0; i < chunks; i++) {
+            assertTrue(read.isGenerated(i * 17, i * 31), "lost mark " + i);
+        }
+    }
+
     @Test
     void clearRemovesEverything() {
         final GeneratedChunkIndex index = index();

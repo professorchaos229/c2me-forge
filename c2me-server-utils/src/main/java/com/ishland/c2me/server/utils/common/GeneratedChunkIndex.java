@@ -125,9 +125,12 @@ public final class GeneratedChunkIndex {
      */
     public static GeneratedChunkIndex open(ServerLevel level) {
         final MinecraftServer server = level.getServer();
+        //Normalised only so the path reads cleanly where it is printed: LevelResource.ROOT is "."
+        //and the overworld adds another, so the raw form comes out as ".\world\.\<file>".
         final Path dimensionDir = DimensionType.getStorageFolder(
                 level.dimension(), server.getWorldPath(LevelResource.ROOT));
-        final GeneratedChunkIndex index = new GeneratedChunkIndex(dimensionDir.resolve(FILE_NAME));
+        final GeneratedChunkIndex index =
+                new GeneratedChunkIndex(dimensionDir.resolve(FILE_NAME).normalize());
         index.load();
         return index;
     }
@@ -257,12 +260,19 @@ public final class GeneratedChunkIndex {
         final Path tmp = this.file.resolveSibling(FILE_NAME + ".tmp");
         try {
             Files.createDirectories(this.file.getParent());
+            //Snapshot before writing anything. Marking runs concurrently with this, and asking the
+            //map for its size and then iterating it are two different questions: a region added in
+            //between would make the count in the header disagree with the number of records that
+            //follow, and a header that lies about its own length is how a file stops being
+            //readable at all. The array costs a few hundred KB for one save.
+            @SuppressWarnings("unchecked")
+            final Map.Entry<Long, long[]>[] snapshot = this.regions.entrySet().toArray(new Map.Entry[0]);
             try (DataOutputStream out = new DataOutputStream(
                     new BufferedOutputStream(Files.newOutputStream(tmp), 1 << 16))) {
                 out.writeInt(MAGIC);
                 out.writeInt(VERSION);
-                out.writeInt(this.regions.size());
-                for (Map.Entry<Long, long[]> entry : this.regions.entrySet()) {
+                out.writeInt(snapshot.length);
+                for (Map.Entry<Long, long[]> entry : snapshot) {
                     out.writeLong(entry.getKey());
                     final long[] bits = entry.getValue();
                     synchronized (bits) {
