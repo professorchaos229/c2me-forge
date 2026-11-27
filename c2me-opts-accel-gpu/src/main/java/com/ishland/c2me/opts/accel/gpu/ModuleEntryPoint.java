@@ -41,28 +41,18 @@ public class ModuleEntryPoint {
                     veins included. Anything the compiler cannot express as a kernel stays on
                     the CPU and generates identical terrain.
 
-                    With gpuVanillaParity on (the default) results are bit-for-bit identical to
-                    the CPU path -- verified at 82.7 million values against the CPU on a modded
-                    overworld, zero differing. That matters because a world generated with this
-                    on and later extended with it off must line up at the chunk borders.
+                    Off by default: enable explicitly after testing your modpack on a
+                    disposable world. Single precision is the normal GPU mode and may
+                    differ from CPU terrain. The JVM property -Dc2me.gpu.fp64=true
+                    enables double precision for verification; it is slower.
 
-                    Devices without 64-bit float support are skipped, as are AMD GCN parts
-                    (gfx6-gfx9), whose compilers crash on these kernels. The log says which
-                    device was chosen and why any were passed over.
-
-                    On by default. Kernels run in single precision, always -- there is no
-                    longer a switch for it. The terrain that produces is not bit-for-bit
-                    vanilla's, but the difference was measured block for block against the CPU
-                    path: 16 blocks in 233,968,719, every one of them a block whose density sat
-                    within a millionth of the solid-or-air threshold. This pack's own feature
-                    placement differs in roughly a third of its chunks between two identical
-                    CPU-only runs, so the precision difference is far below the variation the
-                    game already has against itself.
+                    Devices without 64-bit float support and known problematic AMD GCN
+                    devices are skipped. The log reports device selection.
 
                     Measured on a 283-mod pack, 4,225 chunks: 38-45 s with this on against
                     48-55 s with it off.
                     """)
-            .getBoolean(true, false);
+            .getBoolean(false, false);
 
     static {
         Config.init();
