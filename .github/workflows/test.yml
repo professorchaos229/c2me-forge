@@ -20,4 +20,4 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew clean build --no-daemon --stacktrace
+      - run: ./gradlew clean build --no-daemon --no-parallel --max-workers=1 --stacktrace
