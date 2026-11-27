@@ -149,8 +149,8 @@ public class Config {
                     by testing every entry, in the same quantised integer arithmetic vanilla
                     uses. Only for a plain multi-noise biome source, and only for chunks that
                     neither blend with old terrain nor carry below-zero retrogen. Needs
-                    gpuFillBlocks.""")
-            .getBoolean(true, false);
+                    gpuFillBlocks. Disabled by default: modded biome source hooks may need CPU resolution.""")
+            .getBoolean(false, false);
 
     /**
      * Whether the surface step runs on the device.
@@ -167,8 +167,9 @@ public class Config {
                     Whether a chunk's surface is built on the GPU: the dimension's surface rules
                     compiled to OpenCL and walked for every column, with the same noises, randoms
                     and biome lookups vanilla uses. Chunks in eroded badlands or frozen oceans,
-                    whose surfaces have extra steps, stay on the CPU. Needs gpuAquiferCells.""")
-            .getBoolean(true, false);
+                    whose surfaces have extra steps, stay on the CPU. Needs gpuAquiferCells.
+                    Disabled by default for compatibility with modded surface hooks.""")
+            .getBoolean(false, false);
 
     /**
      * Whether structure height queries are answered by the device.
@@ -182,8 +183,8 @@ public class Config {
                     Whether the terrain height queries structure placement makes are answered
                     on the GPU, as one column of the block fill, instead of by walking the
                     column on the CPU through the full block-state rule. Needs gpuAquiferCells.
-                    Queries are batched across worker threads.""")
-            .getBoolean(true, false);
+                    Queries are batched across worker threads. Disabled by default for mod compatibility.""")
+            .getBoolean(false, false);
 
     /**
      * Whether a chunk the device decided is written into its sections in one go.

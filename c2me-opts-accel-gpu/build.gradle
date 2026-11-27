@@ -88,7 +88,15 @@ dependencies {
     parityRuntime(platform("org.lwjgl:lwjgl-bom:${lwjgl_version}"))
     parityRuntime("org.lwjgl:lwjgl")
     parityRuntime("org.lwjgl:lwjgl-opencl")
-    parityRuntime("org.lwjgl:lwjgl::natives-windows")
+    def hostOs = System.getProperty('os.name').toLowerCase(java.util.Locale.ROOT)
+    def hostArch = System.getProperty('os.arch').toLowerCase(java.util.Locale.ROOT)
+    def arm64 = hostArch in ['aarch64', 'arm64']
+    def nativeClassifier = hostOs.contains('linux') ? (arm64 ? 'natives-linux-arm64' : 'natives-linux') :
+            hostOs.contains('mac') ? (arm64 ? 'natives-macos-arm64' : 'natives-macos') :
+            hostOs.contains('win') ? 'natives-windows' : null
+    if (nativeClassifier != null) {
+        parityRuntime("org.lwjgl:lwjgl::${nativeClassifier}")
+    }
 }
 
 tasks.register('benchmarkGpu', JavaExec) {

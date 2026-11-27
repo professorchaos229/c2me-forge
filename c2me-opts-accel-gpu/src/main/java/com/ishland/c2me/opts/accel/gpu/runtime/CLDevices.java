@@ -119,7 +119,7 @@ public final class CLDevices {
                             infoString(device, CL10.CL_DEVICE_VERSION).trim(),
                             extensions.contains("cl_khr_fp64"),
                             infoLong(device, CL10.CL_DEVICE_GLOBAL_MEM_SIZE),
-                            (int) infoLong(device, CL10.CL_DEVICE_MAX_COMPUTE_UNITS)));
+                            infoInt(device, CL10.CL_DEVICE_MAX_COMPUTE_UNITS)));
                 }
             }
         } catch (Throwable t) {
@@ -144,8 +144,12 @@ public final class CLDevices {
             LOGGER.info("No OpenCL GPU devices found; GPU acceleration disabled");
             return null;
         }
+        String requested = System.getProperty("c2me.gpu.device", "").trim().toLowerCase(Locale.ROOT);
         DeviceInfo best = null;
         for (DeviceInfo device : devices) {
+            if (!requested.isEmpty() && !device.name().toLowerCase(Locale.ROOT).contains(requested)) {
+                continue;
+            }
             String reason = rejectionReason(device);
             if (reason != null) {
                 LOGGER.info("Skipping OpenCL device {}: {}", device, reason);
@@ -158,8 +162,8 @@ public final class CLDevices {
             }
         }
         if (best == null) {
-            LOGGER.warn("Found {} OpenCL device(s) but none usable; GPU acceleration disabled",
-                    devices.size());
+            LOGGER.warn("Found {} OpenCL device(s) but none usable for device filter '{}'; GPU acceleration disabled",
+                    devices.size(), requested);
         } else {
             LOGGER.info("Selected OpenCL device: {}", best);
         }
@@ -232,6 +236,18 @@ public final class CLDevices {
             return org.lwjgl.system.MemoryUtil.memUTF8(buf, (int) size.get(0) - 1);
         } catch (Throwable t) {
             return "";
+        }
+    }
+
+    private static int infoInt(long device, int param) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer buf = stack.mallocInt(1);
+            if (CL10.clGetDeviceInfo(device, param, buf, null) != CL10.CL_SUCCESS) {
+                return 0;
+            }
+            return buf.get(0);
+        } catch (RuntimeException | LinkageError t) {
+            return 0;
         }
     }
 

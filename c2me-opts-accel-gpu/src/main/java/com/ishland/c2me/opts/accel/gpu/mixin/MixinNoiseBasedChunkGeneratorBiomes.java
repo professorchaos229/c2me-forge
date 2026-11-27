@@ -73,6 +73,8 @@ public abstract class MixinNoiseBasedChunkGeneratorBiomes extends ChunkGenerator
     private void c2me$biomesFromDevice(Blender blender, RandomState randomState,
                                        StructureManager structureManager, ChunkAccess chunk,
                                        CallbackInfo ci) {
+        // Discard any pending verification from a failed previous generation on this thread.
+        c2me$pending.remove();
         if (!Config.biomes) return;
         if (blender != Blender.empty() || chunk.getBelowZeroRetrogen() != null) return;
         if (this.biomeSource.getClass() != MultiNoiseBiomeSource.class) return;

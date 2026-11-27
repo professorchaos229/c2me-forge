@@ -158,7 +158,15 @@ public final class GpuBiomes {
         if (chunk.getMinBuildHeight() != shape.fillMinY() || chunk.getHeight() != shape.fillHeight()) {
             return decline();
         }
-        Holder<Biome>[] holders = tableFor(program, source);
+        Holder<Biome>[] holders;
+        try {
+            holders = tableFor(program, source);
+        } catch (RuntimeException | LinkageError t) {
+            if (reported.getAndIncrement() < 16) {
+                LOGGER.warn("GPU biome table initialization failed; using CPU biomes", t);
+            }
+            return decline();
+        }
         if (holders == null) return decline();
         int chunkX = chunk.getPos().x;
         int chunkZ = chunk.getPos().z;
@@ -178,6 +186,22 @@ public final class GpuBiomes {
             }
             synchronous.incrementAndGet();
         }
+        // Validate the entire answer before a caller can cancel vanilla generation.
+        int expected = (shape.fillHeight() >> 2) * 16;
+        if (indices.length != expected) {
+            if (reported.getAndIncrement() < 16) {
+                LOGGER.warn("GPU biome result has {} entries, expected {}; using CPU biomes", indices.length, expected);
+            }
+            return decline();
+        }
+        for (int index : indices) {
+            if (index < 0 || index >= holders.length || holders[index] == null) {
+                if (reported.getAndIncrement() < 16) {
+                    LOGGER.warn("Invalid GPU biome index {}; using CPU biomes", index);
+                }
+                return decline();
+            }
+        }
         chunks.incrementAndGet();
         final int[] chosen = indices;
         final int minQuartY = shape.fillMinY() >> 2;
@@ -195,7 +219,7 @@ public final class GpuBiomes {
                 return source.getNoiseBiome(qx, qy, qz, sampler);
             }
             int index = chosen[row * 16 + lx * 4 + lz];
-            return holders[index >= 0 && index < holders.length ? index : 0];
+            return holders[index];
         };
     }
 
